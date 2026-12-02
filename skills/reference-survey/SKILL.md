@@ -12,7 +12,7 @@ description: >-
 
 When a seam decision depends on territory the codebase has never built, don't design it in a vacuum and don't copy a single prior art. Survey two or three real implementations of the same problem and distill the comparison into one decision rule.
 
-Before carrying out searches, ask the user for permission, and if they know of particular implementations to survey, or candidates.
+When the user asks for a comparison, start with the named implementations or choose representative ones within the requested scope. Ask only if the choice of sources would materially change the answer or the search requires permission the user has not given.
 
 This complements `codebase-design`'s design-it-twice pattern: that pattern generates alternatives for your own interface; a survey supplies external evidence for what actually varies across the seam.
 

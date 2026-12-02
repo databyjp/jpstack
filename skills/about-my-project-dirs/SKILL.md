@@ -11,6 +11,6 @@ disable-model-invocation: true
 | `~/code` | General coding workspace |
 | `~/code/weaviate/` | Weaviate repos: `weaviate` (core), `docs`, `weaviate-python-client`, `weaviate-go-client`, `weaviate-academy`, `weaviate-cloud`, `weaviate-io` (website) and more |
 | `~/code/agents/jpstack/` | My personal agent tooling and setup: skills, nono sandbox definitions, Pi config (`pi-agent/`), symlinked into `~/.pi/agent/`, `~/.agents/skills/`, and `~/.claude/` |
-| `~/code/weval/` | An AX evaluation harness that I am building |
+| `~/code/wip/weval/` | An AX evaluation harness that I am building |
 | `~/code/scratch/` | Throwaway experiments |
 | `~/code/sandpit/` | More throwaway experiments, usually Weaviate-related code |
