@@ -1,0 +1,42 @@
+---
+name: code-review-deep
+description: Use only when the user explicitly requests a deep, adversarial, or multi-model code review. Extends code-review with falsification of the riskiest assumption, optional axis-isolated subagents on large diffs, and blind cross-provider adjudication.
+---
+
+# Deep code review
+
+Read and apply [the base code-review skill](../code-review/SKILL.md). Treat this skill as an extension of that review rather than a separate second pass over the diff. Keep the review strictly read-only.
+
+## 1. Falsify the highest-consequence assumption
+
+Ask one central question: **What must be true for this change to work safely, and who is hurt most if it is false?**
+
+1. Identify the single assumption whose failure carries the largest consequence for users, persisted data, security boundaries, or unchanged downstream consumers.
+2. Look where grep stops: inspect third-party library source and pinned versions, persisted fixtures from prior versions, wire/JSON contracts, concurrency and re-entrancy, partial failure and cleanup paths, and permission or sandbox boundaries.
+3. State an observable counterexample that would disprove the assumption.
+4. Test that counterexample against the reviewed snapshot independently of the author's tests, mocks, and helper fixtures.
+5. In the base report's **Load-bearing assumption** section, record the assumption, the check you ran, the decisive output, and its evidence rung (`Executed`, `Path-traced`, or `Unproven`). If you cannot test it safely in the sandbox, explain why and move it to **Unresolved risks** with the smallest safe check that would settle it.
+
+## 2. Isolate axes on large diffs
+
+For small or single-module diffs, stay in one fresh reviewer session.
+
+When the diff is large (roughly more than 400 changed lines or spanning multiple subsystems) and your environment supports subagents, split the work across two independent fresh-context subagents so attention does not drift between requirement auditing and runtime bug hunting:
+
+- **Subagent A (Spec and Standards):** receives the pinned snapshot, intent/contract, and repo rules. Audits requirement completeness, exclusions, rule violations, and public contracts.
+- **Subagent B (Adversarial Behavior and Blast Radius):** receives the pinned snapshot and intent, with instructions to break the change and prove failures against real code and unchanged consumers.
+
+Neither subagent sees the other's reasoning or conclusions. As coordinator, deduplicate findings by root cause, verify any runtime claim before keeping it, and preserve separate unblended axis labels in the final report.
+
+## 3. Optional cross-provider second opinion
+
+A deep review does not require another model. Never launch another provider's CLI or send code to another provider automatically. Arrange a cross-provider review only when the user explicitly asks for one.
+
+Read [multi-model-handoff.md](references/multi-model-handoff.md) when preparing a blind handoff or adjudicating findings returned from another model (such as Codex, Claude Code, or Gemini).
+
+Core handoff and adjudication rules:
+
+- **Stay blind:** pass the second reviewer the exact base and head commit SHAs, intent/contract, applicable repo rules, and the target assumption or review question. Omit the author's rationale and the first reviewer's conclusions.
+- **Match the snapshot:** run cross-provider CLI handoffs only on committed refs (or an explicit patch/temporary commit). For uncommitted working-tree edits, stay local rather than pointing another tool at a clean `HEAD`.
+- **Verify, do not vote:** treat every item returned by another model as a candidate. Inspect and re-run any claimed runtime reproduction locally against the reviewed snapshot, and confirm the observed output violates the actual contract rather than an invented expectation. Keep a supported finding even if only one model spotted it. Deduplicate findings that share a root cause. Move credible items that cannot be reproduced safely to **Unresolved risks** rather than dropping them silently.
+- **Be explicit on gaps:** if a requested second opinion did not run or failed, state that in the report.
