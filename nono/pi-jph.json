@@ -9,5 +9,8 @@
   "filesystem": {
     "allow": ["$HOME/.pi-lens"],
     "read": ["$HOME/.cmuxterm/cmux-cli-shims"]
+  },
+  "network": {
+    "open_port": [0]
   }
 }

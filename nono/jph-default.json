@@ -25,6 +25,9 @@
       "$HOME/.agents/",
       "$HOME/.claude",
       "$HOME/.codex"
+    ],
+    "read_file": [
+      "$HOME/.CFUserTextEncoding"
     ]
   },
   "network": {
