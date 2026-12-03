@@ -25,17 +25,24 @@ async function runRepoCheck(pi: ExtensionAPI, ctx: ExtensionContext) {
   ctx.ui.notify(output.join("\n"), result.code === 0 ? "info" : "error");
 }
 
-/** Register task submission, manual repo checks, and session settle notifications. */
+/** Check the repo on demand or once after a run finishes answering a coding task. */
 export default function kriegerbot(pi: ExtensionAPI) {
-  pi.registerCommand("kriegerbot-code", {
-    description: "Coding task delegation orchestrator",
+  const codeCommand = "kriegerbot-code";
+  let receivedCodeTask = false;
+  let replyFinished = false;
+
+  pi.registerCommand(codeCommand, {
+    description: "Submit a coding task and run the repo check when it finishes",
     handler: async (task, ctx) => {
       if (!task.trim()) {
         ctx.ui.notify("Usage: /kriegerbot-code <task>", "warning");
         return;
       }
 
-      pi.sendUserMessage(task, { deliverAs: "followUp" });
+      pi.sendMessage(
+        { customType: codeCommand, content: task, display: true },
+        { triggerTurn: true, deliverAs: "followUp" },
+      );
     },
   });
 
@@ -44,7 +51,22 @@ export default function kriegerbot(pi: ExtensionAPI) {
     handler: (_args, ctx) => runRepoCheck(pi, ctx),
   });
 
-  pi.on("agent_settled", (event, ctx) => {
+  // A queued follow-up may never reach the agent. Track delivery, not submission.
+  pi.on("message_end", ({ message }) => {
+    if (message.role === "custom" && message.customType === codeCommand) {
+      receivedCodeTask = true;
+      replyFinished = false;
+    } else if (message.role === "assistant") {
+      replyFinished = message.stopReason === "stop";
+    }
+  });
+
+  pi.on("agent_settled", async (event, ctx) => {
+    const shouldCheck = receivedCodeTask && replyFinished && !event.aborted;
+    receivedCodeTask = false;
+    replyFinished = false;
+
     ctx.ui.notify(event.aborted ? "Pi was interrupted." : "Pi is idle.", "info");
+    if (shouldCheck) await runRepoCheck(pi, ctx);
   });
 }
