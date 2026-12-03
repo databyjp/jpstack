@@ -10,6 +10,7 @@
       "$HOME/.plannotator",
       "$HOME/.worktrees/",
       "$HOME/.codegraph/",
+      "$HOME/.gemini/",
       "$HOME/.local/state/mise/",
       "$HOME/.agents/cron/",
       "$HOME/code",
@@ -24,7 +25,9 @@
       "$HOME/.config/mise",
       "$HOME/.agents/",
       "$HOME/.claude",
-      "$HOME/.codex"
+      "$HOME/.codex",
+      "$HOME/Library/Application Support/antigravity/credential-user-scope",
+      "/.VolumeIcon.icns"
     ],
     "read_file": [
       "$HOME/.CFUserTextEncoding"
