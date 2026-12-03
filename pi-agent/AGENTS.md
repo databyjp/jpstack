@@ -98,3 +98,13 @@ interfaces.
 
 Do not make names longer when the callable and type already establish the role. For example, load_experiment(path: Path) is clearer than
 repeating load_experiment(experiment_path: Path).
+
+# Tests
+
+Adding a test has a cost in terms of its runtime, and future maintainability and understandability. Each codebase risks suffering from having too many low-value tests that constrain behaviour and add little value. We must be very careful and mindful in deciding that each test really earns its place in the ecosystem.
+
+It is easy to end up with a bloated set of tests. Before adding tests, try to name the distinct regression the test guards against, and assess how likely it is to occur, and what its consequence might be. As an example, a low-likelihood, low-consequence outcome regression may not warrant any tests.
+
+Add or extend a test when the change introduces a behavior the suite does not cover or fixes a regression the suite would miss. Prefer extending an existing test when it keeps the case clear.
+
+Assert observable behavior through the normal interface. Use mocks where they make an important failure practical to exercise. For a bug fix, show that the regression test fails before the fix and passes after it.
