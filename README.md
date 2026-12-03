@@ -29,6 +29,7 @@ The script manages these symlinks:
 
 - `pi-agent/AGENTS.md` to `~/.pi/agent/AGENTS.md`
 - `pi-agent/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`
+- Each Markdown role definition in `pi-agent/agents/` to `~/.pi/agent/agents/<name>.md` (so unmanaged local role files there stay intact; same-name local roles go through conflict confirmation)
 - Each directory in `pi-extensions/` to `~/.pi/agent/extensions/`
 - `skills/` to `~/.agents/skills`
 - Each skill directory in `skills/` (one holding a `SKILL.md`) to `~/.claude/skills/<name>`, so Claude Code reads the same files as Pi. Claude's own entries there (`synced/`, `.trash/`) are left alone.
@@ -65,6 +66,10 @@ claude() {
 ```
 
 Claude Code loads skills from `~/.claude/skills/`; `add_symlinks.py apply` links each skill there, so a change in `skills/` reaches Claude Code and Pi alike.
+
+## Code review
+
+Use [code-review](skills/code-review/SKILL.md) in a fresh session for routine checkpoint, staged, working-tree, or PR review across Spec, Behavior/Blast Radius, and Standards without applying fixes. Use [code-review-deep](skills/code-review-deep/SKILL.md) when you explicitly want adversarial falsification of the riskiest assumption, isolated subagents on large diffs, or a blind cross-provider second opinion ([multi-model-handoff.md](skills/code-review-deep/references/multi-model-handoff.md)). See [references/README.md](references/README.md) for the upstream skills these adapt and the patterns deliberately left out.
 
 ## Writing guidance
 
