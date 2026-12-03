@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-/** Register /kriegerbot <task> to submit a user message in the current session. */
+/** Submit tasks with /kriegerbot-code and notify when any run in this session settles. */
 export default function kriegerbot(pi: ExtensionAPI) {
   pi.registerCommand("kriegerbot-code", {
     description: "Coding task delegation orchestrator",
@@ -12,5 +12,9 @@ export default function kriegerbot(pi: ExtensionAPI) {
 
       pi.sendUserMessage(task, { deliverAs: "followUp" });
     },
+  });
+
+  pi.on("agent_settled", (event, ctx) => {
+    ctx.ui.notify(event.aborted ? "Pi was interrupted." : "Pi is idle.", "info");
   });
 }
