@@ -101,10 +101,8 @@ repeating load_experiment(experiment_path: Path).
 
 # Tests
 
-Adding a test has a cost in terms of its runtime, and future maintainability and understandability. Each codebase risks suffering from having too many low-value tests that constrain behaviour and add little value. We must be very careful and mindful in deciding that each test really earns its place in the ecosystem.
+Every test adds runtime, review, and maintenance cost. Before adding one, name the distinct regression it would catch and consider how likely it is and what would happen if it escaped. A rare but costly failure can justify a test. A low-impact edge case may need none.
 
-It is easy to end up with a bloated set of tests. Before adding tests, try to name the distinct regression the test guards against, and assess how likely it is to occur, and what its consequence might be. As an example, a low-likelihood, low-consequence outcome regression may not warrant any tests.
+Check existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.
 
-Add or extend a test when the change introduces a behavior the suite does not cover or fixes a regression the suite would miss. Prefer extending an existing test when it keeps the case clear.
-
-Assert observable behavior through the normal interface. Use mocks where they make an important failure practical to exercise. For a bug fix, show that the regression test fails before the fix and passes after it.
+Assert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.
