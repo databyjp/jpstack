@@ -101,6 +101,7 @@ repeating load_experiment(experiment_path: Path).
 
 Write the smallest test suite that reliably catches real user-facing regressions. Treat test LOC as maintenance cost, not an asset.
 
+- **Distinguish verification from regression coverage:** Before keeping a new test, name a plausible future change that would make it fail, what a user would experience, and why existing coverage would miss it. If the check was useful for writing the change but its ongoing protection does not justify its maintenance cost, run it once, report the result, and leave it out of the suite.
 - **One test per branch, not per input:** Read the implementation before choosing cases. Do not test multiple inputs that hit the same branch (e.g., 6 file contents hitting an `lstat()` check, or 7 keys hitting the same `else` in an allowlist).
 - **Avoid orthogonal Cartesian matrices:** Only stack `@parametrize` axes when the axes actually interact in code. Otherwise cover each axis once or pair them (`[(a1, b1), (a2, b2)]`).
 - **Test each behavior once at the right layer:** Do not duplicate manager/service tests and CLI/API wrapper tests for the same happy or error path. Test pure parsing/regex helpers directly instead of through full CLI/HTTP harnesses, and test cross-cutting concerns

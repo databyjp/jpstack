@@ -26,11 +26,12 @@
       "$HOME/.agents/",
       "$HOME/.claude",
       "$HOME/.codex",
-      "$HOME/Library/Application Support/antigravity/credential-user-scope",
-      "/.VolumeIcon.icns"
+      "$HOME/Downloads",
+      "$HOME/Library/Application Support/antigravity/credential-user-scope"
     ],
     "read_file": [
-      "$HOME/.CFUserTextEncoding"
+      "$HOME/.CFUserTextEncoding",
+      "/.VolumeIcon.icns"
     ]
   },
   "network": {
