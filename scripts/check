@@ -1,2 +1,4 @@
 #!/bin/sh
+set -e
+node --test pi-extensions/kriegerbot/tests/*.test.ts
 exec uv run --no-project --with pytest pytest tests
