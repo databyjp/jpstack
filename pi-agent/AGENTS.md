@@ -98,3 +98,11 @@ interfaces.
 
 Do not make names longer when the callable and type already establish the role. For example, load_experiment(path: Path) is clearer than
 repeating load_experiment(experiment_path: Path).
+
+# Tests
+
+Every test adds runtime, review, and maintenance cost. Before adding one, name the distinct regression it would catch and consider how likely it is and what would happen if it escaped. A rare but costly failure can justify a test. A low-impact edge case may need none.
+
+Check existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.
+
+Assert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.

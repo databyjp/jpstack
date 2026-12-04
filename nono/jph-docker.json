@@ -8,6 +8,7 @@
   "filesystem": {
     "allow": [
       "$HOME/.local/share/nono-docker-client/buildx",
+      "$HOME/.colima/agents/docker.sock",
       "$HOME/.lima"
     ],
     "read": [

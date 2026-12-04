@@ -18,13 +18,15 @@ review. Prefer working evidence over speculative design.
 ## Choose a lane
 
 - **Small:** obvious, low-risk, and easy to review. Implement directly.
-- **Gated:** everything else. Follow this skill.
+- **Gated:** use checkpoints when the work needs staged evidence, a consequential decision, or an explicit review stop. The number of files or phases does not by itself require another approval.
 
-State the recommended lane. When uncertain, use Gated.
+State the recommended lane. If risk is uncertain, use Gated to identify what must be checked or decided.
 
 ## Approve an execution packet
 
-For Gated work, present one execution packet containing:
+A direct instruction in the active run counts as an approved packet when it settles the outcome, scope, permitted actions, checks, and applicable limits. Record those terms and start; do not ask the human to repeat them in packet form. A request to discuss or review a proposal does not authorize implementation. If a material decision or permission is missing, ask about that gap before acting on it, without reopening settled work.
+
+For Gated work, record the approved packet or propose one for approval. Include:
 
 - the complete Product contract;
 - the planned checkpoint sequence and allowed files, components, or operations;
@@ -51,8 +53,8 @@ automatic settle-loop continuation.
 
 ## Development loop
 
-1. Establish the Product contract, group unresolved decisions, and obtain
-   approval for the execution packet.
+1. Establish the Product contract and identify what the current request already
+   authorizes. Group unresolved decisions and obtain any missing approval.
 2. Identify the riskiest current assumption or next observable behavior.
 3. Define one executable checkpoint, apply the split test, and confirm that it
    fits the approved packet.

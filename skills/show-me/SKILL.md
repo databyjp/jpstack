@@ -57,7 +57,7 @@ sequenceDiagram
     Daemon-->>UI: stream result
 ```
 
-- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
+- When asking the user to review a concrete edit to existing code or text, show the smallest useful diff beside the recommendation, including inside an HTML report. Label proposed edits as proposals. If the question is where existing behavior comes from, show the file, line, and relevant excerpt instead.
 
 For a component change:
 
@@ -116,7 +116,7 @@ function expandSkill(command: string): string {
 }
 ```
 
-- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file (a diagram, an infographic, or a short slide deck, whichever fits the point). Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. Then open it for the user:
+- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file (a diagram, an infographic, or a short slide deck, whichever fits the point). Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. On desktop, open the file and give the user its plain absolute path so they can copy it:
 
 ```
 Bash(open path/to/show-me-{description}.html)
