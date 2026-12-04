@@ -85,8 +85,6 @@ Optimize for understanding at the point of use, not minimum line count or docume
 - Use blank lines to separate coherent phases within orchestration. Prefer whitespace and clear names for visible mechanics.
 - Keep behavior-specific inputs, decisions, and expected results close to where they matter. Extract repeated mechanics when doing so removes noise without hiding the behavior.
 
-In tests, favor local readability over deduplication when abstraction would separate a scenario from the data needed to understand its assertions.
-
 ### Name parameters by semantic role
 
 Prefer parameter names that state each value's role at the interface. Make each keyword argument understandable without opening the
@@ -99,10 +97,16 @@ interfaces.
 Do not make names longer when the callable and type already establish the role. For example, load_experiment(path: Path) is clearer than
 repeating load_experiment(experiment_path: Path).
 
-# Tests
+## Testing Discipline
 
-Every test adds runtime, review, and maintenance cost. Before adding one, name the distinct regression it would catch and consider how likely it is and what would happen if it escaped. A rare but costly failure can justify a test. A low-impact edge case may need none.
+Write the smallest test suite that reliably catches real user-facing regressions. Treat test LOC as maintenance cost, not an asset.
 
-Check existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.
-
-Assert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.
+- **One test per branch, not per input:** Read the implementation before choosing cases. Do not test multiple inputs that hit the same branch (e.g., 6 file contents hitting an `lstat()` check, or 7 keys hitting the same `else` in an allowlist).
+- **Avoid orthogonal Cartesian matrices:** Only stack `@parametrize` axes when the axes actually interact in code. Otherwise cover each axis once or pair them (`[(a1, b1), (a2, b2)]`).
+- **Test each behavior once at the right layer:** Do not duplicate manager/service tests and CLI/API wrapper tests for the same happy or error path. Test pure parsing/regex helpers directly instead of through full CLI/HTTP harnesses, and test cross-cutting concerns
+(auth/connection errors, stream hygiene, cleanup warnings) centrally rather than per resource.
+- **Assert contracts, not copy:** Check exit codes, error codes, structured payloads, side effects, and key tokens (IDs, URLs, flags). Never assert static docs/comments, exact prose wording, or ASCII table layout.
+- **Skip framework and impossible-state tests:** Do not test framework parsing (`required=True`, enum choices), unreachable states behind an earlier gate, or static mirrors of code registries (prefer structural invariant checks). Exception: keep a compact regression test for a specific historical footgun (e.g., a removed dangerous default).
+- **No per-PR or per-bug test files:** Add new tests to the owning module/resource test file so duplicates are obvious.
+- **Guard real boundaries (don't stub everything):** Never leave a destructive/safety dispatch (e.g., `delete(id)` vs `delete_all()`) or a security/warning helper at zero real coverage because other tests stub it out — keep at least one test through the real boundary (prefer real lightweight fixtures like `git init` in `tmp_path` over locking down mocked subprocess `argv`).
+- **Register live teardown before assertions:** In integration tests, enter `try/finally` (or cleanup hooks) as soon as a live resource may have been created, before asserting on non-fatal output or warnings.
