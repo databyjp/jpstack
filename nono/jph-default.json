@@ -16,7 +16,8 @@
       "$HOME/go/pkg",
       "$HOME/.config/notion/config.json",
       "$HOME/Documents/ObsidianVaults/jph-weaviate",
-      "$HOME/Documents/ObsidianVaults/WeaviateBrain26"
+      "$HOME/Documents/ObsidianVaults/WeaviateBrain26",
+      "$HOME/Library/Application Support/rex"
     ],
     "read": [
       "$HOME/.local/share/mise",
@@ -25,6 +26,9 @@
       "$HOME/.agents/",
       "$HOME/.claude",
       "$HOME/.codex"
+    ],
+    "unix_socket": [
+      "$HOME/Library/Application Support/rex/server.sock"
     ]
   },
   "network": {
