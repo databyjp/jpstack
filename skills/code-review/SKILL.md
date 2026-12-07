@@ -37,7 +37,7 @@ Before hunting bugs statically, inspect existing CI output for the reviewed comm
 Evaluate each axis independently. Do not collapse them into one score or verdict: a change can satisfy every repo convention while missing a requirement, or satisfy the spec while breaking an unchanged consumer.
 
 - **Spec:** What requested behavior is missing, partial, or contradicted? What non-goal or excluded work slipped in? Quote the relevant clause and cite the affected `file:line`. A clause plus a source citation establishes a Spec finding without requiring a failing test.
-- **Behavior and blast radius:** Under what concrete conditions does this change produce a wrong result, leak state, or break an unchanged consumer? Look past direct callers that grep finds: check persisted data formats, wire or JSON schemas, configuration contracts, ordering and lifecycle invariants, error/cleanup paths, and third-party library behavior. Test a new reader with a fixture from the previous version, not only with output from the new writer. For any non-trivial change, name the single load-bearing safety assumption the change relies on and check whether it holds.
+- **Behavior and blast radius:** Under what concrete conditions does this change produce a wrong result, leak state, or break an unchanged consumer? Look past direct callers that grep finds: check persisted data formats, wire or JSON schemas, configuration contracts, ordering and lifecycle invariants, error/cleanup paths, and third-party library behavior. Test a new reader with a fixture from the previous version, not only with output from the new writer. For any non-trivial change, name the single key safety assumption the change relies on and check whether it holds.
 - **Standards:** Which documented repo rule does this hunk violate? Discover repo rules first (`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/adr/`). Cite the exact rule and location. Use `codebase-design` or `code-documentation` when relevant and installed. Label a design judgment as **Judgment** and name its concrete cost to a caller or maintainer; never promote a heuristic or code smell to a rule.
 
 ### Audit the test diff
@@ -57,7 +57,7 @@ Before reporting any candidate finding, try to disprove it:
 - Run the cheapest focused check that distinguishes broken from intended behavior. If a failure might predate the change, compare the same case on the base revision before calling it a regression. A green suite does not clear a path it never executed.
 - Inspect every command before running it. Run review checks only in a permitted sandbox with disposable state and no production credentials. A git worktree isolates files, not permissions. If a safe check is unavailable, do not run it against a live system; record the evidence gap instead.
 
-Tag every finding and load-bearing assumption with its rung on the evidence ladder:
+Tag every finding and key assumption with its rung on the evidence ladder:
 
 | Rung | Meaning | Allowed placement |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Structure the report so the reader can act on the highest-risk items immediately
 1. **Scope and checks:** exact snapshot compared (resolved SHAs or staged/working-tree target), intent source, and deterministic checks run with what they covered.
 2. **Axis summary (unblended):** separate status for **Spec**, **Behavior**, and **Standards** (for example, `1 finding`, `no supported findings`, or `not evaluated: intent unknown`).
 3. **Findings (most consequential first):** label each with its axis (`Spec`, `Behavior`, `Standard`, or `Judgment`) and evidence rung (`Executed`, `Path-traced`, or `Source-cited`). Include `file:line`, concrete trigger, consequence, and evidence (exact command plus decisive output, or quoted clause/rule). Report a single root cause once even if it violates both Spec and Behavior.
-4. **Load-bearing assumption:** state the primary safety assumption for the change, its evidence rung, and what verified it (or mark it `Unproven`).
+4. **Key assumption:** state the primary safety assumption for the change, its evidence rung, and what verified it (or mark it `Unproven`).
 5. **Unresolved risks:** separate credible unverified concerns from confirmed findings. For each risk, name the affected consumer, the missing evidence, and the smallest check that would settle it.
 
 If there are no supported findings, state that clearly for the reviewed scope. A clean review is not a merge approval.
