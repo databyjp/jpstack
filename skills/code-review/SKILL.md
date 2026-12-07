@@ -40,6 +40,15 @@ Evaluate each axis independently. Do not collapse them into one score or verdict
 - **Behavior and blast radius:** Under what concrete conditions does this change produce a wrong result, leak state, or break an unchanged consumer? Look past direct callers that grep finds: check persisted data formats, wire or JSON schemas, configuration contracts, ordering and lifecycle invariants, error/cleanup paths, and third-party library behavior. Test a new reader with a fixture from the previous version, not only with output from the new writer. For any non-trivial change, name the single load-bearing safety assumption the change relies on and check whether it holds.
 - **Standards:** Which documented repo rule does this hunk violate? Discover repo rules first (`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/adr/`). Cite the exact rule and location. Use `codebase-design` or `code-documentation` when relevant and installed. Label a design judgment as **Judgment** and name its concrete cost to a caller or maintainer; never promote a heuristic or code smell to a rule.
 
+### Audit the test diff
+
+Treat test changes as review artifacts, not just commands to run. When the diff adds or modifies tests, or changes production error and boundary paths:
+
+1. **Existing-test edits first:** inspect edits to pre-existing tests and flag any deleted, skipped, or loosened assertion unless justified by an explicit Spec change.
+2. **Oracle independence:** verify that newly added tests assert observable outcomes at a seam from an independent source of truth rather than mirroring the new implementation's logic or checking only that code did not crash.
+3. **Alternative-implementation check:** on mock-heavy or tightly specified tests, ask whether a valid alternative implementation of the same contract would fail the test. Flag over-specified tests as `Judgment` with the concrete maintenance cost, or `Standard` when they violate documented repo testing rules.
+4. **Changed error and boundary paths:** inspect whether changed error-handling and boundary branches are exercised by tests (via diff coverage when available, or by tracing test inputs) to catch silent omissions. Use diff coverage strictly to locate omissions, never as a percentage target.
+
 ## 4. Verify candidates and filter noise
 
 Before reporting any candidate finding, try to disprove it:

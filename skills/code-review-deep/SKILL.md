@@ -17,6 +17,11 @@ Ask one central question: **What must be true for this change to work safely, an
 4. Test that counterexample against the reviewed snapshot independently of the author's tests, mocks, and helper fixtures.
 5. In the base report's **Load-bearing assumption** section, record the assumption, the check you ran, the decisive output, and its evidence rung (`Executed`, `Path-traced`, or `Unproven`). If you cannot test it safely in the sandbox, explain why and move it to **Unresolved risks** with the smallest safe check that would settle it.
 
+### Diff-scoped kill checks and disposable catching probes
+
+- **Diff-scoped kill check:** when the diff changes high-risk logic (state transitions, authorization, parsing, serialization, or error handling), verify that retained assertions catch broken behavior by running diff-scoped mutation (such as `mutmut` or `stryker`) or 2-3 targeted fault injections in a disposable git worktree. Never mutate the reviewed checkout, and remove the worktree afterward. Report surviving faults on changed lines as `Executed` findings.
+- **Disposable catching probe:** to prove a regression or backward-compatibility break without modifying the reviewed checkout, run a temporary catching check (one that passes on `<base>` and fails on `<head>`, or replays a prior-version fixture against `<head>`) inline, in `$TMPDIR`, or in a disposable worktree when project-local environments or imports require it. Keep the proven command and decisive output as `Executed` evidence without leaving the probe in the repository; promote it to a durable test later only if the bug warrants one.
+
 ## 2. Isolate axes on large diffs
 
 For small or single-module diffs, stay in one fresh reviewer session.
@@ -24,7 +29,7 @@ For small or single-module diffs, stay in one fresh reviewer session.
 When the diff is large (roughly more than 400 changed lines or spanning multiple subsystems) and your environment supports subagents, split the work across two independent fresh-context subagents so attention does not drift between requirement auditing and runtime bug hunting:
 
 - **Subagent A (Spec and Standards):** receives the pinned snapshot, intent/contract, and repo rules. Audits requirement completeness, exclusions, rule violations, and public contracts.
-- **Subagent B (Adversarial Behavior and Blast Radius):** receives the pinned snapshot and intent, with instructions to break the change and prove failures against real code and unchanged consumers.
+- **Subagent B (Adversarial Behavior and Blast Radius):** receives the pinned snapshot and intent, with instructions to break the change and prove failures against real code and unchanged consumers, including diff-scoped kill checks in a disposable worktree and disposable catching probes without modifying the reviewed checkout.
 
 Neither subagent sees the other's reasoning or conclusions. As coordinator, deduplicate findings by root cause, verify any runtime claim before keeping it, and preserve separate unblended axis labels in the final report.
 
