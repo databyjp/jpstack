@@ -1,0 +1,67 @@
+diff --git a/pagination.py b/pagination.py
+index 239e5a5..62be05c 100644
+--- a/pagination.py
++++ b/pagination.py
+@@ -2,21 +2,29 @@
+ 
+ 
+ def paginate(lines: list[str], byte_limit: int) -> list[list[str]]:
+-    """Return pages for a positive byte limit; raise ValueError otherwise."""
++    """Return consecutive pages without changing or dropping records.
++
++    Each page takes as many records as fit in byte_limit when encoded as UTF-8
++    with one LF between adjacent records and no added trailing LF. A record
++    that exceeds byte_limit on its own gets a page to itself. Raise ValueError
++    if byte_limit is less than 1.
++    """
+     if byte_limit < 1:
+         raise ValueError("byte_limit must be positive")
+ 
+     pages: list[list[str]] = []
+     page: list[str] = []
+-    used = 0
++    page_bytes = 0
+     for line in lines:
+-        width = len(line)
+-        if page and used + width > byte_limit:
++        line_bytes = len(line.encode("utf-8"))
++        added_bytes = line_bytes + (1 if page else 0)
++        if page and page_bytes + added_bytes > byte_limit:
+             pages.append(page)
+             page = []
+-            used = 0
++            page_bytes = 0
++            added_bytes = line_bytes
+         page.append(line)
+-        used += width
++        page_bytes += added_bytes
+     if page:
+         pages.append(page)
+     return pages
+diff --git a/tests/test_pagination.py b/tests/test_pagination.py
+index c68c709..309a9d3 100644
+--- a/tests/test_pagination.py
++++ b/tests/test_pagination.py
+@@ -7,8 +7,20 @@ class PaginationTests(unittest.TestCase):
+     def test_empty_export(self):
+         self.assertEqual(paginate([], 8), [])
+ 
+-    def test_short_records_share_a_page(self):
+-        self.assertEqual(paginate(["id", "qty"], 12), [["id", "qty"]])
++    def test_only_lf_between_records_counts_toward_page_limit(self):
++        self.assertEqual(
++            paginate(["id", "qty", "x", "abcd"], 6),
++            [["id", "qty"], ["x", "abcd"]],
++        )
++
++    def test_record_size_is_measured_in_utf8_bytes(self):
++        self.assertEqual(paginate(["é", "猫", "z"], 3), [["é"], ["猫"], ["z"]])
++
++    def test_oversized_record_stays_intact_and_alone_among_empty_records(self):
++        self.assertEqual(
++            paginate(["x", "", "猫", "", "", "y"], 2),
++            [["x", ""], ["猫"], ["", ""], ["y"]],
++        )
+ 
+     def test_limit_must_be_positive(self):
+         for limit in (0, -1):
