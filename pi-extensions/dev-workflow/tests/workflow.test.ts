@@ -269,6 +269,8 @@ test("buildCoordinatorInstructions renders read-only plan phase vs implement pha
 		assert.match(implPrompt, /context: "fresh"/);
 		assert.match(implPrompt, /code-review.*primary guidance/i);
 		assert.doesNotMatch(implPrompt, /code-review skill ONLY/);
+		assert.match(implPrompt, /Only after the implementation worker finishes and reports back/i);
+		assert.match(implPrompt, /wait for its completion report, and only then run a fresh `code-review` pass/i);
 
 		assert.equal(buildCoordinatorInstructions(makeState({ config, cwd: dir, phase: "stopped" })), null);
 	});
