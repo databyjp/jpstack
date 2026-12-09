@@ -20,6 +20,10 @@ class AddSymlinksCliTests(unittest.TestCase):
                 home / ".pi/agent/AGENTS.md": REPO_ROOT / "pi-agent/AGENTS.md",
                 home / ".pi/agent/APPEND_SYSTEM.md": REPO_ROOT
                 / "pi-agent/APPEND_SYSTEM.md",
+                home / ".pi/agent/dev-workflow.json": REPO_ROOT
+                / "pi-agent/dev-workflow.json",
+                home / ".pi/agent/extensions/dev-workflow": REPO_ROOT
+                / "pi-extensions/dev-workflow",
                 home / ".pi/agent/extensions/final-stamp": REPO_ROOT
                 / "pi-extensions/final-stamp",
                 home / ".pi/agent/extensions/mindful-session": REPO_ROOT

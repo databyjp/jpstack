@@ -39,6 +39,7 @@ def desired_links(home: Path) -> list[tuple[Path, Path]]:
             REPO_ROOT / "pi-agent/APPEND_SYSTEM.md",
             home / ".pi/agent/APPEND_SYSTEM.md",
         ),
+        (REPO_ROOT / "pi-agent/dev-workflow.json", home / ".pi/agent/dev-workflow.json"),
         (REPO_ROOT / "skills", home / ".agents/skills"),
     ]
     extension_root = REPO_ROOT / "pi-extensions"

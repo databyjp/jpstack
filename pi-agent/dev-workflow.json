@@ -1,0 +1,59 @@
+{
+  "defaultPreset": "standard",
+  "modelClassDefaults": {
+    "research": "openai/gpt-6.2-sol",
+    "planning": "openai/gpt-6.2-sol",
+    "implementation": "openai/gpt-6.2-astra",
+    "review": "openai/gpt-6.2-astra"
+  },
+  "modelClassPresets": {
+    "gpt-6.2-split": {
+      "description": "Use Sol for research and planning, Astra for implementation and review",
+      "models": {
+        "research": "openai/gpt-6.2-sol",
+        "planning": "openai/gpt-6.2-sol",
+        "implementation": "openai/gpt-6.2-astra",
+        "review": "openai/gpt-6.2-astra"
+      }
+    },
+    "inherit-all": {
+      "description": "Omit the model parameter; pi-subagents uses subagents.defaultModel, agent frontmatter, and role overrides before falling back to the parent session model",
+      "models": { "research": "inherit", "planning": "inherit", "implementation": "inherit", "review": "inherit" }
+    }
+  },
+  "contextProfiles": {
+    "weaviate-sdk": {
+      "description": "Weaviate client SDKs, server contracts and documentation",
+      "repos": [
+        { "name": "weaviate-python-client", "path": "~/code/weaviate/weaviate-python-client", "role": "Python client API and tests" },
+        { "name": "weaviate-go-client", "path": "~/code/weaviate/weaviate-go-client", "role": "Go client API and tests" },
+        { "name": "typescript-client", "path": "~/code/weaviate/typescript-client", "role": "TypeScript client API and tests" },
+        { "name": "weaviate", "path": "~/code/weaviate/weaviate", "role": "Server-side contract" },
+        { "name": "docs", "path": "~/code/weaviate/docs", "role": "Documented client behavior and usage examples" }
+      ],
+      "verificationHints": ["Compare the affected client behavior with the server contract and sibling client tests."]
+    },
+    "weaviate-ax": {
+      "description": "Weaviate agent experience, CLI and evaluations",
+      "repos": [
+        { "name": "weval", "path": "~/code/wip/weval", "role": "Agent experience evaluations" },
+        { "name": "weaviate", "path": "~/code/weaviate/weaviate", "role": "Server behavior" },
+        { "name": "docs", "path": "~/code/weaviate/docs", "role": "Reference documentation" },
+        { "name": "weaviate-cli-ax-poc", "path": "~/code/weaviate/weaviate-cli-ax-poc", "role": "Agent-facing CLI" },
+        { "name": "agent-skills", "path": "~/code/weaviate/agent-skills", "role": "Agent instructions and usage patterns" }
+      ],
+      "verificationHints": ["Identify a relevant eval case for the affected CLI or skill behavior."]
+    },
+    "weaviate-core": {
+      "description": "Weaviate server changes and their impact on SDKs and docs",
+      "repos": [
+        { "name": "weaviate", "path": "~/code/weaviate/weaviate", "role": "Core implementation and API contracts" },
+        { "name": "weaviate-python-client", "path": "~/code/weaviate/weaviate-python-client", "role": "Python API consumer" },
+        { "name": "weaviate-go-client", "path": "~/code/weaviate/weaviate-go-client", "role": "Go API consumer" },
+        { "name": "typescript-client", "path": "~/code/weaviate/typescript-client", "role": "TypeScript API consumer" },
+        { "name": "docs", "path": "~/code/weaviate/docs", "role": "Public contracts and examples" }
+      ],
+      "verificationHints": ["Check changed server contracts against SDK callers and documented behavior."]
+    }
+  }
+}
