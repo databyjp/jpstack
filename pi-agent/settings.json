@@ -1,22 +1,89 @@
 {
+  "compaction": {
+    "enabled": true
+  },
+  "defaultProvider": "openai",
+  "defaultModel": "gpt-6.2-astra",
+  "defaultThinkingLevel": "xhigh",
+  "deviceId": "b27f4e09-004e-409a-a5d6-cb686c6200d4",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:agents-cron\",\"scope\":\"user\"}": "0.18.2",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:@narumitw/pi-worktree\",\"scope\":\"user\"}": "0.51.17",
+    "{\"source\":\"npm:pi-better-web-search\",\"scope\":\"user\"}": "1.0.7",
+    "{\"source\":\"npm:@estebanforge/pi-antigravity-bridge\",\"scope\":\"user\"}": "1.20.2"
+  },
+  "hideThinkingBlock": true,
+  "lastChangelogVersion": "1.8.0",
   "packages": [
     {
       "source": "/Users/jphwang/.config/nono/packages/nolabs-ai/pi"
     },
     "npm:@plannotator/pi-extension",
-    "npm:pi-web-access",
+    "npm:pi-better-web-search",
     "npm:pi-lens",
     "npm:pi-calm",
     "npm:pi-subagents",
-    "npm:agents-cron",
     "https://github.com/earendil-works/pi-claude-code",
+    "npm:agents-cron",
     "npm:@narumitw/pi-worktree",
-    "npm:pi-langfuse"
+    "npm:@estebanforge/pi-antigravity-bridge"
   ],
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-sol",
-  "defaultThinkingLevel": "xhigh",
-  "hideThinkingBlock": true,
   "quietStartup": true,
+  "subagents": {
+    "agentOverrides": {
+      "scout": {
+        "advertise": true,
+        "model": "openai/gpt-6-luna",
+        "thinking": "low",
+        "tools": ["read", "grep", "find", "ls", "contact_supervisor"],
+        "acceptanceRole": "read-only",
+        "output": false
+      },
+      "worker": {
+        "advertise": true,
+        "model": "openai/gpt-6.2-sol",
+        "thinking": "high",
+        "inheritGlobalContext": true,
+        "inheritSkills": true
+      },
+      "reviewer": {
+        "advertise": true,
+        "description": "Independent code review in fresh context. Use the default Astra model unless the user explicitly requests an Opus second opinion.",
+        "model": "openai/gpt-6.2-astra",
+        "thinking": "high",
+        "defaultContext": "fresh",
+        "inheritGlobalContext": true,
+        "skills": ["code-review"]
+      },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true },
+      "delegate": { "disabled": true },
+      "evidence-auditor": { "disabled": true },
+      "oracle": { "disabled": true },
+      "researcher": { "disabled": true }
+    },
+    "modelScope": {
+      "enforce": true,
+      "strict": true,
+      "allow": [
+        "openai/gpt-6-luna",
+        "openai/gpt-6.2-sol",
+        "openai/gpt-6.2-astra",
+        "claude-code/claude-opus-5-5"
+      ],
+      "agents": {
+        "scout": { "allow": ["openai/gpt-6-luna"] },
+        "worker": { "allow": ["openai/gpt-6.2-sol"] },
+        "reviewer": { "allow": ["openai/gpt-6.2-astra", "claude-code/claude-opus-5-5"] }
+      }
+    }
+  },
   "theme": "dark"
 }
