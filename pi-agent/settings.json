@@ -70,17 +70,18 @@
       "researcher": { "disabled": true }
     },
     "modelScope": {
-      "enforce": true,
-      "strict": true,
+      "enforce": false,
+      "strict": false,
       "allow": [
         "openai/gpt-6-luna",
+        "openai/gpt-6.1-terra",
         "openai/gpt-6.2-sol",
         "openai/gpt-6.2-astra",
         "claude-code/claude-opus-5-5"
       ],
       "agents": {
-        "scout": { "allow": ["openai/gpt-6-luna"] },
-        "worker": { "allow": ["openai/gpt-6.2-sol"] },
+        "scout": { "allow": ["openai/gpt-6-luna", "openai/gpt-6.1-terra"] },
+        "worker": { "allow": ["openai/gpt-6.1-terra", "openai/gpt-6.2-sol"] },
         "reviewer": { "allow": ["openai/gpt-6.2-astra", "claude-code/claude-opus-5-5"] }
       }
     }

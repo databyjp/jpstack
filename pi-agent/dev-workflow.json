@@ -2,17 +2,17 @@
   "defaultPreset": "standard",
   "modelClassDefaults": {
     "research": "openai/gpt-6.2-sol",
-    "planning": "openai/gpt-6.2-sol",
-    "implementation": "openai/gpt-6.2-astra",
+    "planning": "openai/gpt-6.2-astra",
+    "implementation": "openai/gpt-6.2-sol",
     "review": "openai/gpt-6.2-astra"
   },
   "modelClassPresets": {
     "gpt-6.2-split": {
-      "description": "Use Sol for research and planning, Astra for implementation and review",
+      "description": "Use Sol for research and implementation, Astra for planning and review",
       "models": {
         "research": "openai/gpt-6.2-sol",
-        "planning": "openai/gpt-6.2-sol",
-        "implementation": "openai/gpt-6.2-astra",
+        "planning": "openai/gpt-6.2-astra",
+        "implementation": "openai/gpt-6.2-sol",
         "review": "openai/gpt-6.2-astra"
       }
     },

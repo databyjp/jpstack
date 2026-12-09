@@ -176,7 +176,8 @@ test("loadWorkflowCatalog loads built-ins, shipped user config, PI_CODING_AGENT_
 		assert.equal(shipped.warnings.length, 0);
 		assert.ok(shipped.contextProfiles["weaviate-sdk"]);
 		assert.ok(shipped.modelClassPresets["gpt-6.2-split"]);
-		assert.equal(shipped.modelClassDefaults.implementation, "openai/gpt-6.2-astra");
+		assert.equal(shipped.modelClassDefaults.planning, "openai/gpt-6.2-astra");
+		assert.equal(shipped.modelClassDefaults.implementation, "openai/gpt-6.2-sol");
 
 		const agentDir = join(dir, "custom-agent");
 		mkdirSync(agentDir, { recursive: true });
