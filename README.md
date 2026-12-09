@@ -29,6 +29,7 @@ The script manages these symlinks:
 
 - `pi-agent/AGENTS.md` to `~/.pi/agent/AGENTS.md`
 - `pi-agent/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`
+- `pi-agent/dev-workflow.json` to `~/.pi/agent/dev-workflow.json`
 - Each Markdown role definition in `pi-agent/agents/` to `~/.pi/agent/agents/<name>.md` (so unmanaged local role files there stay intact; same-name local roles go through conflict confirmation)
 - Each directory in `pi-extensions/` to `~/.pi/agent/extensions/`
 - `skills/` to `~/.agents/skills`
@@ -37,6 +38,8 @@ The script manages these symlinks:
 It leaves `~/.pi/agent/settings.json` unchanged and replaces stale symlinks. Where a target is a regular file or directory, an interactive run asks about each one; a confirmed target is moved to a `.trash/` directory beside it before the link is made. `--yes` confirms them all; a non-interactive run without `--yes` refuses before changing anything.
 
 Claude Code may write eval output into a linked skill (`skills/<name>/evals/`), which `.gitignore` excludes.
+
+Use [`/workflow`](pi-extensions/dev-workflow/README.md) in Pi to take a task through planning, implementation, and review.
 
 ## Instruction file placement
 
