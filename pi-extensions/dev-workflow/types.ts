@@ -1,17 +1,4 @@
-export const WORKFLOW_STAGES = [
-	"context",
-	"plan",
-	"plan_review",
-	"human_plan_review",
-	"implement",
-	"impl_review",
-	"iterate",
-	"human_review",
-	"completed",
-] as const;
-
-export type WorkflowStage = typeof WORKFLOW_STAGES[number];
-export type WorkflowStatus = "active" | "awaiting_human" | "escalated" | "completed" | "stopped";
+export type WorkflowPhase = "plan" | "implement" | "stopped";
 
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 export type ThinkingLevel = typeof THINKING_LEVELS[number];
@@ -41,7 +28,6 @@ export interface ContextProfile {
 export interface WorkflowPreset {
 	name: string;
 	description: string;
-	coordinatorModel?: ModelSpec;
 	modelClasses?: Partial<ModelClassBindings>;
 	maxPlanReviewLoops: number;
 	maxImplReviewLoops: number;
@@ -59,7 +45,6 @@ export interface WorkflowConfigFile {
 
 export interface WorkflowRunConfig {
 	presetName: string;
-	coordinatorModel: ModelSpec;
 	modelClasses: ModelClassBindings;
 	maxPlanReviewLoops: number;
 	maxImplReviewLoops: number;
@@ -67,40 +52,12 @@ export interface WorkflowRunConfig {
 	contextProfile: ContextProfile | null;
 }
 
-export interface StageArtifact {
-	stage: WorkflowStage;
-	path: string;
-	summary?: string;
-	visit?: number;
-	updatedAt: string;
-}
-
-export interface ReviewVerdictRecord {
-	stage: "plan_review" | "impl_review";
-	loop: number;
-	verdict: "approved" | "blocking";
-	blockingCount: number;
-	nonBlockingCount: number;
-	summary: string;
-	artifactPath: string;
-	recordedAt: string;
-}
-
 export interface WorkflowRunState {
-	version: 1;
+	version: 2;
 	runId: string;
 	task: string;
-	status: WorkflowStatus;
-	stage: WorkflowStage;
-	stageVisit: number;
-	artifactDir: string;
+	phase: WorkflowPhase;
 	config: WorkflowRunConfig;
-	planReviewLoop: number;
-	implReviewLoop: number;
-	implementerRunId?: string;
-	artifacts: Partial<Record<WorkflowStage, StageArtifact>>;
-	reviewHistory: ReviewVerdictRecord[];
-	escalationReason?: string;
 	startedAt: string;
 	updatedAt: string;
 }
@@ -109,10 +66,6 @@ export interface WorkflowRunState {
 export type WorkflowEntryData =
 	| { kind: "start"; state: WorkflowRunState }
 	| { kind: "update_config"; config: WorkflowRunConfig; updatedAt: string }
-	| { kind: "record_artifact"; artifact: StageArtifact; implementerRunId?: string }
-	| { kind: "record_review"; review: Omit<ReviewVerdictRecord, "loop"> }
-	| { kind: "advance"; targetStage: WorkflowStage; implementerRunId?: string; updatedAt: string }
-	| { kind: "escalate"; reason: string; updatedAt: string }
-	| { kind: "complete"; updatedAt: string }
+	| { kind: "set_phase"; phase: "plan" | "implement"; updatedAt: string }
 	| { kind: "stop"; updatedAt: string }
 	| { kind: "clear" };

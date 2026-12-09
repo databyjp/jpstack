@@ -1,40 +1,29 @@
 # Dev workflow
 
-Use `/workflow start <task>` to guide a change from a context brief through planning, implementation, review loops, and final human sign-off inside Pi. Interactive setup requires a UI session, and running stages requires the `subagent` tool and the `code-review` skill.
+Use `/workflow start <task>` to guide a change through a read-only planning phase and an implementation-and-review phase in Pi, using configured context profiles and subagent model classes. Interactive setup requires a UI session; running stages requires the `subagent` tool and the `code-review` skill.
 
 ## Commands
 
 | Command | Effect |
 | --- | --- |
-| `/workflow` or `/workflow start [task]` | Open interactive setup. Asks before replacing an open run. |
-| `/workflow status` | Show the current stage, loop counts, model bindings, artifacts, and review history. |
-| `/workflow config` | Update the open run's context profile, models, review loop limits, or plan gate. |
-| `/workflow stage [name]` | Move an active run manually while Pi is idle (operator override). |
-| `/workflow approve [targetStage]` | Approve `human_plan_review` (`implement` or `plan`), `human_review` (`completed`, `iterate`, or `implement`), or an escalation, then wake the coordinator unless completed. |
+| `/workflow` or `/workflow start [task]` | Open interactive setup and start in `plan` (or `implement` if the preset disables the plan pause). Asks before replacing an open run. |
+| `/workflow plan [task or notes]` | Switch an open run to read-only `plan` phase (or start a new run in `plan` if none is open). |
+| `/workflow implement [task or notes]` | Switch an open run to `implement` phase and wake the coordinator (or start a new run directly in `implement`). |
+| `/workflow config` | Update the open run's context profile, subagent model classes, review loop budgets, or default plan pause. |
+| `/workflow status` | Show the active phase, task, context profile, model classes, and loop budgets. |
 | `/workflow stop` | End workflow tracking on this branch. Does not cancel in-flight subagents; stop them via `pi-subagents`. |
-| `/workflow clear` | Forget the workflow on this branch without deleting artifact files. |
+| `/workflow clear` | Forget the workflow on this branch. |
 
-Mutating commands (`start`, `config`, `stage`, `approve`, `stop`, `clear`) require Pi to be idle.
+Mutating commands (`start`, `plan`, `implement`, `config`, `stop`, `clear`) require Pi to be idle.
 
-## Stages and gates
+## Two-phase flow
 
-`context` -> `plan` -> `plan_review` -> optional `human_plan_review` -> `implement` -> `impl_review` -> `human_review` -> `completed`
-
-- **Fresh reviews:** `plan_review` and `impl_review` instruct the coordinator to launch reviewers with `options: { context: "fresh" }`.
-- **Same-checkout implementation and review:** `implement`, `iterate`, and `impl_review` pin the reserved checkout `cwd` and `worktree: false` so the reviewer inspects the worker's working tree directly.
-- **Loop caps and escalation:** Blocking plan findings route back to `plan`; blocking implementation findings route to `iterate` using the retained `implementerRunId`. Reaching `maxPlanReviewLoops` or `maxImplReviewLoops` (or hitting a blocking `impl_review` with no retained `implementerRunId`) escalates the run for a human decision.
-- **Human gates:** `human_plan_review`, `human_review`, `escalated`, and final completion cannot be self-approved by the LLM. They require either an inline confirmation dialog in Pi or `/workflow approve [targetStage]`.
-
-## State and artifacts
-
-- Pi session entries (`dev-workflow`) are the sole source of truth for the active branch. Switching branches via `/tree` replays only that branch and updates the status widget (warning if the live coordinator model differs from the configured one).
-- Prefer `dev_workflow({ action: "write_artifact", stage, content, ... })` to write a new markdown artifact inside `.pi/dev-workflow/<runId>/`.
-- `record_artifact` and `record_review` (when given `artifactPath`) copy regular files into a fresh file inside `.pi/dev-workflow/<runId>/` so recorded handoffs stay immutable.
-- The extension verifies that `.pi/dev-workflow/` resolves inside the current checkout and creates `.pi/dev-workflow/.gitignore` containing `*` so generated files stay out of `git status` without hiding `.pi/dev-workflow.json`.
+1. **`plan` (read-only):** The coordinator gathers context with `research` scouts (including any sibling repos in the selected context profile), drafts a regular markdown plan (`planning`), runs up to `maxPlanReviewLoops` fresh-context `review` passes (`options: { context: "fresh" }`), and stops to present the plan in Pi chat. No special plan format is required; discuss or revise it naturally in Pi.
+2. **`implement`:** When you run `/workflow implement` (optionally with extra guidance or a plan file path), the coordinator launches an `implementation` worker pinned to the current checkout (`cwd` and `worktree: false`), runs fresh-context `code-review` passes in the same checkout, resumes the retained worker for up to `maxImplReviewLoops` fix rounds on blocking findings, and presents changes, verification evidence, and non-blocking items in Pi chat.
 
 ## Presets, models, and profiles
 
-Built-in presets are `quick`, `standard`, and `deep`. Model classes (`research`, `planning`, `implementation`, `review`) accept `provider/id[:thinking]` or `inherit` (omit `model` so `pi-subagents` uses its own resolution). Retained worker resumes always omit `model` because `pi-subagents` keeps the child's original model.
+Built-in presets are `quick`, `standard`, and `deep`. Pi's native `/model` controls the coordinator model; `/workflow` configures subagent model classes (`research`, `planning`, `implementation`, `review`), which accept `provider/id[:thinking]` or `inherit` (omit `model` so `pi-subagents` uses its own resolution). Retained worker resumes always omit `model` because `pi-subagents` keeps the child's original model.
 
 Configuration layers load in order:
 
@@ -44,13 +33,11 @@ Configuration layers load in order:
 
 Later layers override named settings; invalid fields emit warnings without blocking other layers.
 
-## Scope boundaries
+## State and scope
 
-This extension is a cooperative coordinator helper for single-session workflows, not a transactional lock manager over Pi or `pi-subagents`:
-
-- It does not lock the git checkout or track writers across separate Pi sessions.
-- It does not cancel in-flight subagents on `/workflow stop`.
-- It relies on Pi's normal session persistence and turn lifecycle rather than enforcing host-level locks.
+- Pi session entries (`dev-workflow`) store branch-local workflow state. Switching branches via `/tree` replays only that branch and updates the status widget.
+- The extension writes no files into the repository checkout.
+- This is a lightweight, prompt-guided coordinator helper: the `plan` vs `implement` boundary is controlled by `/workflow`, while review loops inside each phase are guided by the injected playbook rather than enforced by a custom tool.
 
 ## Install and verify
 

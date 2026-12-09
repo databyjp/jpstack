@@ -48,7 +48,7 @@ const repos = (v: unknown): v is NonNullable<ContextProfile["repos"]> => Array.i
 
 /** Strict at the session/disk boundary: unlike config layers, persisted run configs must be complete. */
 export function isWorkflowRunConfig(v: unknown): v is WorkflowRunConfig {
-	if (!object(v) || !text(v.presetName) || !model(v.coordinatorModel) || !count(v.maxPlanReviewLoops) || !count(v.maxImplReviewLoops) || typeof v.humanPlanReview !== "boolean") return false;
+	if (!object(v) || !text(v.presetName) || !count(v.maxPlanReviewLoops) || !count(v.maxImplReviewLoops) || typeof v.humanPlanReview !== "boolean") return false;
 	const bindings = v.modelClasses;
 	if (!object(bindings) || !MODEL_CLASSES.every(k => model(bindings[k]))) return false;
 	const p = v.contextProfile;
@@ -112,7 +112,7 @@ function mergeLayer(catalog: WorkflowCatalog, raw: JsonObject, source: string) {
 		catalog.contextProfiles[name] = profile;
 	});
 	named("presets", (name, obj, prefix) => {
-		checkKeys(obj, prefix, ["description", "coordinatorModel", "modelClasses", "maxPlanReviewLoops", "maxImplReviewLoops", "humanPlanReview", "defaultContextProfile"]);
+		checkKeys(obj, prefix, ["description", "modelClasses", "maxPlanReviewLoops", "maxImplReviewLoops", "humanPlanReview", "defaultContextProfile"]);
 		const old = catalog.presets[name];
 		const description = field(obj, "description", prefix, text) ?? old?.description;
 		const maxPlanReviewLoops = field(obj, "maxPlanReviewLoops", prefix, count) ?? old?.maxPlanReviewLoops;
@@ -125,7 +125,6 @@ function mergeLayer(catalog: WorkflowCatalog, raw: JsonObject, source: string) {
 		if (requested && !catalog.contextProfiles[requested]) warn(prefix + "defaultContextProfile", `unknown profile '${requested}'; ignored`);
 		catalog.presets[name] = {
 			name, description, maxPlanReviewLoops, maxImplReviewLoops, humanPlanReview,
-			coordinatorModel: field(obj, "coordinatorModel", prefix, model) ?? old?.coordinatorModel,
 			modelClasses: { ...old?.modelClasses, ...bindings(obj, "modelClasses", prefix) },
 			defaultContextProfile: requested && catalog.contextProfiles[requested] ? requested : old?.defaultContextProfile,
 		};
@@ -174,7 +173,7 @@ export function resolvePresetConfig(catalog: WorkflowCatalog, presetName = catal
 	const profile = profileName === undefined ? null : catalog.contextProfiles[profileName];
 	if (profile === undefined) throw new Error(`Unknown context profile: ${profileName}`);
 	return {
-		presetName, coordinatorModel: preset.coordinatorModel ?? "inherit", modelClasses: { ...catalog.modelClassDefaults, ...preset.modelClasses },
+		presetName, modelClasses: { ...catalog.modelClassDefaults, ...preset.modelClasses },
 		maxPlanReviewLoops: preset.maxPlanReviewLoops, maxImplReviewLoops: preset.maxImplReviewLoops, humanPlanReview: preset.humanPlanReview,
 		contextProfile: profile ? structuredClone(profile) : null,
 	};

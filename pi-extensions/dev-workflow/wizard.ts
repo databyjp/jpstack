@@ -1,67 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { parseModelSpec, resolvePresetConfig } from "./profiles.ts";
 import type { WorkflowCatalog } from "./profiles.ts";
-import { MODEL_CLASSES, THINKING_LEVELS } from "./types.ts";
-import type { ContextProfile, ModelSpec, ThinkingLevel, WorkflowRunConfig, WorkflowRunState } from "./types.ts";
-
-export function formatActiveSessionModelSpec(pi: ExtensionAPI, ctx: ExtensionContext): ModelSpec {
-	return ctx.model ? `${ctx.model.provider}/${ctx.model.id}:${pi.getThinkingLevel()}` : "inherit";
-}
-
-function resolveCoordinatorSpec(
-	spec: ModelSpec,
-	findModel: (provider: string, id: string) => { provider: string; id: string } | undefined,
-): { provider: string; modelId: string; thinkingLevel?: ThinkingLevel } | null {
-	const parsed = parseModelSpec(spec);
-	if (!parsed || parsed.inherit) return null;
-	const rawId = spec.slice(spec.indexOf("/") + 1);
-	const exact = findModel(parsed.provider, rawId);
-	if (exact) return { provider: exact.provider, modelId: exact.id };
-	const fallback = parsed.thinkingLevel ? findModel(parsed.provider, parsed.modelId) : undefined;
-	if (fallback) return { provider: fallback.provider, modelId: fallback.id, thinkingLevel: parsed.thinkingLevel };
-	return { provider: parsed.provider, modelId: parsed.modelId, thinkingLevel: parsed.thinkingLevel };
-}
-
-/** Compare resolved model identity and thinking level separately to avoid tagged-ID collisions. */
-export function getCoordinatorMismatch(state: WorkflowRunState, pi: ExtensionAPI, ctx: ExtensionContext): string | undefined {
-	const configured = state.config.coordinatorModel;
-	if (configured === "inherit" || !ctx.model) return undefined;
-	const target = resolveCoordinatorSpec(configured, (p, id) => ctx.modelRegistry.find(p, id));
-	if (!target) return `model mismatch: configured ${configured}, live ${formatActiveSessionModelSpec(pi, ctx)}`;
-	const liveThinking = pi.getThinkingLevel();
-	const sameModel = ctx.model.provider === target.provider && ctx.model.id === target.modelId;
-	const sameThinking = target.thinkingLevel === undefined || target.thinkingLevel === liveThinking;
-	if (!sameModel || !sameThinking) {
-		return `model mismatch: configured ${configured}, live ${formatActiveSessionModelSpec(pi, ctx)}`;
-	}
-	return undefined;
-}
-
-export async function applyCoordinatorModel(pi: ExtensionAPI, ctx: ExtensionContext, spec: ModelSpec): Promise<{ warning?: string }> {
-	if (spec === "inherit") return {};
-	const parsed = parseModelSpec(spec);
-	if (!parsed || parsed.inherit) return { warning: `Invalid coordinator model: ${spec}` };
-	const rawId = spec.slice(spec.indexOf("/") + 1);
-	const exact = ctx.modelRegistry.find(parsed.provider, rawId);
-	const found = exact ?? (parsed.thinkingLevel ? ctx.modelRegistry.find(parsed.provider, parsed.modelId) : undefined);
-	if (!found) return { warning: `Coordinator model not found: ${spec}` };
-	const level = exact ? undefined : parsed.thinkingLevel;
-
-	if (ctx.model?.provider !== found.provider || ctx.model.id !== found.id) {
-		if (!await pi.setModel(found)) {
-			return { warning: `Authentication not configured for ${found.provider}/${found.id}` };
-		}
-	}
-	if (level && pi.getThinkingLevel() !== level) {
-		pi.setThinkingLevel(level);
-		const effective = pi.getThinkingLevel();
-		if (effective !== level) {
-			return { warning: `Requested thinking level ${level}; Pi applied ${effective} for ${found.id}` };
-		}
-	}
-	return {};
-}
+import { MODEL_CLASSES } from "./types.ts";
+import type { ContextProfile, ModelSpec, WorkflowRunConfig } from "./types.ts";
 
 function canConfigure(ctx: ExtensionCommandContext, catalog: WorkflowCatalog): boolean {
 	if (!ctx.hasUI) {
@@ -75,7 +17,6 @@ function canConfigure(ctx: ExtensionCommandContext, catalog: WorkflowCatalog): b
 function summary(config: WorkflowRunConfig): string {
 	return [
 		`Preset: ${config.presetName} | Context profile: ${config.contextProfile?.name ?? "none"}`,
-		`Coordinator: ${config.coordinatorModel}`,
 		...MODEL_CLASSES.map(k => `${k}: ${config.modelClasses[k]}`),
 		`Review loop limits: plan ${config.maxPlanReviewLoops}, implementation ${config.maxImplReviewLoops}`,
 		`Human plan review: ${config.humanPlanReview ? "on" : "off"}`,
@@ -97,34 +38,22 @@ async function chooseProfile(ctx: ExtensionCommandContext, catalog: WorkflowCata
 	return selected === undefined ? undefined : choices[labels.indexOf(selected)];
 }
 
-async function chooseModel(ctx: ExtensionCommandContext, title: string, current: ModelSpec, coordinator = false): Promise<ModelSpec | undefined> {
+async function chooseModel(ctx: ExtensionCommandContext, title: string, current: ModelSpec): Promise<ModelSpec | undefined> {
 	const modelName = (m: { provider: string; id: string }) => `${m.provider}/${m.id}`;
-	const sessionModel = ctx.model ? modelName(ctx.model) : "inherit";
-	const keep = `Keep current (${coordinator && current === "inherit" ? sessionModel : current})`;
-	const inherit = coordinator ? `Use session model (${sessionModel})` : "inherit";
+	const keep = `Keep current (${current})`;
 	const custom = "Enter custom provider/id[:thinking]";
-	const all = "View all available models";
-	const available = () => ctx.modelRegistry.getAvailable().map(modelName);
-	const scoped = coordinator ? ctx.scopedModels.map(s => modelName(s.model) + (s.thinkingLevel ? `:${s.thinkingLevel}` : "")) : [];
-	const models = scoped.length > 0 ? [...scoped, all] : available();
+	const available = ctx.modelRegistry.getAvailable().map(modelName);
 
-	let spec = await ctx.ui.select(title, [keep, inherit, custom, ...models]);
+	let spec = await ctx.ui.select(title, [keep, "inherit", custom, ...available]);
 	if (spec === keep) return current;
-	if (spec === inherit) return "inherit";
-	if (spec === all) spec = await ctx.ui.select("All available models", available());
 	if (spec === custom) spec = (await ctx.ui.input(title, "provider/id[:thinking]"))?.trim();
 	if (spec === undefined) return undefined;
 
-	const parsed = parseModelSpec(spec);
-	if (!parsed) {
+	if (!parseModelSpec(spec)) {
 		ctx.ui.notify(`Invalid model specification: ${spec}`, "error");
 		return undefined;
 	}
-	if (!coordinator || parsed.inherit || parsed.thinkingLevel) return spec;
-	const keepThinking = "Keep model default";
-	const level = await ctx.ui.select("Coordinator thinking level", [keepThinking, ...THINKING_LEVELS]);
-	if (level === undefined) return undefined;
-	return level === keepThinking ? spec : `${spec}:${level}`;
+	return spec;
 }
 
 async function chooseLoopLimit(ctx: ExtensionCommandContext, title: string, current: number) {
@@ -142,9 +71,6 @@ async function chooseLoopLimit(ctx: ExtensionCommandContext, title: string, curr
 }
 
 async function customizeConfig(ctx: ExtensionCommandContext, catalog: WorkflowCatalog, current: WorkflowRunConfig): Promise<WorkflowRunConfig | null> {
-	const coordinatorModel = await chooseModel(ctx, "Coordinator model", current.coordinatorModel, true);
-	if (coordinatorModel === undefined) return null;
-
 	const individual = "Configure each class individually";
 	const presets = Object.values(catalog.modelClassPresets);
 	const labels = presets.map(p => `Preset: ${p.name}${p.description ? ` - ${p.description}` : ""}`);
@@ -164,15 +90,14 @@ async function customizeConfig(ctx: ExtensionCommandContext, catalog: WorkflowCa
 	const maxImplReviewLoops = await chooseLoopLimit(ctx, "Implementation review loop limit", current.maxImplReviewLoops);
 	if (maxImplReviewLoops === undefined) return null;
 
-	const on = "On - pause inline in Pi after plan_review";
-	const off = "Off - proceed directly to implement";
+	const on = "On - start in read-only plan phase";
+	const off = "Off - start directly in implement phase";
 	const gateOptions = current.humanPlanReview ? [on, off] : [off, on];
-	const gate = await ctx.ui.select("Human plan review", gateOptions);
+	const gate = await ctx.ui.select("Plan phase before implementation", gateOptions);
 	if (gate === undefined) return null;
 
 	return {
 		...current,
-		coordinatorModel,
 		modelClasses,
 		maxPlanReviewLoops,
 		maxImplReviewLoops,
@@ -201,7 +126,7 @@ export async function runStartWizard(
 	if (profile === undefined) return null;
 	config.contextProfile = profile;
 
-	const customize = "Customize coordinator, model classes, loops & gates";
+	const customize = "Customize model classes, loops & gates";
 	const setup = await ctx.ui.select(`Configuration\n${summary(config)}`, ["Start with these defaults", customize]);
 	if (setup === undefined) return null;
 	if (setup === customize) {
