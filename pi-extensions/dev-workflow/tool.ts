@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { formatRunStatusSummary, nextStageAfter, validReviewCounts } from "./state.ts";
+import { currentAttemptWorker, formatRunStatusSummary, nextStageAfter, validReviewCounts } from "./state.ts";
 import { WORKFLOW_STAGES } from "./types.ts";
 import type { ReviewVerdictRecord, WorkflowEntryData, WorkflowRunState, WorkflowStage } from "./types.ts";
 
@@ -17,11 +17,23 @@ const implementerStageError = "implementerRunId can only be recorded during impl
 function isImplStage(stage: WorkflowStage | undefined): boolean {
 	return stage === "implement" || stage === "iterate";
 }
-function validateImplementerId(stateStage: WorkflowStage, targetStage: WorkflowStage | undefined, raw: string | undefined): { ok: true; value?: string } | { ok: false; error: string } {
+function validateImplementerId(state: WorkflowRunState, workStage: WorkflowStage | undefined, raw: string | undefined): { ok: true; value?: string } | { ok: false; error: string } {
 	if (raw === undefined) return { ok: true };
-	if (!isImplStage(stateStage) || !isImplStage(targetStage)) return { ok: false, error: implementerStageError };
-	const trimmed = raw.trim();
-	return trimmed ? { ok: true, value: trimmed } : { ok: false, error: "implementerRunId must be a non-empty string." };
+	if (!isImplStage(state.stage) || workStage !== state.stage) return { ok: false, error: implementerStageError };
+	const id = raw.trim();
+	if (!id) return { ok: false, error: "implementerRunId must be a non-empty string." };
+	const registered = currentAttemptWorker(state);
+	if (registered && registered !== id) return { ok: false, error: `Worker ${registered} already owns this attempt.` };
+	if (!registered && id === state.implementerRunId) return { ok: false, error: "That ID belongs to earlier work. Register the new child runId, not its resume target." };
+	return { ok: true, value: id };
+}
+
+/** Apply the same worker prerequisites to coordinator transitions and operator overrides. */
+export function workerTransitionError(state: WorkflowRunState, target: WorkflowStage, registeringWorker?: string): string | undefined {
+	if (target === "iterate" && !state.implementerRunId && !registeringWorker) return "Cannot enter iterate without a retained worker to resume. Use implement instead.";
+	if (target !== "impl_review" || registeringWorker || currentAttemptWorker(state)) return;
+	if (state.stage === "impl_review" && state.implementerRunId) return; // Retry a review, not an implementation handoff.
+	return "Entering impl_review requires an implementerRunId registered for this implementation attempt.";
 }
 
 /** User-invoked /workflow stage is an override; coordinator actions must pass these gates. */
@@ -40,12 +52,11 @@ export function evaluateCoordinatorToolAction(state: WorkflowRunState | null, p:
 		case "advance": {
 			const targetStage = p.targetStage ?? (state.status === "escalated" ? state.stage : nextStageAfter(state));
 			if (!WORKFLOW_STAGES.includes(targetStage) || targetStage === "completed") return { error: "Advance requires a non-completed stage; use complete for final sign-off." };
-			if (p.implementerRunId !== undefined && !isImplStage(state.stage)) return { error: implementerStageError };
-			const implementerRunId = p.implementerRunId?.trim() || undefined;
-			if (targetStage === "impl_review" && !implementerRunId && !state.implementerRunId?.trim()) {
-				return { error: `Advancing from ${state.stage} to impl_review requires an implementerRunId (record it during implement or iterate).` };
-			}
-			if (p.implementerRunId !== undefined && !implementerRunId) return { error: "implementerRunId must be a non-empty string." };
+			const worker = validateImplementerId(state, state.stage, p.implementerRunId);
+			if (!worker.ok) return { error: worker.error };
+			const implementerRunId = worker.value;
+			const error = workerTransitionError(state, targetStage, implementerRunId);
+			if (error) return { error };
 			if (state.status === "escalated") {
 				if (!humanGateConfirmed) return { approval: `Resolve escalation and resume at ${targetStage}?` };
 			} else if (state.status === "awaiting_human") {
@@ -72,21 +83,19 @@ export function evaluateCoordinatorToolAction(state: WorkflowRunState | null, p:
 			if (!artifactPath) return { error: "record_review requires a review report: save or record the report for this attempt first, or pass artifactPath." };
 			return { entry: { kind: "record_review", stageAttemptId: randomUUID(), review: { stage: p.stage, verdict: p.verdict, blockingCount: p.blockingCount, nonBlockingCount: p.nonBlockingCount, summary: p.summary, artifactPath, recordedAt: updatedAt } } };
 		}
-		case "write_artifact": {
-			const workerCheck = validateImplementerId(state.stage, p.stage, p.implementerRunId);
-			if (!workerCheck.ok) return { error: workerCheck.error };
-			if (!p.stage || !WORKFLOW_STAGES.includes(p.stage) || !p.content?.length) return { error: "write_artifact requires stage and content." };
-			return { write: { stage: p.stage, content: p.content } };
-		}
 		case "record_worker": {
-			const implementerRunId = p.implementerRunId?.trim();
-			if (state.status !== "active" || !isImplStage(state.stage) || !implementerRunId) return { error: "record_worker requires an active implement or iterate stage and a non-empty implementerRunId." };
-			return { entry: { kind: "record_worker", implementerRunId, updatedAt } };
+			if (state.status !== "active" || !p.implementerRunId) return { error: "record_worker requires an active implement or iterate stage and a non-empty implementerRunId." };
+			const worker = validateImplementerId(state, state.stage, p.implementerRunId);
+			if (!worker.ok) return { error: worker.error };
+			return { entry: { kind: "record_worker", implementerRunId: worker.value!, updatedAt } };
 		}
+		case "write_artifact":
 		case "record_artifact": {
-			const workerCheck = validateImplementerId(state.stage, p.stage, p.implementerRunId);
+			const workerCheck = validateImplementerId(state, p.stage, p.implementerRunId);
 			if (!workerCheck.ok) return { error: workerCheck.error };
-			if (!p.stage || !p.path?.trim()) return { error: "record_artifact requires stage and path." };
+			if (state.status !== "active" || p.stage !== state.stage) return { error: "Artifacts can only be saved for the current active stage." };
+			if (p.action === "write_artifact") return p.content?.length ? { write: { stage: p.stage, content: p.content } } : { error: "write_artifact requires stage and content." };
+			if (!p.path?.trim()) return { error: "record_artifact requires stage and path." };
 			return { entry: { kind: "record_artifact", artifact: { stage: p.stage, attemptId: state.stageAttemptId, path: p.path, summary: p.summary, updatedAt }, implementerRunId: workerCheck.value } };
 		}
 		case "escalate":

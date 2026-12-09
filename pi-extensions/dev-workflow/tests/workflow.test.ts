@@ -273,7 +273,9 @@ test("coordinator instructions preserve exact model overrides, review isolation,
 	}
 	assert.match(prompt, /operator authorizes.*`subagent`/i);
 	assert.match(prompt, /\*\*impl_review\*\*[^\n]*fresh reviewer[^\n]*code-review skill ONLY[^\n]*strictly read-only/);
-	assert.doesNotMatch(prompt, /gated-development|Context profile|@plannotator/i);
+	assert.match(prompt, /gated-development.*lane.*approval before implementation/);
+	assert.match(prompt, /new launches only.*retained resume, omit `model`/);
+	assert.doesNotMatch(prompt, /Context profile|@plannotator/i);
 	const attached = initial({ contextProfile: { name: "docs", description: "Docs stack", summary: "Local docs", repos: [{ name: "renderer", path: "../renderer", role: "consumer" }], instructions: ["Read guide"], verificationHints: ["Build site"] } });
 	const saved = apply(attached, { kind: "record_artifact", implementerRunId: "child-2", artifact: { stage: "implement", path: "reports/custom.md", updatedAt } });
 	const escalated = apply(saved, { kind: "escalate", reason: "Disputed blocker", updatedAt });
@@ -289,7 +291,8 @@ test("evaluateCoordinatorToolAction enforces adjacent transitions and explicit h
 	const decide = (s: WorkflowRunState | null, p: Parameters<typeof evaluateCoordinatorToolAction>[1], humanGateConfirmed = false) => evaluateCoordinatorToolAction(s, { ...binding(s), ...p }, updatedAt, { ...toolContext, humanGateConfirmed });
 	const allowed: Record<string, string[]> = { context: ["plan"], plan: ["plan_review"], implement: ["impl_review"], iterate: ["impl_review"], human_plan_review: ["plan", "implement"], human_review: ["iterate"] };
 	for (const stage of WORKFLOW_STAGES) {
-		const s = apply(start, { ...advance, targetStage: stage, implementerRunId: "worker" });
+		const entered = apply(start, { ...advance, targetStage: stage, implementerRunId: "prior-worker" });
+		const s = ["implement", "iterate"].includes(stage) ? apply(entered, { kind: "record_worker", implementerRunId: "worker", updatedAt }) : entered;
 		for (const targetStage of WORKFLOW_STAGES) {
 			const action = { action: "advance", targetStage } as const;
 			const valid = allowed[stage]?.includes(targetStage) ?? false;
@@ -422,7 +425,7 @@ function registeredWorkflow(t: TestContext, overrides: Partial<WorkflowRunState>
 	};
 	type Tool = { parameters: { properties: Record<string, unknown>; additionalProperties: boolean }; execute(id: string, p: Record<string, unknown>, signal: undefined, update: undefined, ctx: unknown): Promise<{ isError: boolean; content: Array<{ text: string }> }> };
 	let tool!: Tool, handler!: (args: string, ctx: unknown) => Promise<void>;
-	const events = new Map<string, (event: unknown, ctx: unknown) => void>();
+	const events = new Map<string, (event: unknown, ctx: unknown) => unknown>();
 	const pi = {
 		on: (name: string, fn: (event: unknown, ctx: unknown) => void) => events.set(name, fn),
 		registerTool: (def: Tool) => { tool = def; }, registerCommand: (_: string, def: { handler: typeof handler }) => { handler = def.handler; },
@@ -439,7 +442,7 @@ function registeredWorkflow(t: TestContext, overrides: Partial<WorkflowRunState>
 		},
 	};
 	devWorkflowExtension(pi as unknown as ExtensionAPI);
-	const emit = (name: string, event: unknown = { type: name }) => events.get(name)!(event, ctx);
+	const emit = (name: string, event: unknown = { type: name }) => events.get(name)?.(event, ctx);
 	const prompt = () => {
 		const sections: Record<string, string> = {};
 		emit("before_agent_start", { systemPromptOptions: { sections } });
@@ -498,6 +501,7 @@ test("/workflow approve routes plan, escalation and final sign-off without a too
 	await h.command("approve");
 	assert.equal(h.state().stage, "implement");
 	assert.equal(h.state().status, "active");
+	await h.invoke({ action: "record_worker", implementerRunId: "worker" });
 	await h.command("stage human_review");
 	await h.command("approve iterate");
 	assert.equal(h.state().stage, "iterate");
@@ -510,6 +514,9 @@ test("/workflow approve routes plan, escalation and final sign-off without a too
 test("/workflow approve and tool advance refuse escalated impl_review without a retained worker", async t => {
 	const h = registeredWorkflow(t, { stage: "plan", status: "escalated", escalationReason: "Disputed" });
 	h.ctx.ui.confirm = async () => assert.fail("a missing worker must be rejected before prompting for approval");
+	await h.command("approve iterate");
+	assert.equal(h.state().status, "escalated");
+	assert.match(h.notes.at(-1)!, /worker to resume/);
 	await h.command("approve impl_review");
 	assert.match(h.notes.at(-1)!, /requires an implementerRunId/);
 	assert.deepEqual(h.state(), h.start);
@@ -628,7 +635,7 @@ test("registered artifact actions and advance reject a scout's ID as implementer
 		assert.deepEqual(readdirSync(resumed.artifactDir), ["workflow-state.json"]);
 	}
 	await h.command("stage impl_review");
-	assert.equal(h.notes.at(-1), "Cannot move to impl_review without a recorded implementerRunId.");
+	assert.equal(h.notes.at(-1), "Entering impl_review requires an implementerRunId registered for this implementation attempt.");
 	assert.equal(h.ctx.sessionManager.getLeafId(), leaf);
 
 	const impl = registeredWorkflow(t, { stage: "implement" });
@@ -686,10 +693,15 @@ for (const [cmd, race] of [["start new task", "busy"], ["config", "leaf"], ["con
 		await switching.promise;
 		if (race === "busy" || race === "no previous model") h.live.idle = false;
 		if (race === "leaf") h.append({ type: "thinking_level_change", thinkingLevel: "off" });
-		if (race === "tree") h.emit("session_tree");
+		if (race === "tree") {
+			for (const event of ["session_before_tree", "session_before_switch", "session_before_fork"]) {
+				assert.deepEqual(h.emit(event), { cancel: true }, event);
+			}
+		}
 		release.resolve();
 		await command;
-		if (race === "none") {
+		if (race === "none" || race === "tree") {
+			if (race === "tree") assert.equal(h.emit("session_before_tree"), undefined);
 			assert.deepEqual(h.modelChanges, ["new"]);
 			assert.equal(h.state().config.coordinatorModel, "a/new:high");
 			assert.equal(h.branch.filter(e => e.type === "custom").length, entriesBefore + 1);
@@ -854,7 +866,7 @@ test("registered mutations reject a delayed run, stale attempt and missing bindi
 	assert.deepEqual(h.state(), next);
 });
 
-test("/workflow approve wakes only an idle, nonterminal coordinator", async t => {
+test("busy control commands leave tracking and approval unchanged; idle approval wakes only a nonterminal coordinator", async t => {
 	const h = registeredWorkflow(t, { stage: "human_plan_review", status: "awaiting_human" });
 	await h.command("approve");
 	assert.equal(h.state().stage, "implement");
@@ -862,13 +874,20 @@ test("/workflow approve wakes only an idle, nonterminal coordinator", async t =>
 	assert.match(h.messages[0], /implement.*run-1/);
 	assert.equal((await h.invoke({ action: "record_worker", implementerRunId: "worker" })).isError, false);
 	await h.command("stage human_plan_review"); h.live.idle = false;
-	await h.command("approve");
-	assert.equal(h.state().stage, "implement");
+	const leaf = h.ctx.sessionManager.getLeafId();
+	for (const cmd of ["approve", "stop", "clear"]) {
+		await h.command(cmd);
+		assert.equal(h.ctx.sessionManager.getLeafId(), leaf, cmd);
+		assert.match(h.notes.at(-1)!, /current turn/);
+	}
 	assert.equal(h.messages.length, 1);
-	h.live.idle = true; await h.command("stage human_review");
+	h.live.idle = true; await h.command("approve");
+	assert.equal(h.state().stage, "implement");
+	assert.equal(h.messages.length, 2);
+	await h.command("stage human_review");
 	await h.command("approve");
 	assert.equal(h.state().stage, "completed");
-	assert.equal(h.messages.length, 1);
+	assert.equal(h.messages.length, 2);
 });
 
 test("restored branches retain inspectable state but cannot delegate or mutate until /workflow resume", async t => {
@@ -1010,14 +1029,20 @@ test("registered advance and /workflow stage require a retained worker for imple
 		const h = registeredWorkflow(t, { stage }); await h.command("resume");
 		const leaf = h.ctx.sessionManager.getLeafId();
 		const missing = await h.invoke({ action: "advance", implementerRunId: "  " });
-		assert.ok(missing.isError); assert.match(missing.content[0].text, /requires an implementerRunId/);
+		assert.ok(missing.isError); assert.match(missing.content[0].text, /implementerRunId must be a non-empty string/);
 		await h.command("stage impl_review");
-		assert.equal(h.notes.at(-1), "Cannot move to impl_review without a recorded implementerRunId.");
+		assert.equal(h.notes.at(-1), "Entering impl_review requires an implementerRunId registered for this implementation attempt.");
 		assert.equal(h.ctx.sessionManager.getLeafId(), leaf);
 		assert.equal((await h.invoke({ action: "record_worker", implementerRunId: "  worker  " })).isError, false);
 		assert.equal(h.state().implementerRunId, "worker"); assert.equal(h.state().stage, stage);
 		await h.command("stage impl_review"); assert.equal(h.state().stage, "impl_review");
 		await h.command(`stage ${stage}`);
+		assert.ok((await h.invoke({ action: "advance" })).isError);
+		await h.command("stage impl_review"); assert.equal(h.state().stage, stage);
+		for (const p of [{ action: "record_worker" }, { action: "advance" }, { action: "write_artifact", stage, content: "old result" }]) {
+			assert.ok((await h.invoke({ ...p, implementerRunId: "worker" })).isError);
+		}
+		assert.equal((await h.invoke({ action: "record_worker", implementerRunId: "next-worker" })).isError, false);
 		assert.equal((await h.invoke({ action: "advance" })).isError, false); assert.equal(h.state().stage, "impl_review");
 		assert.ok((await h.invoke({ action: "record_worker", implementerRunId: "reviewer" })).isError);
 	}
@@ -1038,6 +1063,7 @@ test("record_artifact copies external reports and binds each verdict to its own 
 		assert.ok(artifact.path.startsWith(h.start.artifactDir + "/")); rmSync(source);
 		assert.equal(readFileSync(artifact.path, "utf8"), `review ${i}`);
 		assert.equal((await h.invoke({ ...approvedPlan, stage, verdict: "blocking", blockingCount: 1 })).isError, false);
+		assert.equal((await h.invoke({ action: "record_worker", implementerRunId: `continuation-${i}` })).isError, false);
 		assert.equal((await h.invoke({ action: "advance" })).isError, false);
 	}
 	assert.notEqual(paths[0], paths[1]);
@@ -1049,6 +1075,31 @@ test("record_artifact copies external reports and binds each verdict to its own 
 	assert.ok(staleReport.isError, "never reuse the previous attempt's report");
 	assert.match(staleReport.content[0].text, /record_review requires a review report/);
 	assert.deepEqual(h.state(), next);
+});
+
+test("a plan cannot be replaced between review and human approval", async t => {
+	const h = registeredWorkflow(t, { stage: "plan" }); await h.command("resume");
+	const plannerOutput = join(h.start.artifactDir, "planner-output.md"); writeFileSync(plannerOutput, "Reviewed plan");
+	await h.invoke({ action: "record_artifact", stage: "plan", path: plannerOutput });
+	const reviewed = h.state().artifacts.plan!.path;
+	await h.invoke({ action: "advance" });
+	await h.invoke({ action: "write_artifact", stage: "plan_review", content: "Approved the plan" });
+	await h.invoke(approvedPlan);
+	assert.equal(h.state().stage, "human_plan_review");
+	writeFileSync(plannerOutput, "Unreviewed plan"); // The planner can reuse its own output path.
+	assert.equal(readFileSync(reviewed, "utf8"), "Reviewed plan");
+	const files = readdirSync(h.start.artifactDir);
+	for (const params of [{ action: "write_artifact", content: "Unreviewed plan" }, { action: "record_artifact", path: plannerOutput }]) {
+		assert.ok((await h.invoke({ ...params, stage: "plan" })).isError);
+	}
+	assert.deepEqual(readdirSync(h.start.artifactDir), files);
+	// Older sessions could append a replacement after review. Replay must keep the reviewed plan too.
+	h.append(custom({ kind: "record_artifact", artifact: { stage: "plan", path: plannerOutput, updatedAt } }));
+	h.emit("session_tree");
+	await h.command("approve");
+	assert.equal(h.state().stage, "implement");
+	assert.equal(h.state().artifacts.plan!.path, reviewed);
+	assert.ok(h.prompt().includes(reviewed));
 });
 
 test("record_review requires an explicit or current-attempt report before advancing", async t => {
@@ -1065,6 +1116,12 @@ test("record_review requires an explicit or current-attempt report before advanc
 test("record_review validates and copies an explicitly supplied review report", async t => {
 	const h = registeredWorkflow(t, { stage: "plan_review" }); await h.command("resume");
 	const resumed = h.state(), source = join(h.ctx.cwd, "verdict.md");
+	const alias = join(h.ctx.cwd, "report-link");
+	symlinkSync(join(resumed.artifactDir, "workflow-state.json"), alias);
+	for (const p of [{ action: "record_artifact", stage: "plan_review", path: alias }, { ...approvedPlan, artifactPath: alias }]) {
+		assert.ok((await h.invoke(p)).isError);
+		assert.deepEqual(h.state(), resumed);
+	}
 	const missing = await h.invoke({ ...approvedPlan, artifactPath: source });
 	assert.ok(missing.isError); assert.match(missing.content[0].text, /Cannot read artifact/);
 	assert.deepEqual(h.state(), resumed);
@@ -1081,6 +1138,30 @@ test("record_artifact stores the in-run report rather than an external symlink",
 	rmSync(link);
 	const path = h.state().artifacts.plan_review!.path;
 	assert.equal(path, realpathSync(report)); assert.equal(readFileSync(path, "utf8"), "in-run report");
+});
+
+test("restoring an implementation attempt requires explicit adoption of its registered worker", async t => {
+	const h = registeredWorkflow(t, { stage: "implement" }); await h.command("resume");
+	await h.invoke({ action: "record_worker", implementerRunId: "child-A" });
+	const active = h.state(), wakes = h.messages.length;
+	await h.command("resume");
+	assert.deepEqual(h.state(), active);
+	h.emit("session_tree");
+	for (const cmd of ["resume", "resume child-B"]) {
+		await h.command(cmd);
+		assert.deepEqual(h.state(), active);
+		assert.match(h.prompt(), /inspection only/);
+		assert.equal(h.messages.length, wakes);
+		assert.match(h.notes.at(-1)!, /resume child-A/);
+	}
+	await h.command("resume child-A");
+	assert.notEqual(h.state().stageAttemptId, active.stageAttemptId);
+	assert.equal(h.messages.length, wakes + 1);
+	assert.match(h.prompt(), /inspect.*child-A/i);
+	assert.doesNotMatch(h.prompt().split("\n").find(s => s.startsWith("- **implement**"))!, /delegate to a worker/i);
+	assert.ok((await h.invoke({ action: "record_worker", implementerRunId: "child-B" })).isError);
+	assert.ok((await h.invoke({ action: "advance", ...binding(active) })).isError);
+	assert.equal((await h.invoke({ action: "advance" })).isError, false);
 });
 
 test("/workflow stop reports tracking-only semantics and the worker launched before completion", async t => {

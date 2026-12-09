@@ -40,7 +40,7 @@ function review(v: unknown): v is ReviewInput {
 function runState(v: unknown): v is WorkflowRunState {
 	return object(v) && v.version === 1 && text(v.runId) && text(v.task) && text(v.artifactDir) && text(v.stageAttemptId) && stage(v.stage) &&
 		["active", "awaiting_human", "escalated", "completed", "stopped"].some(s => s === v.status) && isWorkflowRunConfig(v.config) &&
-		count(v.planReviewLoop) && count(v.implReviewLoop) && optionalText(v.implementerRunId) && optionalText(v.escalationReason) &&
+		count(v.planReviewLoop) && count(v.implReviewLoop) && optionalText(v.implementerRunId) && optionalText(v.implementerAttemptId) && optionalText(v.escalationReason) &&
 		timestamp(v.startedAt) && timestamp(v.updatedAt) && object(v.artifacts) && Object.entries(v.artifacts).every(([k, a]) => artifact(a) && a.stage === k) &&
 		Array.isArray(v.reviewHistory) && v.reviewHistory.every(r => object(r) && count(r.loop) && review(r));
 }
@@ -48,7 +48,7 @@ function workflowEntry(v: unknown): v is WorkflowEntryData {
 	if (!object(v)) return false;
 	switch (v.kind) {
 		case "start": return runState(v.state);
-		case "resume": return text(v.stageAttemptId) && timestamp(v.updatedAt);
+		case "resume": return text(v.stageAttemptId) && optionalText(v.adoptedWorkerId) && timestamp(v.updatedAt);
 		case "update_config": return timestamp(v.updatedAt) && isWorkflowRunConfig(v.config);
 		case "advance": return text(v.stageAttemptId) && timestamp(v.updatedAt) && (v.targetStage === undefined || stage(v.targetStage)) && optionalText(v.implementerRunId);
 		case "record_worker": return timestamp(v.updatedAt) && text(v.implementerRunId);
@@ -59,6 +59,11 @@ function workflowEntry(v: unknown): v is WorkflowEntryData {
 		case "clear": return true;
 		default: return false;
 	}
+}
+
+/** The retained child counts for an implementation handoff only in the attempt that registered it. */
+export function currentAttemptWorker(state: WorkflowRunState): string | undefined {
+	return state.implementerAttemptId === state.stageAttemptId ? state.implementerRunId : undefined;
 }
 
 export function nextStageAfter(state: WorkflowRunState, targetStage?: WorkflowStage): WorkflowStage {
@@ -103,21 +108,27 @@ export function applyWorkflowEntry(state: WorkflowRunState | null, entry: Workfl
 	if (entry.kind === "start") return entry.state;
 	if (!state || state.status === "completed" || state.status === "stopped") return state;
 	switch (entry.kind) {
-		case "resume": return { ...state, stageAttemptId: entry.stageAttemptId, updatedAt: entry.updatedAt };
+		case "resume": {
+			const next = { ...state, stageAttemptId: entry.stageAttemptId, updatedAt: entry.updatedAt };
+			return entry.adoptedWorkerId && entry.adoptedWorkerId === state.implementerRunId
+				? { ...next, implementerAttemptId: entry.stageAttemptId } : next;
+		}
 		case "update_config": return { ...state, config: entry.config, updatedAt: entry.updatedAt };
 		case "advance": {
 			if (entry.targetStage !== undefined && !stage(entry.targetStage)) return state;
 			const next = enterStage({ ...state, stageAttemptId: entry.stageAttemptId }, nextStageAfter(state, entry.targetStage), entry.updatedAt);
-			return entry.implementerRunId ? { ...next, implementerRunId: entry.implementerRunId } : next;
+			return entry.implementerRunId ? { ...next, implementerRunId: entry.implementerRunId, implementerAttemptId: state.stageAttemptId } : next;
 		}
 		case "record_worker":
 			if (state.status !== "active" || (state.stage !== "implement" && state.stage !== "iterate")) return state;
-			return { ...state, implementerRunId: entry.implementerRunId, updatedAt: entry.updatedAt };
+			return { ...state, implementerRunId: entry.implementerRunId, implementerAttemptId: state.stageAttemptId, updatedAt: entry.updatedAt };
 		case "record_artifact": {
+			// Older transcripts allowed a later stage to replace the plan that went to review.
+			if (entry.artifact.stage === "plan" && (state.stage !== "plan" || state.status !== "active")) return state;
 			const artifact = entry.artifact.attemptId === undefined && entry.artifact.stage === state.stage
 				? { ...entry.artifact, attemptId: state.stageAttemptId } : entry.artifact;
 			return { ...state, artifacts: { ...state.artifacts, [artifact.stage]: artifact }, updatedAt: artifact.updatedAt,
-				...(entry.implementerRunId ? { implementerRunId: entry.implementerRunId } : {}) };
+				...(entry.implementerRunId ? { implementerRunId: entry.implementerRunId, implementerAttemptId: state.stageAttemptId } : {}) };
 		}
 		case "record_review": return recordReviewOutcome(state, entry.review, entry.stageAttemptId);
 		case "escalate": return { ...state, status: "escalated", escalationReason: entry.reason, updatedAt: entry.updatedAt };
@@ -171,7 +182,7 @@ export function persistStateFile(state: WorkflowRunState, cwd: string): void {
 	const target = join(state.artifactDir, "workflow-state.json");
 	const temp = `${target}.${randomUUID()}.tmp`;
 	try {
-		writeFileSync(temp, JSON.stringify(state, null, 2) + "\n", { flag: "wx", flush: true });
+		writeFileSync(temp, `${JSON.stringify(state, null, 2)}\n`, { flag: "wx", flush: true });
 		renameSync(temp, target);
 	} finally { rmSync(temp, { force: true }); }
 }
@@ -207,9 +218,13 @@ export function copyArtifactIntoRunDir(state: WorkflowRunState, cwd: string, sta
 	let content: Buffer;
 	try {
 		const source = realpathSync(resolve(cwd, sourcePath));
-		if (!statSync(source).isFile()) throw new Error("Not a regular file");
+		const file = statSync(source);
+		if (!file.isFile()) throw new Error("Not a regular file");
+		const snapshot = statSync(join(state.artifactDir, "workflow-state.json"), { throwIfNoEntry: false });
+		if (snapshot?.dev === file.dev && snapshot.ino === file.ino) throw new Error("The mutable workflow snapshot cannot be used as an artifact.");
 		const child = relative(canonicalPath(state.artifactDir), source);
-		if (child && child !== ".." && !child.startsWith(`..${sep}`) && !isAbsolute(child)) return { path: source, created: false };
+		// A planner can reuse its output filename. Review and implementation need a private copy of those bytes.
+		if (stage !== "plan" && child && child !== ".." && !child.startsWith(`..${sep}`) && !isAbsolute(child)) return { path: source, created: false };
 		content = readFileSync(source);
 	} catch (error) { throw new Error(`Cannot read artifact ${sourcePath}: ${String(error)}`); }
 	return { path: writeUniqueStageArtifact(state, cwd, stage, content), created: true };
@@ -250,7 +265,7 @@ export function formatRunStatusSummary(state: WorkflowRunState, activeModelSpec?
 		`Human plan review: ${config.humanPlanReview ? "yes" : "no"}`, `Coordinator: ${config.coordinatorModel}`,
 		...MODEL_CLASSES.map(k => `${k}: ${config.modelClasses[k]}`),
 		...(config.contextProfile ? [`Context profile: ${config.contextProfile.name}`] : []),
-		...(state.implementerRunId ? [`Implementer: ${state.implementerRunId}`] : []),
+		...(state.implementerRunId ? [`Implementer: ${state.implementerRunId} (${currentAttemptWorker(state) ? "registered for this attempt; do not launch another worker" : "retained from earlier work"}; resumes keep the child's model)`] : []),
 		...(state.escalationReason ? [`Escalation: ${state.escalationReason}`] : []),
 		"Artifacts:", ...Object.values(state.artifacts).map(a => `- ${a.stage}: ${displayArtifactPath(a.path)}${a.summary ? ` - ${a.summary}` : ""}`),
 		"Review history:", ...state.reviewHistory.map(r => `- ${r.stage} loop ${r.loop}: ${r.verdict} (${r.blockingCount} blocking, ${r.nonBlockingCount} non-blocking) - ${r.summary}${r.artifactPath ? ` [${displayArtifactPath(r.artifactPath)}]` : ""}`),

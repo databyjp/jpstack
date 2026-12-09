@@ -6,8 +6,8 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@e
 import type { TSchema } from "typebox";
 import { buildCoordinatorInstructions, buildPausedRestoredInstructions } from "./instructions.ts";
 import { loadWorkflowCatalog } from "./profiles.ts";
-import { applyWorkflowEntry, copyArtifactIntoRunDir, coordinatorMismatch, createInitialRunState, createRunId, formatRunStatusSummary, formatWidgetLine, isOwnedArtifactDir, persistStateFile, reconstructWorkflowState, WORKFLOW_ENTRY_TYPE, WORKFLOW_WIDGET_ID, writeUniqueStageArtifact } from "./state.ts";
-import { evaluateCoordinatorToolAction } from "./tool.ts";
+import { applyWorkflowEntry, copyArtifactIntoRunDir, coordinatorMismatch, currentAttemptWorker, createInitialRunState, createRunId, formatRunStatusSummary, formatWidgetLine, isOwnedArtifactDir, persistStateFile, reconstructWorkflowState, WORKFLOW_ENTRY_TYPE, WORKFLOW_WIDGET_ID, writeUniqueStageArtifact } from "./state.ts";
+import { evaluateCoordinatorToolAction, workerTransitionError } from "./tool.ts";
 import type { CoordinatorToolParams } from "./tool.ts";
 import { WORKFLOW_STAGES } from "./types.ts";
 import type { WorkflowEntryData, WorkflowRunState } from "./types.ts";
@@ -105,6 +105,16 @@ export default function devWorkflow(pi: ExtensionAPI) {
 		state = reconstructWorkflowState(ctx.sessionManager.getBranch());
 		updateWidget(ctx);
 	}
+	// Pi appends a model change to the live leaf after asynchronous auth. A post-switch
+	// check alone cannot undo that entry without also writing to the new branch.
+	function guardNavigation(_event: unknown, ctx: ExtensionContext) {
+		if (!configuring) return;
+		ctx.ui.notify("Finish or cancel workflow setup before changing sessions or branches.", "warning");
+		return { cancel: true };
+	}
+	pi.on("session_before_tree", guardNavigation);
+	pi.on("session_before_switch", guardNavigation);
+	pi.on("session_before_fork", guardNavigation);
 	pi.on("session_start", (_event, ctx) => restore(ctx));
 	pi.on("session_tree", (_event, ctx) => {
 		restore(ctx);
@@ -209,6 +219,9 @@ export default function devWorkflow(pi: ExtensionAPI) {
 				if ("message" in status) ctx.ui.notify(status.message, "info");
 				return;
 			}
+			if (["approve", "stop", "clear"].includes(command) && (configuring || !ctx.isIdle())) {
+				return ctx.ui.notify(`Wait for the current turn or workflow setup to finish before /workflow ${command}; no changes made.`, "warning");
+			}
 			if (command === "clear") {
 				commit({ kind: "clear" }, ctx);
 				return ctx.ui.notify("Dev workflow cleared from this branch.", "info");
@@ -219,10 +232,17 @@ export default function devWorkflow(pi: ExtensionAPI) {
 				case "resume": {
 					if (configuring || !ctx.isIdle()) return ctx.ui.notify("Wait for the current turn or workflow setup to finish before resuming.", "warning");
 					if (!isOwnedArtifactDir(state.artifactDir, ctx.cwd)) return ctx.ui.notify("Cannot resume: artifactDir is outside this checkout's workflow directory.", "error");
+					if (!isPaused(state)) return ctx.ui.notify("Workflow is already resumed; the current attempt is unchanged.", "info");
+					const implementation = state.stage === "implement" || state.stage === "iterate";
+					// A legacy snapshot may have a worker but no registration attempt. Treat it as outstanding.
+					const registered = state.implementerAttemptId ? currentAttemptWorker(state) : state.implementerRunId;
+					const worker = implementation ? registered : undefined;
+					if (worker && rest !== worker) return ctx.ui.notify(`Inspect worker ${worker} in pi-subagents. To adopt that exact worker without launching another, run /workflow resume ${worker}.`, "warning");
+					if (!worker && rest) return ctx.ui.notify("This attempt has no registered worker to adopt. Use /workflow resume.", "warning");
 					let next;
 					try {
 						// Sibling branches must not share an attempt after resuming from the same entry.
-						({ state: next } = commit({ kind: "resume", stageAttemptId: randomUUID(), updatedAt: new Date().toISOString() }, ctx, true));
+						({ state: next } = commit({ kind: "resume", stageAttemptId: randomUUID(), ...(worker ? { adoptedWorkerId: worker } : {}), updatedAt: new Date().toISOString() }, ctx, true));
 					} catch (error) {
 						if (!(error instanceof WorkflowAppendError)) throw error;
 						return ctx.ui.notify(error.message, "error");
@@ -261,7 +281,8 @@ export default function devWorkflow(pi: ExtensionAPI) {
 					if (!targetStage) return ctx.ui.notify(`Expected a stage: ${WORKFLOW_STAGES.join(", ")}.`, "error");
 					if (configuring || !ctx.isIdle()) return ctx.ui.notify(busyStageWarning, "warning");
 					if (!isOpen(state) || state.runId !== expectedRunId || revision !== branchRevision || ctx.sessionManager.getLeafId() !== expectedLeafId) return ctx.ui.notify("Workflow run or branch changed; stage was not changed.", "warning");
-					if (targetStage === "impl_review" && !state.implementerRunId?.trim()) return ctx.ui.notify("Cannot move to impl_review without a recorded implementerRunId.", "error");
+					const error = workerTransitionError(state, targetStage);
+					if (error) return ctx.ui.notify(error, "error");
 					if (targetStage === "completed") return ctx.ui.notify("Completion requires final human_review approval.", "error");
 					commit({ kind: "advance", stageAttemptId: randomUUID(), targetStage, updatedAt: new Date().toISOString() }, ctx);
 					return;
@@ -275,7 +296,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 	});
 
 	pi.registerTool({
-		name: "dev_workflow", label: "Dev workflow", description: "Inspect or update the workflow in this branch. All mutations require the initiating expectedRunId and expectedStageAttemptId. Record each review verdict with its stage, counts, summary and report to route the run automatically. Record the report for the current attempt first or pass artifactPath.",
+		name: "dev_workflow", label: "Dev workflow", description: "Inspect or update the workflow in this branch. All mutations require the initiating expectedRunId and expectedStageAttemptId. Save artifacts only for the current active stage. Register the new worker runId for each implementation attempt. Record each review verdict with its stage, counts, summary and report to route the run automatically. Record the report for the current attempt first or pass artifactPath.",
 		parameters,
 		async execute(_id, p, signal, _update, ctx) {
 			const reply = (text: string, isError = false) => ({ content: [{ type: "text" as const, text }], details: {}, isError });

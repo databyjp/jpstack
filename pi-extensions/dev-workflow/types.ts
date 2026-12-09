@@ -77,7 +77,10 @@ export interface WorkflowRunState {
 	config: WorkflowRunConfig;
 	planReviewLoop: number;
 	implReviewLoop: number;
+	/** Last known child, retained as the resume target across review rounds. */
 	implementerRunId?: string;
+	/** Attempt that registered or explicitly adopted that child. Absent in older snapshots. */
+	implementerAttemptId?: string;
 	artifacts: Partial<Record<WorkflowStage, StageArtifact>>;
 	reviewHistory: ReviewVerdictRecord[];
 	escalationReason?: string;
@@ -87,7 +90,7 @@ export interface WorkflowRunState {
 /** Entries carry their timestamps so branch replay never consults the wall clock. */
 export type WorkflowEntryData =
 	| { kind: "start"; state: WorkflowRunState }
-	| { kind: "resume"; stageAttemptId: string; updatedAt: string }
+	| { kind: "resume"; stageAttemptId: string; adoptedWorkerId?: string; updatedAt: string }
 	| { kind: "update_config"; config: WorkflowRunConfig; updatedAt: string }
 	| { kind: "advance"; stageAttemptId: string; targetStage?: WorkflowStage; implementerRunId?: string; updatedAt: string }
 	| { kind: "record_worker"; implementerRunId: string; updatedAt: string }
