@@ -53,9 +53,10 @@ export interface WorkflowRunConfig {
 }
 
 export interface WorkflowRunState {
-	version: 2;
+	version: 1;
 	runId: string;
 	task: string;
+	cwd: string;
 	phase: WorkflowPhase;
 	config: WorkflowRunConfig;
 	startedAt: string;

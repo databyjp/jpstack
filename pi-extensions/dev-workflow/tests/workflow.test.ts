@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -9,7 +9,8 @@ import { buildCoordinatorInstructions } from "../instructions.ts";
 import { loadWorkflowCatalog, parseModelSpec, resolvePresetConfig } from "../profiles.ts";
 import {
 	createInitialRunState,
-	reconstructWorkflowState,
+	isSameCheckout,
+	replayWorkflowBranch,
 	WORKFLOW_ENTRY_TYPE,
 	WORKFLOW_WIDGET_ID,
 } from "../state.ts";
@@ -51,14 +52,16 @@ function makeConfig(overrides: Partial<WorkflowRunConfig> = {}): WorkflowRunConf
 }
 
 function makeState(overrides: Partial<WorkflowRunState> = {}): WorkflowRunState {
+	const { cwd = "/tmp/repo", ...rest } = overrides;
 	return {
 		...createInitialRunState({
 			runId: "20261209-120000-abcd",
 			task: "Add parser tests",
+			cwd,
 			config: makeConfig(),
 			now: new Date("2026-12-09T12:00:00.000Z"),
 		}),
-		...overrides,
+		...rest,
 	};
 }
 
@@ -227,19 +230,20 @@ test("wizards confirm defaults quickly and preserve current humanPlanReview sett
 	});
 });
 
-test("reconstructWorkflowState replays branch entries and drops prior run on unreadable or legacy start", () => {
+test("replayWorkflowBranch replays branch entries and drops prior run on unreadable or incompatible start", () => {
 	const runA = makeState({ runId: "run-a", task: "Task A", phase: "plan" });
 	const branch = [
 		{ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: runA } },
 		{ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "set_phase", phase: "implement", updatedAt: "2026-12-09T12:01:00.000Z" } },
-		{ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: { ...runA, version: 1, runId: "legacy" } } },
+		{ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: { ...runA, version: 99, runId: "incompatible" } } },
 		{ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "set_phase", phase: "plan", updatedAt: "2026-12-09T12:02:00.000Z" } },
 	];
-	assert.equal(reconstructWorkflowState(branch), null);
+	assert.deepEqual(replayWorkflowBranch(branch), { state: null, hasIncompatibleStart: true });
 
-	const valid = reconstructWorkflowState(branch.slice(0, 2));
-	assert.equal(valid?.runId, "run-a");
-	assert.equal(valid?.phase, "implement");
+	const valid = replayWorkflowBranch(branch.slice(0, 2));
+	assert.equal(valid.state?.runId, "run-a");
+	assert.equal(valid.state?.phase, "implement");
+	assert.equal(valid.hasIncompatibleStart, false);
 });
 
 test("buildCoordinatorInstructions renders read-only plan phase vs implement phase with pinned cwd and worktree: false", async () => {
@@ -251,21 +255,22 @@ test("buildCoordinatorInstructions renders read-only plan phase vs implement pha
 		});
 		const config = resolvePresetConfig(catalog, "standard", "weaviate-sdk");
 
-		const planPrompt = buildCoordinatorInstructions(makeState({ config, phase: "plan" }), dir)!;
+		const planPrompt = buildCoordinatorInstructions(makeState({ config, cwd: dir, phase: "plan" }))!;
 		assert.match(planPrompt, /Phase: plan \(read-only\)/);
 		assert.match(planPrompt, /Do not edit code or dispatch write workers/);
 		assert.match(planPrompt, /\/workflow implement/);
 		assert.match(planPrompt, /weaviate-python-client/);
 
-		const implPrompt = buildCoordinatorInstructions(makeState({ config, phase: "implement" }), dir)!;
+		const implState = makeState({ config, cwd: dir, phase: "implement" });
+		const implPrompt = buildCoordinatorInstructions(implState)!;
 		assert.match(implPrompt, /Phase: implement/);
-		assert.match(implPrompt, new RegExp(`cwd: "${dir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+		assert.match(implPrompt, new RegExp(`cwd: "${implState.cwd.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
 		assert.match(implPrompt, /worktree: false/);
 		assert.match(implPrompt, /context: "fresh"/);
 		assert.match(implPrompt, /code-review.*primary guidance/i);
 		assert.doesNotMatch(implPrompt, /code-review skill ONLY/);
 
-		assert.equal(buildCoordinatorInstructions(makeState({ config, phase: "stopped" }), dir), null);
+		assert.equal(buildCoordinatorInstructions(makeState({ config, cwd: dir, phase: "stopped" })), null);
 	});
 });
 
@@ -280,7 +285,7 @@ test("extension lifecycle: start in plan, switch to implement, back to plan, sto
 		});
 
 		await h.runCommand("start Add feature");
-		assert.equal(reconstructWorkflowState(h.entries)?.phase, "plan");
+		assert.equal(replayWorkflowBranch(h.entries).state?.phase, "plan");
 		assert.equal(h.sentMessages.length, 1);
 		assert.match(h.widgets.get(WORKFLOW_WIDGET_ID)?.[0] ?? "", /\[dev-workflow\] plan/);
 
@@ -290,7 +295,7 @@ test("extension lifecycle: start in plan, switch to implement, back to plan, sto
 
 		// Switch to implement with operator notes.
 		await h.runCommand("implement Approved, keep the CLI flags minimal");
-		assert.equal(reconstructWorkflowState(h.entries)?.phase, "implement");
+		assert.equal(replayWorkflowBranch(h.entries).state?.phase, "implement");
 		assert.equal(h.sentMessages.length, 2);
 		assert.match(h.sentMessages[1], /keep the CLI flags minimal/);
 
@@ -305,9 +310,10 @@ test("extension lifecycle: start in plan, switch to implement, back to plan, sto
 		assert.match(h.notifications.at(-1)?.message ?? "", /Add feature/);
 		h.ctx.setIdle(true);
 
-		// Switch back to plan, then stop removes prompt section and widget.
+		// Switch back to plan warns about in-flight implementation workers, then stop removes prompt section and widget.
 		await h.runCommand("plan Re-check schema");
-		assert.equal(reconstructWorkflowState(h.entries)?.phase, "plan");
+		assert.equal(replayWorkflowBranch(h.entries).state?.phase, "plan");
+		assert.match(h.notifications.at(-1)?.message ?? "", /In-flight implementation workers are not cancelled automatically/i);
 
 		await h.runCommand("stop");
 		assert.equal(h.widgets.get(WORKFLOW_WIDGET_ID), undefined);
@@ -316,28 +322,112 @@ test("extension lifecycle: start in plan, switch to implement, back to plan, sto
 
 		// Clear removes workflow from branch; session_tree restores branch state cleanly.
 		await h.runCommand("clear");
-		assert.equal(reconstructWorkflowState(h.entries), null);
-		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: makeState({ phase: "implement" }) } });
+		assert.equal(replayWorkflowBranch(h.entries).state, null);
+		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: makeState({ cwd: dir, phase: "implement" }) } });
 		h.emit("session_tree");
 		assert.match(h.widgets.get(WORKFLOW_WIDGET_ID)?.[0] ?? "", /\[dev-workflow\] implement/);
 	});
 });
 
-test("/workflow implement with no active run starts directly in implement phase", async () => {
+test("/workflow implement with no active run confirms implement phase and skips the start-phase toggle", async () => {
 	await withTempDir(async dir => {
+		const confirmMessages: string[] = [];
 		const h = createFakePi(dir, {
 			selectAnswers: [
 				"standard (default) - Reviewed plan and implementation [plan:1 impl:2 human-plan:on]",
-				"Start with these defaults",
+				"Customize model classes & loops",
+				"Keep current class bindings",
+				"Keep current (1)",
+				"Keep current (2)",
 			],
-			confirmAnswers: [true],
+			onConfirm: (_title, message) => {
+				confirmMessages.push(message);
+				return true;
+			},
 		});
 
 		await h.runCommand("implement Follow docs/plan.md");
-		const state = reconstructWorkflowState(h.entries);
+		const state = replayWorkflowBranch(h.entries).state;
 		assert.equal(state?.phase, "implement");
 		assert.equal(state?.task, "Follow docs/plan.md");
+		assert.match(confirmMessages[0] ?? "", /Starting phase: implement/);
 		assert.match(h.sentMessages[0] ?? "", /implement phase/);
+
+		// Reopening /workflow config on an active implement run must not show a contradictory starting phase.
+		await h.runCommand("config");
+		assert.doesNotMatch(confirmMessages[1] ?? "", /Starting phase:/);
+	});
+});
+
+test("cross-checkout fork blocks B even if A is redirected to B, while ordinary symlink aliases to A still match and emit canonical cwd", async () => {
+	await withTempDir(async dir => {
+		const checkoutA = join(dir, "repo-a");
+		const checkoutB = join(dir, "repo-b");
+		const aliasA = join(dir, "alias-a");
+		mkdirSync(checkoutA, { recursive: true });
+		mkdirSync(checkoutB, { recursive: true });
+		symlinkSync(checkoutA, aliasA);
+
+		const saved = makeState({ cwd: checkoutA, phase: "implement" });
+		assert.equal(isSameCheckout(saved, aliasA), true);
+
+		// A session opened through aliasA passes the checkout check and still emits saved canonical cwd.
+		const hAlias = createFakePi(aliasA);
+		hAlias.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: saved } });
+		hAlias.emit("session_start");
+		const aliasPromptEvent: any = { systemPromptOptions: { sections: {} } };
+		hAlias.emit("before_agent_start", aliasPromptEvent);
+		assert.match(aliasPromptEvent.systemPromptOptions.sections.dev_workflow ?? "", new RegExp(`cwd: "${saved.cwd.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+		assert.doesNotMatch(aliasPromptEvent.systemPromptOptions.sections.dev_workflow ?? "", /alias-a/);
+
+		const h = createFakePi(checkoutB);
+		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: saved } });
+		h.emit("session_start");
+
+		assert.match(h.widgets.get(WORKFLOW_WIDGET_ID)?.[0] ?? "", /different checkout/);
+
+		const promptEvent: any = { systemPromptOptions: { sections: {} } };
+		h.emit("before_agent_start", promptEvent);
+		assert.match(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /Do not edit code or dispatch write workers/);
+		assert.match(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /\/workflow clear followed by \/workflow implement/);
+		assert.doesNotMatch(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /Phase: implement/);
+
+		// Moving A aside and pointing its former path to B must NOT authorize B.
+		renameSync(checkoutA, join(dir, "repo-a-moved"));
+		symlinkSync(checkoutB, checkoutA);
+		assert.equal(isSameCheckout(saved, checkoutB), false);
+		h.emit("before_agent_start", promptEvent);
+		assert.doesNotMatch(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /Phase: implement/);
+
+		await h.runCommand("plan");
+		assert.match(h.notifications.at(-1)?.message ?? "", /not this checkout/i);
+		await h.runCommand("config");
+		assert.match(h.notifications.at(-1)?.message ?? "", /not this checkout/i);
+	});
+});
+
+test("restoring an incompatible start entry notifies in UI unless stopped or cleared", async () => {
+	await withTempDir(dir => {
+		const h = createFakePi(dir);
+		const { cwd: _omitted, ...malformed } = makeState({ cwd: dir, phase: "plan" });
+		h.entries.push({
+			type: "custom",
+			customType: WORKFLOW_ENTRY_TYPE,
+			data: { kind: "start", state: malformed },
+		});
+		h.emit("session_start");
+		assert.equal(h.widgets.get(WORKFLOW_WIDGET_ID), undefined);
+		assert.match(h.notifications.at(-1)?.message ?? "", /incompatible dev-workflow entry.*\/workflow start/i);
+
+		// A stopped incompatible run should not keep prompting the operator to start again.
+		h.notifications.length = 0;
+		h.entries.push({
+			type: "custom",
+			customType: WORKFLOW_ENTRY_TYPE,
+			data: { kind: "stop", updatedAt: "2026-12-09T12:05:00.000Z" },
+		});
+		h.emit("session_start");
+		assert.equal(h.notifications.length, 0);
 	});
 });
 
@@ -349,11 +439,10 @@ test("an open /workflow config wizard is invalidated when another run replaces i
 
 		const h = createFakePi(dir, {
 			selectAnswers: [
-				// /workflow config for Task A: keep classes, set plan loops = 3, keep impl loops, keep plan pause
+				// /workflow config for Task A: keep classes, set plan loops = 3, keep impl loops
 				"Keep current class bindings",
 				"3",
 				"Keep current (2)",
-				"On - start in read-only plan phase",
 				// /workflow start for Task B while Task A's config dialog is still open
 				"standard (default) - Reviewed plan and implementation [plan:1 impl:2 human-plan:on]",
 				"Start with these defaults",
@@ -367,19 +456,19 @@ test("an open /workflow config wizard is invalidated when another run replaces i
 			},
 		});
 
-		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: makeState({ runId: "run-a", task: "Task A" }) } });
+		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: makeState({ runId: "run-a", task: "Task A", cwd: dir }) } });
 		h.emit("session_start");
 
 		const configPromise = h.runCommand("config");
 		await configAtConfirm;
 
 		await h.runCommand("start Task B");
-		assert.equal(reconstructWorkflowState(h.entries)?.task, "Task B");
+		assert.equal(replayWorkflowBranch(h.entries).state?.task, "Task B");
 
 		releaseConfigConfirm!(true);
 		await configPromise;
 
-		const finalState = reconstructWorkflowState(h.entries)!;
+		const finalState = replayWorkflowBranch(h.entries).state!;
 		assert.equal(finalState.task, "Task B");
 		assert.equal(finalState.config.maxPlanReviewLoops, 1);
 		assert.match(h.notifications.at(-1)?.message ?? "", /workflow run changed/i);

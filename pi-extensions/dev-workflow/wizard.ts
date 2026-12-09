@@ -14,12 +14,12 @@ function canConfigure(ctx: ExtensionCommandContext, catalog: WorkflowCatalog): b
 	return true;
 }
 
-function summary(config: WorkflowRunConfig): string {
+function summary(config: WorkflowRunConfig, startPhase?: "plan" | "implement"): string {
 	return [
 		`Preset: ${config.presetName} | Context profile: ${config.contextProfile?.name ?? "none"}`,
 		...MODEL_CLASSES.map(k => `${k}: ${config.modelClasses[k]}`),
-		`Review loop limits: plan ${config.maxPlanReviewLoops}, implementation ${config.maxImplReviewLoops}`,
-		`Human plan review: ${config.humanPlanReview ? "on" : "off"}`,
+		`Revision budgets (after initial review): plan ${config.maxPlanReviewLoops}, implementation ${config.maxImplReviewLoops}`,
+		...(startPhase ? [`Starting phase: ${startPhase === "plan" ? "plan (read-only)" : "implement"}`] : []),
 	].join("\n");
 }
 
@@ -70,7 +70,12 @@ async function chooseLoopLimit(ctx: ExtensionCommandContext, title: string, curr
 	}
 }
 
-async function customizeConfig(ctx: ExtensionCommandContext, catalog: WorkflowCatalog, current: WorkflowRunConfig): Promise<WorkflowRunConfig | null> {
+async function customizeConfig(
+	ctx: ExtensionCommandContext,
+	catalog: WorkflowCatalog,
+	current: WorkflowRunConfig,
+	allowStartPhaseChoice = true,
+): Promise<WorkflowRunConfig | null> {
 	const individual = "Configure each class individually";
 	const presets = Object.values(catalog.modelClassPresets);
 	const labels = presets.map(p => `Preset: ${p.name}${p.description ? ` - ${p.description}` : ""}`);
@@ -85,23 +90,27 @@ async function customizeConfig(ctx: ExtensionCommandContext, catalog: WorkflowCa
 		}
 	}
 
-	const maxPlanReviewLoops = await chooseLoopLimit(ctx, "Plan review loop limit", current.maxPlanReviewLoops);
+	const maxPlanReviewLoops = await chooseLoopLimit(ctx, "Plan revision loops (after initial review)", current.maxPlanReviewLoops);
 	if (maxPlanReviewLoops === undefined) return null;
-	const maxImplReviewLoops = await chooseLoopLimit(ctx, "Implementation review loop limit", current.maxImplReviewLoops);
+	const maxImplReviewLoops = await chooseLoopLimit(ctx, "Implementation fix rounds (after initial review)", current.maxImplReviewLoops);
 	if (maxImplReviewLoops === undefined) return null;
 
-	const on = "On - start in read-only plan phase";
-	const off = "Off - start directly in implement phase";
-	const gateOptions = current.humanPlanReview ? [on, off] : [off, on];
-	const gate = await ctx.ui.select("Plan phase before implementation", gateOptions);
-	if (gate === undefined) return null;
+	let humanPlanReview = current.humanPlanReview;
+	if (allowStartPhaseChoice) {
+		const on = "On - start in read-only plan phase";
+		const off = "Off - start directly in implement phase";
+		const gateOptions = current.humanPlanReview ? [on, off] : [off, on];
+		const gate = await ctx.ui.select("Plan phase before implementation", gateOptions);
+		if (gate === undefined) return null;
+		humanPlanReview = gate === on;
+	}
 
 	return {
 		...current,
 		modelClasses,
 		maxPlanReviewLoops,
 		maxImplReviewLoops,
-		humanPlanReview: gate === on,
+		humanPlanReview,
 	};
 }
 
@@ -109,6 +118,7 @@ export async function runStartWizard(
 	ctx: ExtensionCommandContext,
 	catalog: WorkflowCatalog,
 	initialTask: string,
+	forcedPhase?: "plan" | "implement",
 ): Promise<{ task: string; config: WorkflowRunConfig } | null> {
 	if (!canConfigure(ctx, catalog)) return null;
 	const task = initialTask.trim() || (await ctx.ui.input("Workflow task / goal", "Describe the change to build"))?.trim();
@@ -126,15 +136,16 @@ export async function runStartWizard(
 	if (profile === undefined) return null;
 	config.contextProfile = profile;
 
-	const customize = "Customize model classes, loops & gates";
-	const setup = await ctx.ui.select(`Configuration\n${summary(config)}`, ["Start with these defaults", customize]);
+	const customize = forcedPhase ? "Customize model classes & loops" : "Customize model classes, loops & start phase";
+	const effectivePhase = (c: WorkflowRunConfig): "plan" | "implement" => forcedPhase ?? (c.humanPlanReview ? "plan" : "implement");
+	const setup = await ctx.ui.select(`Configuration\n${summary(config, effectivePhase(config))}`, ["Start with these defaults", customize]);
 	if (setup === undefined) return null;
 	if (setup === customize) {
-		const customized = await customizeConfig(ctx, catalog, config);
+		const customized = await customizeConfig(ctx, catalog, config, forcedPhase === undefined);
 		if (!customized) return null;
 		config = customized;
 	}
-	if (!await ctx.ui.confirm("Start dev workflow?", `Task: ${task}\n${summary(config)}`)) return null;
+	if (!await ctx.ui.confirm("Start dev workflow?", `Task: ${task}\n${summary(config, effectivePhase(config))}`)) return null;
 	return { task, config };
 }
 
@@ -146,7 +157,7 @@ export async function runReconfigureWizard(
 	if (!canConfigure(ctx, catalog)) return null;
 	const contextProfile = await chooseProfile(ctx, catalog, current.contextProfile);
 	if (contextProfile === undefined) return null;
-	const config = await customizeConfig(ctx, catalog, { ...current, contextProfile });
+	const config = await customizeConfig(ctx, catalog, { ...current, contextProfile }, false);
 	if (!config || !await ctx.ui.confirm("Update dev workflow?", summary(config))) return null;
 	return config;
 }

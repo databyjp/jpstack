@@ -1,9 +1,9 @@
 import { MODEL_CLASSES } from "./types.ts";
 import type { WorkflowRunState } from "./types.ts";
 
-export function buildCoordinatorInstructions(state: WorkflowRunState, cwd: string): string | null {
+export function buildCoordinatorInstructions(state: WorkflowRunState): string | null {
 	if (state.phase === "stopped") return null;
-	const { config } = state;
+	const { config, cwd } = state;
 	const profile = config.contextProfile;
 
 	const header = [
@@ -11,7 +11,7 @@ export function buildCoordinatorInstructions(state: WorkflowRunState, cwd: strin
 		"The operator authorizes you to invoke `subagent` for the workflow below, including ad-hoc read-only research scouts.",
 		`Task: ${state.task}`,
 		`runId: ${state.runId} | phase: ${state.phase} | Checkout cwd: ${cwd}`,
-		`Review loop budgets: plan ${config.maxPlanReviewLoops}; implementation ${config.maxImplReviewLoops}.`,
+		`Review revision budgets (after initial review): plan ${config.maxPlanReviewLoops}; implementation ${config.maxImplReviewLoops}.`,
 		"",
 		"### Subagent model bindings",
 		"Use the bindings below for new launches only. On retained worker resume, omit `model`: pi-subagents keeps the child's original model even after `/workflow config`. `inherit` means omit `model` so pi-subagents uses its default model resolution (`subagents.defaultModel`, agent frontmatter, and role overrides before falling back to the parent session model).",
