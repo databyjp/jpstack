@@ -123,6 +123,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 			return;
 		}
 
+		const openedRunId = state?.runId;
 		const runId = start ? createRunId() : undefined;
 		const proposedArtifactDir = runId ? join(ctx.cwd, ".pi", "dev-workflow", runId) : undefined;
 		if (proposedArtifactDir && !isOwnedArtifactDir(proposedArtifactDir, ctx.cwd)) {
@@ -130,16 +131,30 @@ export default function devWorkflow(pi: ExtensionAPI) {
 			return;
 		}
 
+		const runChanged = () => !ctx.isIdle() || state?.runId !== openedRunId || (!start && !isOpen(state));
+
 		if (start && isOpen(state) && ctx.hasUI) {
 			if (!await ctx.ui.confirm("Replace active workflow?", `Replace ${state.runId}: ${state.task}?`)) return;
+			if (runChanged()) {
+				ctx.ui.notify("The workflow run changed while configuring; no changes made.", "warning");
+				return;
+			}
 		}
 
 		const catalog = loadWorkflowCatalog({ cwd: ctx.cwd, includeProjectConfig: ctx.isProjectTrusted() });
 		const setup = start ? await runStartWizard(ctx, catalog, task) : null;
 		const config = start ? setup?.config : (state ? await runReconfigureWizard(ctx, catalog, state.config) : null);
 		if (!config) return;
+		if (runChanged()) {
+			ctx.ui.notify("The workflow run changed while configuring; no changes made.", "warning");
+			return;
+		}
 
 		const { warning } = await applyCoordinatorModel(pi, ctx, config.coordinatorModel);
+		if (runChanged()) {
+			ctx.ui.notify("The workflow run changed while configuring; no changes made.", "warning");
+			return;
+		}
 		if (warning) {
 			ctx.ui.notify(`${warning}. Continuing with the current coordinator model.`, "warning");
 			config.coordinatorModel = formatActiveSessionModelSpec(pi, ctx);
@@ -164,7 +179,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 					: state?.stage === "human_plan_review"
 						? ["implement", "plan"]
 						: state?.stage === "human_review"
-							? ["completed", "iterate"]
+							? (state.implementerRunId ? ["completed", "iterate", "implement"] : ["completed", "implement"])
 							: [];
 				choices = targets.map(s => `approve ${s}`);
 			}
@@ -306,7 +321,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 					const createdPath = writeUniqueStageArtifact(state, ctx.cwd, decision.write.stage, decision.write.content);
 					entry = {
 						kind: "record_artifact",
-						artifact: { stage: decision.write.stage, path: createdPath, summary: params.summary, updatedAt: new Date().toISOString() },
+						artifact: { stage: decision.write.stage, path: createdPath, summary: params.summary, visit: state.stageVisit, updatedAt: new Date().toISOString() },
 						implementerRunId: decision.write.implementerRunId,
 					};
 				} else if ("entry" in decision) {

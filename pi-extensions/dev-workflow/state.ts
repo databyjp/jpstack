@@ -28,6 +28,7 @@ export function createInitialRunState({ runId, task, artifactDir, config, now = 
 		artifactDir,
 		config,
 		stage: "context",
+		stageVisit: 0,
 		status: "active",
 		planReviewLoop: 0,
 		implReviewLoop: 0,
@@ -46,7 +47,8 @@ const isTimestamp = (v: unknown): boolean => isText(v) && Number.isFinite(Date.p
 const isStage = (v: unknown): v is WorkflowStage => WORKFLOW_STAGES.some(s => s === v);
 
 function isArtifact(v: unknown): v is StageArtifact {
-	return isObject(v) && isStage(v.stage) && isText(v.path) && isOptionalText(v.summary) && isTimestamp(v.updatedAt);
+	return isObject(v) && isStage(v.stage) && isText(v.path) && isOptionalText(v.summary)
+		&& (v.visit === undefined || isCount(v.visit)) && isTimestamp(v.updatedAt);
 }
 
 type ReviewInput = Omit<ReviewVerdictRecord, "loop">;
@@ -73,6 +75,7 @@ function isRunState(v: unknown): v is WorkflowRunState {
 		&& isText(v.task)
 		&& isText(v.artifactDir)
 		&& isStage(v.stage)
+		&& isCount(v.stageVisit)
 		&& ["active", "awaiting_human", "escalated", "completed", "stopped"].some(s => s === v.status)
 		&& isWorkflowRunConfig(v.config)
 		&& isCount(v.planReviewLoop)
@@ -127,7 +130,7 @@ function statusForStage(stage: WorkflowStage): WorkflowStatus {
 
 function enterStage(state: WorkflowRunState, stage: WorkflowStage, updatedAt: string): WorkflowRunState {
 	const { escalationReason: _, ...rest } = state;
-	return { ...rest, stage, status: statusForStage(stage), updatedAt };
+	return { ...rest, stage, stageVisit: state.stageVisit + 1, status: statusForStage(stage), updatedAt };
 }
 
 export function recordReviewOutcome(state: WorkflowRunState, input: ReviewInput): WorkflowRunState {
@@ -141,6 +144,7 @@ export function recordReviewOutcome(state: WorkflowRunState, input: ReviewInput)
 		stage: input.stage,
 		path: input.artifactPath,
 		summary: input.summary,
+		visit: state.stageVisit,
 		updatedAt,
 	};
 	const next: WorkflowRunState = {
@@ -180,10 +184,13 @@ export function applyWorkflowEntry(state: WorkflowRunState | null, entry: Workfl
 			return workerId ? { ...next, implementerRunId: workerId } : next;
 		}
 		case "record_artifact": {
+			const artifact = entry.artifact.visit === undefined && entry.artifact.stage === state.stage
+				? { ...entry.artifact, visit: state.stageVisit }
+				: entry.artifact;
 			const next: WorkflowRunState = {
 				...state,
-				artifacts: { ...state.artifacts, [entry.artifact.stage]: entry.artifact },
-				updatedAt: entry.artifact.updatedAt,
+				artifacts: { ...state.artifacts, [artifact.stage]: artifact },
+				updatedAt: artifact.updatedAt,
 			};
 			const workerId = entry.implementerRunId?.trim();
 			return workerId ? { ...next, implementerRunId: workerId } : next;

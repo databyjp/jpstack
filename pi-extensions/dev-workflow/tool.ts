@@ -86,7 +86,7 @@ export function evaluateCoordinatorToolAction(
 			return {
 				entry: {
 					kind: "record_artifact",
-					artifact: { stage: p.stage, path, summary: p.summary, updatedAt },
+					artifact: { stage: p.stage, path, summary: p.summary, visit: state.stageVisit, updatedAt },
 					implementerRunId: worker.value,
 				},
 			};
@@ -100,9 +100,10 @@ export function evaluateCoordinatorToolAction(
 				|| !validReviewCounts(p.verdict, p.blockingCount, p.nonBlockingCount) || !p.summary?.trim()) {
 				return { error: "record_review requires a summary and non-negative integer counts: approved means zero blockers; blocking requires at least one." };
 			}
-			const artifactPath = p.artifactPath?.trim() || state.artifacts[p.stage]?.path;
+			const currentVisitReport = state.artifacts[p.stage]?.visit === state.stageVisit ? state.artifacts[p.stage]?.path : undefined;
+			const artifactPath = p.artifactPath?.trim() || currentVisitReport;
 			if (!artifactPath) {
-				return { error: "record_review requires a review report: save or record the report first, or pass artifactPath." };
+				return { error: "record_review requires a review report for this visit: save or record the report first, or pass artifactPath." };
 			}
 			return {
 				entry: {
@@ -135,7 +136,7 @@ export function evaluateCoordinatorToolAction(
 				if (!humanGateConfirmed) return { approval: `Resolve escalation and resume at ${targetStage}?` };
 			} else if (state.status === "awaiting_human") {
 				const validHumanMove = (state.stage === "human_plan_review" && (targetStage === "implement" || targetStage === "plan"))
-					|| (state.stage === "human_review" && targetStage === "iterate");
+					|| (state.stage === "human_review" && (targetStage === "iterate" || targetStage === "implement"));
 				if (!validHumanMove) return { error: `Cannot advance from ${state.stage} to ${targetStage}.` };
 				if (!humanGateConfirmed) return { approval: `Approve transition from ${state.stage} to ${targetStage}?` };
 			} else {
@@ -145,8 +146,8 @@ export function evaluateCoordinatorToolAction(
 				if (!["context", "plan", "implement", "iterate"].includes(state.stage) || targetStage !== nextStageAfter(state)) {
 					return { error: `Cannot advance from ${state.stage} to ${targetStage}.` };
 				}
-				if (!state.artifacts[state.stage]) {
-					return { error: `Save or record the ${state.stage} artifact before advancing to ${targetStage}.` };
+				if (state.artifacts[state.stage]?.visit !== state.stageVisit) {
+					return { error: `Save or record a fresh ${state.stage} artifact for this visit before advancing to ${targetStage}.` };
 				}
 			}
 			return { entry: { kind: "advance", targetStage, implementerRunId: worker.value, updatedAt } };

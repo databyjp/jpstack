@@ -10,7 +10,7 @@ Use `/workflow start <task>` to guide a change from a context brief through plan
 | `/workflow status` | Show the current stage, loop counts, model bindings, artifacts, and review history. |
 | `/workflow config` | Update the open run's context profile, models, review loop limits, or plan gate. |
 | `/workflow stage [name]` | Move an active run manually while Pi is idle (operator override). |
-| `/workflow approve [targetStage]` | Approve `human_plan_review` (`implement` or `plan`), `human_review` (`completed` or `iterate`), or an escalation, then wake the coordinator unless completed. |
+| `/workflow approve [targetStage]` | Approve `human_plan_review` (`implement` or `plan`), `human_review` (`completed`, `iterate`, or `implement`), or an escalation, then wake the coordinator unless completed. |
 | `/workflow stop` | End workflow tracking on this branch. Does not cancel in-flight subagents; stop them via `pi-subagents`. |
 | `/workflow clear` | Forget the workflow on this branch without deleting artifact files. |
 

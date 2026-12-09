@@ -71,6 +71,7 @@ export interface StageArtifact {
 	stage: WorkflowStage;
 	path: string;
 	summary?: string;
+	visit?: number;
 	updatedAt: string;
 }
 
@@ -91,6 +92,7 @@ export interface WorkflowRunState {
 	task: string;
 	status: WorkflowStatus;
 	stage: WorkflowStage;
+	stageVisit: number;
 	artifactDir: string;
 	config: WorkflowRunConfig;
 	planReviewLoop: number;

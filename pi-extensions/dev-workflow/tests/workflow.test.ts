@@ -26,9 +26,17 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 function withTempDir(fn: (dir: string) => void | Promise<void>) {
 	const dir = mkdtempSync(join(tmpdir(), "dev-workflow-test-"));
+	const isolatedAgentDir = join(dir, ".isolated-agent");
+	mkdirSync(isolatedAgentDir, { recursive: true });
+	const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
+	process.env.PI_CODING_AGENT_DIR = isolatedAgentDir;
 	return Promise.resolve()
 		.then(() => fn(dir))
-		.finally(() => rmSync(dir, { recursive: true, force: true }));
+		.finally(() => {
+			if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
+			rmSync(dir, { recursive: true, force: true });
+		});
 }
 
 function makeConfig(overrides: Partial<WorkflowRunConfig> = {}): WorkflowRunConfig {
@@ -71,6 +79,7 @@ function createFakePi(cwd: string, options: {
 	selectAnswers?: Array<string | undefined>;
 	inputAnswers?: Array<string | undefined>;
 	confirmAnswers?: Array<boolean>;
+	onConfirm?: (title: string, message: string) => Promise<boolean> | boolean;
 } = {}) {
 	const models = options.models ?? [
 		{ provider: "openai", id: "gpt-6.2-sol" },
@@ -143,12 +152,21 @@ function createFakePi(cwd: string, options: {
 			theme: { fg: (_token: string, text: string) => text },
 			notify: (message: string, level = "info") => notifications.push({ message, level }),
 			setWidget: (id: string, lines: string[] | undefined) => widgets.set(id, lines),
-			select: async (_title: string, items: string[]) => {
-				if (selectQueue.length) return selectQueue.shift();
+			select: async (title: string, items: string[]) => {
+				if (selectQueue.length) {
+					const answer = selectQueue.shift();
+					if (answer !== undefined && !items.includes(answer)) {
+						throw new Error(`Select "${title}" received answer ${JSON.stringify(answer)} not in displayed choices: ${JSON.stringify(items)}`);
+					}
+					return answer;
+				}
 				return items[0];
 			},
 			input: async () => inputQueue.shift(),
-			confirm: async () => (confirmQueue.length ? confirmQueue.shift()! : true),
+			confirm: async (title: string, message: string) => {
+				if (options.onConfirm) return options.onConfirm(title, message);
+				return confirmQueue.length ? confirmQueue.shift()! : true;
+			},
 		},
 	};
 
@@ -533,5 +551,131 @@ test("session_tree restores branch state, warns on model mismatch, and supports 
 		assert.equal(h.widgets.get(WORKFLOW_WIDGET_ID), undefined);
 		const afterClear = await h.runTool({ action: "status" });
 		assert.match(afterClear.content[0].text, /No dev workflow/);
+	});
+});
+
+test("re-visiting a stage after a blocking review requires a fresh artifact and a new review report", async () => {
+	await withTempDir(async dir => {
+		const h = createFakePi(dir, {
+			selectAnswers: [
+				"standard (default) - Reviewed plan and implementation [plan:1 impl:2 human-plan:on]",
+				"Start with these defaults",
+			],
+			confirmAnswers: [true],
+		});
+		await h.runCommand("start Revise plan");
+
+		// Reach plan_review on visit 1 and record a blocking verdict.
+		assert.equal((await h.runTool({ action: "write_artifact", stage: "context", content: "Brief" })).isError, false);
+		assert.equal((await h.runTool({ action: "advance" })).isError, false);
+		assert.equal((await h.runTool({ action: "write_artifact", stage: "plan", content: "Plan v1" })).isError, false);
+		assert.equal((await h.runTool({ action: "advance" })).isError, false);
+		assert.equal((await h.runTool({ action: "write_artifact", stage: "plan_review", content: "Blocking review v1" })).isError, false);
+		const blocked = await h.runTool({
+			action: "record_review", stage: "plan_review", verdict: "blocking", blockingCount: 1, nonBlockingCount: 0, summary: "Fix scope",
+		});
+		assert.equal(blocked.isError, false);
+		assert.match(blocked.content[0].text, /\[dev-workflow\] plan \(loop 1\/1\)/);
+
+		// Prior plan v1 must still be visible as input, but advancing without a revised plan must fail.
+		assert.match(blocked.content[0].text, /- plan:/);
+		const staleAdvance = await h.runTool({ action: "advance" });
+		assert.equal(staleAdvance.isError, true);
+		assert.match(staleAdvance.content[0].text, /fresh plan artifact/i);
+
+		// Save plan v2 and advance back to plan_review.
+		assert.equal((await h.runTool({ action: "write_artifact", stage: "plan", content: "Plan v2" })).isError, false);
+		assert.equal((await h.runTool({ action: "advance" })).isError, false);
+
+		// Approving without saving a new review report (or passing artifactPath) must fail.
+		const staleReview = await h.runTool({
+			action: "record_review", stage: "plan_review", verdict: "approved", blockingCount: 0, nonBlockingCount: 0, summary: "Approved",
+		});
+		assert.equal(staleReview.isError, true);
+		assert.match(staleReview.content[0].text, /review report for this visit/i);
+
+		// Saving a new report lets approval succeed with distinct report paths in history.
+		assert.equal((await h.runTool({ action: "write_artifact", stage: "plan_review", content: "Approved review v2" })).isError, false);
+		const approved = await h.runTool({
+			action: "record_review", stage: "plan_review", verdict: "approved", blockingCount: 0, nonBlockingCount: 0, summary: "Looks good",
+		});
+		assert.equal(approved.isError, false);
+		assert.match(approved.content[0].text, /human_plan_review/);
+		const finalState = reconstructWorkflowState(h.entries)!;
+		assert.equal(finalState.reviewHistory.length, 2);
+		assert.notEqual(finalState.reviewHistory[0].artifactPath, finalState.reviewHistory[1].artifactPath);
+	});
+});
+
+test("human_review allows advancing back to implement when no implementerRunId was retained", async () => {
+	await withTempDir(async dir => {
+		const h = createFakePi(dir);
+		const run = makeState(dir, { stage: "human_review", status: "awaiting_human", implementerRunId: undefined });
+		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: run } });
+		h.emit("session_start");
+
+		// iterate still requires a retained worker, while implement offers a fresh-worker path back for changes.
+		const noWorkerIterate = await h.runTool({ action: "advance", targetStage: "iterate" });
+		assert.equal(noWorkerIterate.isError, true);
+		assert.match(noWorkerIterate.content[0].text, /Use implement instead/);
+
+		await h.runCommand("approve implement");
+		const updated = reconstructWorkflowState(h.entries)!;
+		assert.equal(updated.stage, "implement");
+		assert.equal(updated.status, "active");
+	});
+});
+
+test("an open /workflow config wizard is invalidated when another run replaces it", async () => {
+	await withTempDir(async dir => {
+		let releaseConfigConfirm: ((value: boolean) => void) | undefined;
+		let signalConfigWaiting!: () => void;
+		const configAtConfirm = new Promise<void>(r => { signalConfigWaiting = r; });
+
+		const h = createFakePi(dir, {
+			selectAnswers: [
+				// /workflow config for Task A: switch coordinator to gpt-6.2-astra, keep classes, set plan loops = 3, keep impl loops, keep gate
+				"openai/gpt-6.2-astra",
+				"Keep model default",
+				"Keep current class bindings",
+				"3",
+				"Keep current (2)",
+				"On - pause inline in Pi after plan_review",
+				// /workflow start for Task B while Task A's config dialog is still open
+				"standard (default) - Reviewed plan and implementation [plan:1 impl:2 human-plan:on]",
+				"Start with these defaults",
+			],
+			onConfirm: async (title: string) => {
+				if (title === "Update dev workflow?") {
+					signalConfigWaiting();
+					return await new Promise<boolean>(r => { releaseConfigConfirm = r; });
+				}
+				return true;
+			},
+		});
+
+		const runA = makeState(dir, { runId: "run-a", task: "Task A" });
+		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: runA } });
+		h.emit("session_start");
+
+		// Open /workflow config for Task A and pause at its final confirmation dialog.
+		const configPromise = h.runCommand("config");
+		await configAtConfirm;
+
+		// Replace Task A with Task B using standard defaults (plan loops = 1, model = gpt-6.2-sol).
+		await h.runCommand("start Task B");
+		const stateAfterB = reconstructWorkflowState(h.entries)!;
+		assert.equal(stateAfterB.task, "Task B");
+		assert.equal(stateAfterB.config.maxPlanReviewLoops, 1);
+
+		// Confirm Task A's stale config wizard: it must NOT mutate Task B or switch the coordinator model.
+		releaseConfigConfirm!(true);
+		await configPromise;
+
+		const finalState = reconstructWorkflowState(h.entries)!;
+		assert.equal(finalState.task, "Task B");
+		assert.equal(finalState.config.maxPlanReviewLoops, 1);
+		assert.equal(h.ctx.model.id, "gpt-6.2-sol");
+		assert.match(h.notifications.at(-1)?.message ?? "", /workflow run changed/i);
 	});
 });
