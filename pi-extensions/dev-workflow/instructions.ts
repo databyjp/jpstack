@@ -1,8 +1,7 @@
 import { MODEL_CLASSES } from "./types.ts";
 import type { WorkflowRunState } from "./types.ts";
 
-export function buildCoordinatorInstructions(state: WorkflowRunState): string | null {
-	if (state.phase === "stopped") return null;
+export function buildCoordinatorInstructions(state: WorkflowRunState): string {
 	const { config, cwd } = state;
 	const profile = config.contextProfile;
 

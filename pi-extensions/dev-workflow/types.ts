@@ -1,4 +1,4 @@
-export type WorkflowPhase = "plan" | "implement" | "stopped";
+export type WorkflowPhase = "plan" | "implement";
 
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 export type ThinkingLevel = typeof THINKING_LEVELS[number];
@@ -68,5 +68,4 @@ export type WorkflowEntryData =
 	| { kind: "start"; state: WorkflowRunState }
 	| { kind: "update_config"; config: WorkflowRunConfig; updatedAt: string }
 	| { kind: "set_phase"; phase: "plan" | "implement"; updatedAt: string }
-	| { kind: "stop"; updatedAt: string }
-	| { kind: "clear" };
+	| { kind: "stop"; updatedAt: string };

@@ -15,11 +15,7 @@ import {
 import type { WorkflowEntryData, WorkflowRunState } from "./types.ts";
 import { runReconfigureWizard, runStartWizard } from "./wizard.ts";
 
-const COMMANDS = ["start", "plan", "implement", "config", "status", "stop", "clear"] as const;
-
-function isOpen(state: WorkflowRunState | null): state is WorkflowRunState {
-	return state !== null && state.phase !== "stopped";
-}
+const COMMANDS = ["start", "plan", "implement", "config", "status", "stop"] as const;
 
 function wakeMessage(state: WorkflowRunState, notes?: string): string {
 	const extra = notes?.trim() ? `\nOperator notes: ${notes.trim()}` : "";
@@ -34,7 +30,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 
 	function updateWidget(ctx: ExtensionContext) {
 		if (!ctx.hasUI) return;
-		if (!isOpen(state)) {
+		if (!state) {
 			ctx.ui.setWidget(WORKFLOW_WIDGET_ID, undefined);
 			return;
 		}
@@ -63,18 +59,16 @@ export default function devWorkflow(pi: ExtensionAPI) {
 	pi.on("session_start", (_event, ctx) => restore(ctx));
 	pi.on("session_tree", (_event, ctx) => restore(ctx));
 	pi.on("before_agent_start", (event, ctx) => {
-		if (!isOpen(state)) {
+		if (!state) {
 			delete event.systemPromptOptions.sections.dev_workflow;
 			return;
 		}
 		if (!isSameCheckout(state, ctx.cwd)) {
 			event.systemPromptOptions.sections.dev_workflow =
-				`This dev workflow was started in ${state.cwd}, not ${ctx.cwd}. Do not edit code or dispatch write workers here; ask the operator to start a new workflow in this checkout with /workflow start (or /workflow clear followed by /workflow implement).`;
+				`This dev workflow was started in ${state.cwd}, not ${ctx.cwd}. Do not edit code or dispatch write workers here; ask the operator to start a new workflow in this checkout with /workflow start (or /workflow stop followed by /workflow implement).`;
 			return;
 		}
-		const section = buildCoordinatorInstructions(state);
-		if (section) event.systemPromptOptions.sections.dev_workflow = section;
-		else delete event.systemPromptOptions.sections.dev_workflow;
+		event.systemPromptOptions.sections.dev_workflow = buildCoordinatorInstructions(state);
 	});
 
 	async function startRun(ctx: ExtensionCommandContext, initialTask: string, initialPhase?: "plan" | "implement") {
@@ -85,7 +79,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 		const openedRunId = state?.runId;
 		const runChanged = () => !ctx.isIdle() || state?.runId !== openedRunId;
 
-		if (isOpen(state) && ctx.hasUI) {
+		if (state && ctx.hasUI) {
 			if (!await ctx.ui.confirm("Replace active workflow?", `Replace ${state.runId}: ${state.task}?`)) return;
 			if (runChanged()) {
 				ctx.ui.notify("The workflow run changed while configuring; no changes made.", "warning");
@@ -113,7 +107,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 			ctx.ui.notify("Wait for the current turn to finish before changing workflow configuration.", "warning");
 			return;
 		}
-		if (!isOpen(state)) {
+		if (!state) {
 			ctx.ui.notify("No active dev workflow in this branch.", "error");
 			return;
 		}
@@ -126,7 +120,7 @@ export default function devWorkflow(pi: ExtensionAPI) {
 		const catalog = loadWorkflowCatalog({ cwd: ctx.cwd, includeProjectConfig: ctx.isProjectTrusted() });
 		const config = await runReconfigureWizard(ctx, catalog, state.config);
 		if (!config) return;
-		if (!ctx.isIdle() || !isOpen(state) || state.runId !== openedRunId) {
+		if (!ctx.isIdle() || !state || state.runId !== openedRunId) {
 			ctx.ui.notify("The workflow run changed while configuring; no changes made.", "warning");
 			return;
 		}
@@ -139,12 +133,12 @@ export default function devWorkflow(pi: ExtensionAPI) {
 			ctx.ui.notify(`Wait for the current turn to finish before /workflow ${phase}.`, "warning");
 			return;
 		}
-		if (!isOpen(state)) {
+		if (!state) {
 			await startRun(ctx, rest, phase);
 			return;
 		}
 		if (!isSameCheckout(state, ctx.cwd)) {
-			ctx.ui.notify(`This workflow was started in ${state.cwd}, not this checkout. Start a new workflow here with /workflow start or /workflow ${phase} after /workflow clear.`, "error");
+			ctx.ui.notify(`This workflow was started in ${state.cwd}, not this checkout. Start a new workflow here with /workflow start or /workflow ${phase} after /workflow stop.`, "error");
 			return;
 		}
 		if (state.phase === phase) {
@@ -202,18 +196,13 @@ export default function devWorkflow(pi: ExtensionAPI) {
 				ctx.ui.notify(`Wait for the current turn to finish before /workflow ${command}.`, "warning");
 				return;
 			}
-			if (command === "clear") {
-				commit({ kind: "clear" }, ctx);
-				ctx.ui.notify("Dev workflow cleared from this branch.", "info");
-				return;
-			}
-			if (!isOpen(state)) {
-				ctx.ui.notify("No active dev workflow in this branch.", "error");
-				return;
-			}
 			if (command === "stop") {
+				if (!state) {
+					ctx.ui.notify("No active dev workflow in this branch.", "info");
+					return;
+				}
 				commit({ kind: "stop", updatedAt: new Date().toISOString() }, ctx);
-				ctx.ui.notify("Dev workflow tracking stopped. In-flight subagents are not cancelled automatically; inspect or stop active runs via pi-subagents.", "info");
+				ctx.ui.notify("Dev workflow stopped. In-flight subagents are not cancelled automatically; inspect or stop active runs via pi-subagents.", "info");
 			}
 		},
 	});

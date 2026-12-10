@@ -272,12 +272,10 @@ test("buildCoordinatorInstructions renders read-only plan phase vs implement pha
 		assert.doesNotMatch(implPrompt, /code-review skill ONLY/);
 		assert.match(implPrompt, /Only after the implementation worker finishes and reports back/i);
 		assert.match(implPrompt, /wait for its completion report, and only then run a fresh `code-review` pass/i);
-
-		assert.equal(buildCoordinatorInstructions(makeState({ config, cwd: dir, phase: "stopped" })), null);
 	});
 });
 
-test("extension lifecycle: start in plan, switch to implement, back to plan, stop, clear, and session_tree restore", async () => {
+test("extension lifecycle: start in plan, switch to implement, back to plan, stop, and session_tree restore", async () => {
 	await withTempDir(async dir => {
 		const h = createFakePi(dir, {
 			selectAnswers: [
@@ -319,13 +317,14 @@ test("extension lifecycle: start in plan, switch to implement, back to plan, sto
 		assert.match(h.notifications.at(-1)?.message ?? "", /In-flight implementation workers are not cancelled automatically/i);
 
 		await h.runCommand("stop");
+		assert.equal(replayWorkflowBranch(h.entries).state, null);
 		assert.equal(h.widgets.get(WORKFLOW_WIDGET_ID), undefined);
 		h.emit("before_agent_start", promptEvent);
 		assert.equal(promptEvent.systemPromptOptions.sections.dev_workflow, undefined);
 
-		// Clear removes workflow from branch; session_tree restores branch state cleanly.
-		await h.runCommand("clear");
-		assert.equal(replayWorkflowBranch(h.entries).state, null);
+		// Stopping again is a no-op; session_tree restores branch state cleanly.
+		await h.runCommand("stop");
+		assert.match(h.notifications.at(-1)?.message ?? "", /No active dev workflow/i);
 		h.entries.push({ type: "custom", customType: WORKFLOW_ENTRY_TYPE, data: { kind: "start", state: makeState({ cwd: dir, phase: "implement" }) } });
 		h.emit("session_tree");
 		assert.match(h.widgets.get(WORKFLOW_WIDGET_ID)?.[0] ?? "", /\[dev-workflow\] implement/);
@@ -392,7 +391,7 @@ test("cross-checkout fork blocks B even if A is redirected to B, while ordinary 
 		const promptEvent: any = { systemPromptOptions: { sections: {} } };
 		h.emit("before_agent_start", promptEvent);
 		assert.match(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /Do not edit code or dispatch write workers/);
-		assert.match(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /\/workflow clear followed by \/workflow implement/);
+		assert.match(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /\/workflow stop followed by \/workflow implement/);
 		assert.doesNotMatch(promptEvent.systemPromptOptions.sections.dev_workflow ?? "", /Phase: implement/);
 
 		// Moving A aside and pointing its former path to B must NOT authorize B.
@@ -409,7 +408,7 @@ test("cross-checkout fork blocks B even if A is redirected to B, while ordinary 
 	});
 });
 
-test("restoring an incompatible start entry notifies in UI unless stopped or cleared", async () => {
+test("restoring an incompatible start entry notifies in UI unless stopped", async () => {
 	await withTempDir(dir => {
 		const h = createFakePi(dir);
 		const { cwd: _omitted, ...malformed } = makeState({ cwd: dir, phase: "plan" });

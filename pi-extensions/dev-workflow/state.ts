@@ -51,7 +51,7 @@ export function createInitialRunState({ runId, task, cwd, config, phase, now = n
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const isTimestamp = (v: unknown): boolean => isText(v) && Number.isFinite(Date.parse(v));
-const isPhase = (v: unknown): v is WorkflowPhase => v === "plan" || v === "implement" || v === "stopped";
+const isPhase = (v: unknown): v is WorkflowPhase => v === "plan" || v === "implement";
 
 function isRunState(v: unknown): v is WorkflowRunState {
 	return isObject(v)
@@ -72,23 +72,20 @@ function isWorkflowEntry(v: unknown): v is WorkflowEntryData {
 		case "update_config": return isTimestamp(v.updatedAt) && isWorkflowRunConfig(v.config);
 		case "set_phase": return isTimestamp(v.updatedAt) && (v.phase === "plan" || v.phase === "implement");
 		case "stop": return isTimestamp(v.updatedAt);
-		case "clear": return true;
 		default: return false;
 	}
 }
 
 export function applyWorkflowEntry(state: WorkflowRunState | null, entry: WorkflowEntryData): WorkflowRunState | null {
-	if (entry.kind === "clear") return null;
+	if (entry.kind === "stop") return null;
 	if (entry.kind === "start") return entry.state;
-	if (!state || state.phase === "stopped") return state;
+	if (!state) return state;
 
 	switch (entry.kind) {
 		case "update_config":
 			return { ...state, config: entry.config, updatedAt: entry.updatedAt };
 		case "set_phase":
 			return { ...state, phase: entry.phase, updatedAt: entry.updatedAt };
-		case "stop":
-			return { ...state, phase: "stopped", updatedAt: entry.updatedAt };
 		default:
 			return state;
 	}
@@ -107,14 +104,14 @@ export function replayWorkflowBranch(entries: ReadonlyArray<{ type: string; cust
 		if (entry?.type !== "custom" || entry.customType !== WORKFLOW_ENTRY_TYPE || !isObject(entry.data)) continue;
 		if (isWorkflowEntry(entry.data)) {
 			state = applyWorkflowEntry(state, entry.data);
-			if (entry.data.kind === "start" || entry.data.kind === "stop" || entry.data.kind === "clear") {
+			if (entry.data.kind === "start" || entry.data.kind === "stop") {
 				hasIncompatibleStart = false;
 			}
 		} else if (entry.data.kind === "start") {
 			// An unreadable or incompatible start clears prior run authority instead of leaking later entries.
 			state = null;
 			hasIncompatibleStart = true;
-		} else if (!state && (entry.data.kind === "stop" || entry.data.kind === "clear")) {
+		} else if (!state && entry.data.kind === "stop") {
 			hasIncompatibleStart = false;
 		}
 	}

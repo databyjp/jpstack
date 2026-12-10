@@ -11,10 +11,9 @@ Use `/workflow start <task>` to guide a change through a planning phase and an i
 | `/workflow implement [task or notes]` | Switch an open run to `implement` phase and wake the coordinator (or start a new run directly in `implement`). |
 | `/workflow config` | Update the open run's context profile, subagent model classes, or review loop budgets. |
 | `/workflow status` | Show the active phase, task, context profile, model classes, and loop budgets. |
-| `/workflow stop` | End workflow tracking on this branch. Does not cancel in-flight subagents; stop them via `pi-subagents`. |
-| `/workflow clear` | Forget the workflow on this branch. |
+| `/workflow stop` | End and clear the active workflow on this branch. Does not cancel in-flight subagents; stop them via `pi-subagents`. |
 
-Mutating commands (`start`, `plan`, `implement`, `config`, `stop`, `clear`) require Pi to be idle.
+Mutating commands (`start`, `plan`, `implement`, `config`, `stop`) require Pi to be idle.
 
 ## Two-phase flow
 
@@ -38,7 +37,7 @@ Later layers override named settings; invalid fields emit warnings without block
 ## Scope and guarantees
 
 - **Prompt-guided boundary, not tool enforcement:** `/workflow` controls whether the coordinator receives the `plan` or `implement` playbook. The `plan` phase tells the coordinator to stay read-only and stop for human review rather than requesting edits or dispatching write workers; it does not hard-block file-editing tools or cancel already-running `pi-subagents` workers. Review loops inside each phase are also guided by the playbook rather than enforced by a custom tool.
-- **Checkout pinning and branch-local state:** Pi session entries (`dev-workflow`, schema `version: 1`) store branch-local workflow state, including the canonical starting checkout `cwd`. Switching branches via `/tree` replays only that branch and updates the status widget. In `implement`, the playbook pins that canonical `cwd` with `worktree: false` so implementation and review operate on the same working tree. If a session is forked into a different checkout, the extension withholds the active playbook and requires starting a fresh workflow there (`/workflow start`, or `/workflow clear` followed by `/workflow implement`).
+- **Checkout pinning and branch-local state:** Pi session entries (`dev-workflow`, schema `version: 1`) store branch-local workflow state, including the canonical starting checkout `cwd`. Switching branches via `/tree` replays only that branch and updates the status widget. In `implement`, the playbook pins that canonical `cwd` with `worktree: false` so implementation and review operate on the same working tree. If a session is forked into a different checkout, the extension withholds the active playbook and requires starting a fresh workflow there (`/workflow start`, or `/workflow stop` followed by `/workflow implement`).
 - **No repo side effects:** The extension writes no files into the repository checkout.
 
 ## Install and verify
