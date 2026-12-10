@@ -37,7 +37,10 @@ retained artifacts and neither is clearly preferable.
 
 ### Tooling
 
-If installed, prefer rg for recursive text searches and rg --files for listing project files.
+The below assumes certain tooling being installed. If any of them are missing, alert the user so that
+
+- Prefer `rg` for recursive text searches and rg --files for listing project files.
+- Use the Notion cli `ntn` to access Notion pages. Do not edit any other pages than those asked by the user.
 
 ## Execution environment
 
