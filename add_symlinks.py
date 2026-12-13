@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Install jpstack configuration as symlinks into the home directory.
 
-Links the Pi instruction files and extensions, the shared ``skills/`` tree
-for Pi, and one link per skill into ``~/.claude/skills/`` so Claude Code reads
-the same files. A target that is a real file or directory is replaced only
-with confirmation: interactively one by one, or all at once with ``--yes``.
-Replaced targets are moved to a ``.trash/`` directory beside them, never
-deleted.
+Links the Pi instruction files, extensions, prompts and workflow script, the
+shared ``skills/`` tree for Pi, and one link per skill into ``~/.claude/skills/``
+so Claude Code reads the same files. Real files or directories are replaced
+only with confirmation: interactively one by one, or all at once with
+``--yes``. Replaced targets are moved to a ``.trash/`` directory beside them,
+never deleted.
 """
 
 import argparse
@@ -39,9 +39,16 @@ def desired_links(home: Path) -> list[tuple[Path, Path]]:
             REPO_ROOT / "pi-agent/APPEND_SYSTEM.md",
             home / ".pi/agent/APPEND_SYSTEM.md",
         ),
-        (REPO_ROOT / "pi-agent/dev-workflow.json", home / ".pi/agent/dev-workflow.json"),
         (REPO_ROOT / "skills", home / ".agents/skills"),
     ]
+    links.extend(
+        (REPO_ROOT / "pi-agent" / name, home / ".pi/agent" / name)
+        for name in (
+            "prompts/explore.md",
+            "prompts/implement.md",
+            "workflows/implement-review.js",
+        )
+    )
     extension_root = REPO_ROOT / "pi-extensions"
     links.extend(
         (extension, home / ".pi/agent/extensions" / extension.name)
@@ -101,6 +108,8 @@ def apply(home: Path, confirm: Callable[[Path, Path], bool] | None = None) -> in
                 continue
             target.unlink()
         elif target.exists():
+            if confirm is None:
+                raise InstallConflict(f"refusing to replace non-symlink: {target}")
             if not confirm(source, target):
                 print(f"kept {target}")
                 kept += 1

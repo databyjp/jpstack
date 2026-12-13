@@ -29,7 +29,7 @@ The script manages these symlinks:
 
 - `pi-agent/AGENTS.md` to `~/.pi/agent/AGENTS.md`
 - `pi-agent/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`
-- `pi-agent/dev-workflow.json` to `~/.pi/agent/dev-workflow.json`
+- `pi-agent/prompts/{explore,implement}.md` and `pi-agent/workflows/implement-review.js` to the matching paths under `~/.pi/agent/`, leaving other prompts and scripts alone
 - Each Markdown role definition in `pi-agent/agents/` to `~/.pi/agent/agents/<name>.md` (so unmanaged local role files there stay intact; same-name local roles go through conflict confirmation)
 - Each directory in `pi-extensions/` to `~/.pi/agent/extensions/`
 - `skills/` to `~/.agents/skills`
@@ -39,7 +39,7 @@ It leaves `~/.pi/agent/settings.json` unchanged and replaces stale symlinks. Whe
 
 Claude Code may write eval output into a linked skill (`skills/<name>/evals/`), which `.gitignore` excludes.
 
-Use [`/workflow`](pi-extensions/dev-workflow/README.md) in Pi to take a task through planning, implementation, and review.
+For terminal Pi, discuss plans in chat. Use [`/explore` and `/implement`](pi-agent/workflows/README.md) to opt in to read-only scouts or a bounded implementation and review attempt. Use [Weaviate cross-repo context](skills/weaviate-context/SKILL.md) to find relevant contracts, callers, and tests.
 
 ## Instruction file placement
 

@@ -28,6 +28,11 @@ Prefer executable checks through the closest practical interface to the behavior
 being verified. If a check covers only part of the behavior, say what it proved
 and what remains unverified.
 
+When a Weaviate task depends on a sibling repository, use `weaviate-context` if
+available to find the relevant contract, consumers, and tests. Reuse applicable
+citations and inspect remaining gaps directly unless delegation is explicitly
+authorized.
+
 ### Tooling
 
 The below assumes certain tooling being installed. If any of them are missing, alert the user so that

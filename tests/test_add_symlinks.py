@@ -20,10 +20,6 @@ class AddSymlinksCliTests(unittest.TestCase):
                 home / ".pi/agent/AGENTS.md": REPO_ROOT / "pi-agent/AGENTS.md",
                 home / ".pi/agent/APPEND_SYSTEM.md": REPO_ROOT
                 / "pi-agent/APPEND_SYSTEM.md",
-                home / ".pi/agent/dev-workflow.json": REPO_ROOT
-                / "pi-agent/dev-workflow.json",
-                home / ".pi/agent/extensions/dev-workflow": REPO_ROOT
-                / "pi-extensions/dev-workflow",
                 home / ".pi/agent/extensions/final-stamp": REPO_ROOT
                 / "pi-extensions/final-stamp",
                 home / ".pi/agent/extensions/mindful-session": REPO_ROOT
@@ -34,6 +30,32 @@ class AddSymlinksCliTests(unittest.TestCase):
                 with self.subTest(target=target):
                     self.assertTrue(target.is_symlink())
                     self.assertEqual(target.resolve(), source.resolve())
+
+    def test_apply_links_individual_prompts_and_workflow(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            agent = home / ".pi/agent"
+            for name in ("prompts/personal.md", "workflows/personal.js"):
+                unrelated = agent / name
+                unrelated.parent.mkdir(parents=True)
+                unrelated.write_text("personal")
+
+            result = self.run_script(home)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for name in (
+                "prompts/explore.md",
+                "prompts/implement.md",
+                "workflows/implement-review.js",
+            ):
+                with self.subTest(name=name):
+                    target = agent / name
+                    self.assertTrue(target.is_symlink())
+                    self.assertEqual(target.resolve(), REPO_ROOT / "pi-agent" / name)
+            for name in ("prompts/personal.md", "workflows/personal.js"):
+                self.assertFalse((agent / name).is_symlink())
+                self.assertEqual((agent / name).read_text(), "personal")
+            self.assertFalse((agent / "workflows/tests").exists())
 
     def test_apply_leaves_existing_pi_settings_unchanged(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
