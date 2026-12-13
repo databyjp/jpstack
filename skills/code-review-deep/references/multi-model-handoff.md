@@ -4,7 +4,7 @@ Use this reference from `code-review-deep` when the user explicitly requests a c
 
 ## Default cross-vendor model on Pi
 
-- Primary reviewer role: `reviewer` (`openai/gpt-6.2-astra:high`)
+- Primary reviewer role: `reviewer` (`openai/gpt-6.3-astra:high`)
 - Opt-in cross-vendor second opinion: `claude-code/claude-opus-5-5:high`
 
 Invoke through `pi-subagents` so the second reviewer runs in a fresh, read-only session with no access to the parent transcript or the primary reviewer's findings:

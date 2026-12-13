@@ -3,7 +3,7 @@
     "enabled": true
   },
   "defaultProvider": "openai",
-  "defaultModel": "gpt-6.2-astra",
+  "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "xhigh",
   "deviceId": "b27f4e09-004e-409a-a5d6-cb686c6200d4",
   "extensionChangelogVersions": {
@@ -52,7 +52,7 @@
       "reviewer": {
         "advertise": true,
         "description": "Independent code review in fresh context. Use the default Astra model unless the user explicitly requests an Opus second opinion.",
-        "model": "openai/gpt-6.2-astra",
+        "model": "openai/gpt-6.3-astra",
         "thinking": "high",
         "defaultContext": "fresh",
         "inheritGlobalContext": true,

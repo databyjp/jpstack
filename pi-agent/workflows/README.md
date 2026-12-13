@@ -4,14 +4,38 @@ Install the [workstation links](../../README.md#add-symlinks), then start Pi in 
 
 1. Discuss the plan in chat. Use `/explore Does the Python client's timeout match the server contract?` if targeted read-only scouts would help. Pi returns cited evidence and questions, not edits. Ordinary planning needs no slash command; Pi can inspect the relevant files directly.
 2. When the scope and checks are agreed, use `/implement` with optional notes such as `/implement Keep the public API unchanged; use zero fix rounds.` You can also give a self-contained change and its checks directly. If Pi has to ask a material question before dispatch, settle it in chat and invoke `/implement` again.
-3. The parent creates one non-goal mission and launches the [script](implement-review.js) asynchronously. Declared research gaps are resolved before a writer starts. Each round runs one worker, checks its structured handoff, and runs one fresh reviewer against the checkout. The parent judges the findings and accepts, escalates, or resumes the latest worker to fix selected findings and then runs a new review. The default is two additional fix rounds. Zero still gives you the first review.
+3. The parent resolves open research questions, records HEAD and existing edits, then runs one asynchronous [implementation and review round](implement-review.js). The script waits for a usable worker report before starting a fresh read-only reviewer. The parent judges the findings against the diff and either reports back, asks for a decision or sends specific fixes to the latest worker for another round. The [prompt](../prompts/implement.md) sets the default of two additional fix rounds. The parent tracks that limit in chat, not in durable state. Zero still gives you the initial review.
 
-```text
-/implement → mission → [scout(s) → parent confirms evidence] → worker → fresh reviewer
-   parent triage → accept / escalate / resume latest worker → fresh reviewer → triage
+## Try a round
+
+From the jpstack root, start terminal Pi in a disposable local clone. The installed prompt and script still point to your workstation links, so you can try uncommitted workflow changes without editing the original checkout.
+
+```sh
+demo=$(mktemp -d)
+git clone --no-hardlinks . "$demo"
+cd "$demo"
+pi
 ```
 
-The [implementation prompt](../prompts/implement.md) defines the call arguments and how to retrieve results. The runtime can independently verify an explicitly agreed `git diff --check`; that covers tracked unstaged whitespace errors, not untracked files or tests. Other checks start as worker reports. The parent checks the diff, HEAD and index against the initial checkout and reports which evidence it verified. Neither worker nor reviewer stages or commits.
+```text
+/implement Change only the first heading of README.md to "JP's coding setup". Check the heading and have the runtime verify git diff --check. Use zero fix rounds.
+```
+
+Expect one worker and one fresh reviewer. Check `git diff` and `git status --short` in the clone: only the heading should change, with nothing staged. For regular work, omit the zero limit. A fix round should resume the previous worker and launch a new reviewer, not restart research.
+
+To exercise the fix path without model calls or relying on a real reviewer finding a bug, run this from the **original jpstack root**:
+
+```sh
+node --test --test-name-pattern='one round returns' pi-agent/workflows/tests/implement-review.test.mjs
+```
+
+The tests supply simulated child results. Set `PI_SUBAGENTS_DIR` to the installed `pi-subagents` package directory to also run the script through its sandbox and validator.
+
+## Choose checks for the change
+
+Choose checks from the target repository's instructions, tests and risks. The worker reports the outcome and evidence for each assigned check. On a fix, it reruns affected or inconclusive checks and marks unaffected results `reused` with a reason. The reviewer inspects the diff and assesses what the evidence covers. The parent investigates consequential gaps rather than repeating the whole suite.
+
+The runtime compares the Git index before and after each worker pass. An explicitly agreed `git diff --check` can use `verify:true` so the runtime owns it instead of the worker. It covers tracked unstaged whitespace errors only. The runtime retains the check on worker resume and can reuse a cached result. Other commands stay with the worker; the script does not pass free-form instructions to a host shell. The parent confirms the final HEAD, index and diff before accepting.
 
 ## Investigate a GitHub issue or PR
 
@@ -29,8 +53,6 @@ Both prompts use [verification](../../skills/verification/SKILL.md) to try focus
 
 ## Stop and recover an implementation attempt
 
-Use one coordinator per checkout. Mission state rejects repeated or stale serial decisions and reserves each write before invoking the worker. An atomic state update is not a lock across invocations, and this workflow does not enforce branch ownership or protect against other writers. Keep the same session, mission and checkout while the attempt is active. The mission ledger records lifecycle, not approval; the script's `workflow.value` is the decision result. The worker returns its structured report in `worker.report`. Scout and reviewer reports use the runtime artifact area under the installed defaults. Keep the reported paths and run IDs; package retention can remove old evidence.
+Use one coordinator per checkout. Each round runs with `mission:false`. The script does not lock the checkout, remember past rounds or prevent replay. Stop a live run by ID with native `subagent` stop. A stopped workflow does not prove a detached worker exited. Check the writer's status and inspect the partial diff before authorizing another `/implement`. A worker waiting for a supervisor answer is still live.
 
-Stop a live run by ID with native `subagent` stop. Closing the mission is bookkeeping and does not stop children. After a stop, interruption or missing receipt, inspect `mission.show`, the exact writer's status and termination, and any partial diff before starting anything else. If you cannot prove that the old writer exited, do not start a new one. A worker waiting for a supervisor answer is still live; reply on its original request, not with a second worker.
-
-`pi-subagents` defaults `autoResume` to `true`: reopening or reloading a session can replay a recently interrupted root invocation. The script refuses a replay once the reservation is saved; it does not recover or redispatch an ambiguous write. If an interruption occurred before reservation, replay can still execute the originally authorized invocation. You can manually set `"autoResume": false` in the package's optional `~/.pi/agent/extensions/subagent/config.json` to prevent automatic replay. The installer does not change it. Don't manually resume an interrupted script or writer through Pi's generic resume controls; reconcile the checkout and get fresh authorization instead.
+`pi-subagents` defaults `autoResume` to `true`. Reopening or reloading a session can automatically relaunch an interrupted workflow, even without a mission. For manual recovery only, set `"autoResume": false` in `~/.pi/agent/extensions/subagent/config.json`. This affects all async workflows. The installer leaves this setting alone.

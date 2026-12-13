@@ -32,7 +32,7 @@ Delete `.scratch/triage/` after the triage finishes and confirm the working tree
 
 ## 3. Delegate to fresh reviewer subagents
 
-Delegate **1 item per fresh `reviewer` subagent** (default `openai/gpt-6.2-astra` at `high` thinking, or the model requested by the user) using [references/reviewer-prompt.md](references/reviewer-prompt.md).
+Delegate **1 item per fresh `reviewer` subagent** (default `pi-subagent` model at `high` thinking, or the model requested by the user) using [references/reviewer-prompt.md](references/reviewer-prompt.md).
 
 Why 1 item per fresh child: batching many PRs into a single subagent degrades caller tracing and misses subtle public-contract regressions. Fan out independent items in parallel (`workflow: "parallel"`), and pass each child only its target item, the `.scratch/triage/` path, and the repo's `Area` list.
 
