@@ -16,24 +16,17 @@ Use the names in the code or domain model, and explain what they do. For example
 
 ### Development workflow
 
-Before a non-trivial codebase change, load `gated-development` and let it select
-the Small or Gated lane.
+Work directly within the authorized scope. Continue without asking for approval
+again, but stop at any requested review point. A request for design, discussion,
+or review does not authorize implementation.
 
-Use `contract-scaffold` as the primary skill when the final artifact is
-intentionally incomplete source for interface or contract review. For a working
-outcome, keep `gated-development` primary and use `contract-scaffold` only as a
-design gate.
+Ask before expanding scope or making a material decision the user has not
+settled, especially about public behavior or interfaces, persisted schemas,
+security, privacy, spending, or external or destructive actions.
 
-Prefer that gate when the next executable checkpoint depends on an unsettled
-public interface, persisted schema, protocol, error model, ownership decision,
-or architectural seam that would be expensive to reject after implementation.
-Include the recommendation in the execution packet rather than asking a separate
-preliminary question.
-
-Skip the scaffold when the interface is established, revision is inexpensive,
-or a narrow executable checkpoint would resolve the uncertainty more directly.
-Ask only when the approaches have materially different cost, review cadence, or
-retained artifacts and neither is clearly preferable.
+Prefer executable checks through the closest practical interface to the behavior
+being verified. If a check covers only part of the behavior, say what it proved
+and what remains unverified.
 
 ### Tooling
 

@@ -70,6 +70,15 @@ claude() {
 
 Claude Code loads skills from `~/.claude/skills/`; `add_symlinks.py apply` links each skill there, so a change in `skills/` reaches Claude Code and Pi alike.
 
+## Interface design
+
+In Pi, invoke [design-interface](skills/design-interface/SKILL.md) explicitly:
+
+- `/skill:design-interface Design the export API for the CLI caller.` Sketches the contract in chat without editing files.
+- `/skill:design-interface Write a source scaffold for the export API in export.py.` Writes documented declarations with unimplemented bodies and checks their structure.
+
+Both modes stop for review before implementation. Run `/reload` in an open Pi session to refresh skills. For Claude Code, rerun `python3 add_symlinks.py apply` from the repository root to create the new skill link.
+
 ## Code review
 
 Use [code-review](skills/code-review/SKILL.md) in a fresh session for routine checkpoint, staged, working-tree, or PR review across Spec, Behavior/Blast Radius, and Standards without applying fixes. Use [code-review-deep](skills/code-review-deep/SKILL.md) when you explicitly want adversarial falsification of the riskiest assumption, isolated subagents on large diffs, or a blind cross-provider second opinion ([multi-model-handoff.md](skills/code-review-deep/references/multi-model-handoff.md)). See [references/README.md](references/README.md) for the upstream skills these adapt and the patterns deliberately left out.
