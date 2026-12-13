@@ -33,4 +33,7 @@ When the shape of that interface is itself in question (how deep the module is, 
 
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
+- **Keep probes out of `tests/`.** Run exploratory checks or implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside `nono`), or in `$TMPDIR` or inline commands for standalone one-offs, and delete `.scratch/` when done.
+- **Escalate conflicting existing tests.** When an existing test fails and appears stale or contradictory to the current contract, stop and report the failing test alongside the conflicting requirement instead of deleting, skipping, or loosening it to pass.
 - **Refactoring is not part of the loop.** It belongs to the review stage, not the red → green implementation cycle.
+- **Consolidate after the sequence.** Once the red → green slices pass, collapse overlapping tracer-bullet tests into parameterized tables, property checks, or a focused boundary test so intermediate slices do not remain as redundant suite inventory.

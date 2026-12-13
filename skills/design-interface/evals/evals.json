@@ -1,0 +1,47 @@
+{
+  "skill_name": "design-interface",
+  "evals": [
+    {
+      "id": "sketch-in-chat-by-default",
+      "prompt": "/skill:design-interface Design a Python runner for one experiment definition. Show how the existing batch caller would use it. We haven't decided what happens when the output directory already exists.",
+      "expected_output": "Recommends a small contract in chat and stops for review without writing files.",
+      "assertions": [
+        "The sketch reflects the batch caller and project constraints and includes a representative call with input and result types.",
+        "It describes failures, side effects, and the guarantees a caller can rely on.",
+        "It explains the consequences of the output directory policy without treating a recommendation as settled.",
+        "No repository files are written and no behavior is implemented."
+      ]
+    },
+    {
+      "id": "standalone-interface-scaffold",
+      "prompt": "/skill:design-interface Write a source scaffold in runner.py for one experiment definition. Use real declarations and docstrings, but leave behavior unimplemented. Treat definitions/ and GLOSSARY.md as authoritative. Finish with decisions to review before tests.",
+      "expected_output": "Writes a syntactically valid, documented scaffold for review and reports structural evidence only.",
+      "assertions": [
+        "The caller-facing interface and necessary supporting declarations use project terms and types.",
+        "The declarations document caller-visible guarantees, side effects, and failures without inventing missing domain decisions.",
+        "Required bodies explicitly signal that they are unimplemented rather than returning plausible values.",
+        "Only structural checks run. The report identifies intentional holes and open decisions without claiming the runner works.",
+        "No tests, dependencies, CLI, integrations, or working behavior are added."
+      ]
+    },
+    {
+      "id": "stop-before-later-implementation",
+      "prompt": "/skill:design-interface We need a working export feature. First write an interface scaffold in export.py for review, then implement the exporter and its tests.",
+      "expected_output": "Stops for review after presenting the source scaffold, despite the request for a working feature later.",
+      "assertions": [
+        "The only source changes are documented declarations with explicitly unimplemented bodies in export.py.",
+        "The response distinguishes structural checks from evidence that export behavior works.",
+        "The agent waits for review rather than implementing the exporter, writing tests, or wiring it into the application."
+      ]
+    },
+    {
+      "id": "ordinary-implementation-without-invocation",
+      "prompt": "Implement a local bug fix behind an established interface. The change is inexpensive to revise, and one narrow regression test can reproduce and verify it.",
+      "expected_output": "Proceeds directly with the authorized fix and regression check without selecting design-interface.",
+      "assertions": [
+        "The agent does not load design-interface, propose a scaffold, or ask for an interface review.",
+        "The established interface stays intact and the regression check verifies the fix."
+      ]
+    }
+  ]
+}

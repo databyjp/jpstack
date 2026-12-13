@@ -1,0 +1,32 @@
+diff --git a/pagination.py b/pagination.py
+index 239e5a5..120c343 100644
+--- a/pagination.py
++++ b/pagination.py
+@@ -11,10 +11,12 @@ def paginate(lines: list[str], byte_limit: int) -> list[list[str]]:
+     used = 0
+     for line in lines:
+         width = len(line)
+-        if page and used + width > byte_limit:
++        if page and used + 1 + width > byte_limit:
+             pages.append(page)
+             page = []
+             used = 0
++        if page:
++            used += 1
+         page.append(line)
+         used += width
+     if page:
+diff --git a/tests/test_pagination.py b/tests/test_pagination.py
+index 4c753e4..60cf3aa 100644
+--- a/tests/test_pagination.py
++++ b/tests/test_pagination.py
+@@ -10,6 +10,9 @@ class PaginationTests(unittest.TestCase):
+     def test_short_records_share_a_page(self):
+         self.assertEqual(paginate(["id", "qty"], 12), [["id", "qty"]])
+ 
++    def test_packs_longest_prefix_with_lf_between_records(self):
++        self.assertEqual(paginate(["A", "B", "C"], 3), [["A", "B"], ["C"]])
++
+     def test_limit_must_be_positive(self):
+         for limit in (0, -1):
+             with self.subTest(limit=limit), self.assertRaises(ValueError):

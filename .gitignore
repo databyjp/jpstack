@@ -428,3 +428,6 @@ __marimo__/
 
 # Eval output Claude Code writes into linked skills
 skills/*/evals/
+!skills/design-interface/evals/
+skills/design-interface/evals/*
+!skills/design-interface/evals/evals.json

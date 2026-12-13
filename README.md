@@ -29,6 +29,7 @@ The script manages these symlinks:
 
 - `pi-agent/AGENTS.md` to `~/.pi/agent/AGENTS.md`
 - `pi-agent/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`
+- `pi-agent/prompts/{explore,gh-verify-issue,gh-review-pr,implement}.md` and `pi-agent/workflows/implement-review.js` to the matching paths under `~/.pi/agent/`, leaving other prompts and scripts alone
 - Each Markdown role definition in `pi-agent/agents/` to `~/.pi/agent/agents/<name>.md` (so unmanaged local role files there stay intact; same-name local roles go through conflict confirmation)
 - Each directory in `pi-extensions/` to `~/.pi/agent/extensions/`
 - `skills/` to `~/.agents/skills`
@@ -37,6 +38,8 @@ The script manages these symlinks:
 It leaves `~/.pi/agent/settings.json` unchanged and replaces stale symlinks. Where a target is a regular file or directory, an interactive run asks about each one; a confirmed target is moved to a `.trash/` directory beside it before the link is made. `--yes` confirms them all; a non-interactive run without `--yes` refuses before changing anything.
 
 Claude Code may write eval output into a linked skill (`skills/<name>/evals/`), which `.gitignore` excludes.
+
+For terminal Pi, discuss plans in chat. Use [`/explore` and `/implement`](pi-agent/workflows/README.md) to opt in to read-only scouts or a bounded implementation and review attempt. To assess one GitHub item without applying fixes, use [`/gh-verify-issue` or `/gh-review-pr`](pi-agent/workflows/README.md#investigate-a-github-issue-or-pr). [Weaviate cross-repo context](skills/weaviate-context/SKILL.md) points to relevant contracts, callers, and tests.
 
 ## Instruction file placement
 
@@ -66,6 +69,15 @@ claude() {
 ```
 
 Claude Code loads skills from `~/.claude/skills/`; `add_symlinks.py apply` links each skill there, so a change in `skills/` reaches Claude Code and Pi alike.
+
+## Interface design
+
+In Pi, invoke [design-interface](skills/design-interface/SKILL.md) explicitly:
+
+- `/skill:design-interface Design the export API for the CLI caller.` Sketches the contract in chat without editing files.
+- `/skill:design-interface Write a source scaffold for the export API in export.py.` Writes documented declarations with unimplemented bodies and checks their structure.
+
+Both modes stop for review before implementation. Run `/reload` in an open Pi session to refresh skills. For Claude Code, rerun `python3 add_symlinks.py apply` from the repository root to create the new skill link.
 
 ## Code review
 

@@ -16,24 +16,55 @@ Use the names in the code or domain model, and explain what they do. For example
 
 ### Development workflow
 
-Before a non-trivial codebase change, load `gated-development` and let it select
-the Small or Gated lane.
+Work directly within the authorized scope. Continue without asking for approval
+again, but stop at any requested review point. A request for design, discussion,
+or review does not authorize implementation.
 
-Use `contract-scaffold` as the primary skill when the final artifact is
-intentionally incomplete source for interface or contract review. For a working
-outcome, keep `gated-development` primary and use `contract-scaffold` only as a
-design gate.
+Ask before expanding scope or making a material decision the user has not
+settled, especially about public behavior or interfaces, persisted schemas,
+security, privacy, spending, or external or destructive actions.
 
-Prefer that gate when the next executable checkpoint depends on an unsettled
-public interface, persisted schema, protocol, error model, ownership decision,
-or architectural seam that would be expensive to reject after implementation.
-Include the recommendation in the execution packet rather than asking a separate
-preliminary question.
+Prefer executable checks through the closest practical interface to the behavior
+being verified. If a check covers only part of the behavior, say what it proved
+and what remains unverified.
 
-Skip the scaffold when the interface is established, revision is inexpensive,
-or a narrow executable checkpoint would resolve the uncertainty more directly.
-Ask only when the approaches have materially different cost, review cadence, or
-retained artifacts and neither is clearly preferable.
+When a Weaviate task depends on a sibling repository, use `weaviate-context` if
+available to find the relevant contract, consumers, and tests. Reuse applicable
+citations and inspect remaining gaps directly unless delegation is explicitly
+authorized.
+
+### Weaviate core and SDKs
+
+Treat Weaviate core and its SDKs as mature production systems.
+Minimize the scope of behavioral change and the amount of existing
+code that needs to be reviewed. This takes precedence over incidental
+improvements to code quality, consistency, or test coverage.
+
+- Before editing, identify the specific behavior that must change
+  and the existing behavior that must remain unchanged. Check affected
+  callers and failure paths, particularly for shared code.
+- Prefer a localized change to the existing implementation. Preserve
+  surrounding structure, abstractions, interfaces, and conventions,
+  even when you would design them differently.
+- Do not bundle refactoring, cleanup, adjacent bug fixes, or broader
+  test coverage into the requested change. Suggest them separately
+  when worthwhile.
+- When updating existing tests, preserve their scenarios, fixtures,
+  clients, and structure wherever possible. Change only the setup
+  and assertions required by the intended behavior.
+- If the change would affect additional callers, authorization
+  decisions, error semantics, compatibility, or persisted data beyond
+  the agreed behavior, explain the consequence and ask before proceeding.
+- Before finishing, review the diff against the original request.
+  Remove unnecessary changes and verify that relevant unaffected
+  behavior remains intact.
+
+### Tooling
+
+The below assumes certain tooling being installed. If any of them are missing, alert the user so that
+
+- Prefer `rg` for recursive text searches and rg --files for listing project files.
+- Use the Notion cli `ntn` to access Notion pages. Do not edit any other pages than those asked by the user.
 
 ## Execution environment
 
@@ -106,3 +137,7 @@ Every test adds runtime, review, and maintenance cost. Before adding one, name t
 Check existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.
 
 Assert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.
+
+Put exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.
+
+When an existing test fails and appears stale or contradictory to the current contract, stop and report the failing test alongside the conflicting requirement instead of deleting, skipping, or loosening the assertion to make the suite pass.

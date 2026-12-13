@@ -39,7 +39,7 @@
   },
   "network": {
     "listen_port": [19432],
-    "open_port": [11434]
+    "open_port": [11434, 23537]
   },
   "environment": {
     "allow_vars": [

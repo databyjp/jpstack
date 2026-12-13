@@ -134,7 +134,7 @@ It could not safely pre-approve an unknown host-control-plane exposure, a new Sa
 
 ## Sanitized execution-packet fixtures
 
-These outlines are encoded as generic cases in `skills/gated-development/evals/evals.json`.
+These outlines are encoded as generic cases in the [archived `gated-development` evals](gated-development/evals.json).
 
 ### Continue through known checkpoints
 

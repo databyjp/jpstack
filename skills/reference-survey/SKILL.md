@@ -32,4 +32,4 @@ This complements `codebase-design`'s design-it-twice pattern: that pattern gener
 
 ## Output
 
-State the decision rule first, then the evidence per implementation as file paths, not impressions. Name the trade-off the chosen stance accepts. If the choice is load-bearing and hard to reverse, offer an ADR via `domain-modeling` so future surveys don't re-litigate it.
+State the decision rule first, then the evidence per implementation as file paths, not impressions. Name the trade-off the chosen stance accepts. If the choice is integral and hard to reverse, offer an ADR via `domain-modeling` so future surveys don't re-litigate it.

@@ -64,10 +64,10 @@ automatic settle-loop continuation.
 If implementation exposes a choice not already settled by the approved contract
 or execution packet, ask first when it affects user-visible behavior, a persisted
 schema or public interface, introduces a significant dependency or architectural
-seam, affects security, privacy, credentials, destructive action, external
-effects, or meaningful cost, would materially constrain later retained work or
-make rejecting the choice require substantial rework, or affects most of the
-proposed change.
+seam, deletes, skips, or loosens an existing test assertion, affects security,
+privacy, credentials, destructive action, external effects, or meaningful cost,
+would materially constrain later retained work or make rejecting the choice
+require substantial rework, or affects most of the proposed change.
 
 Otherwise make and record an assumption that is cheap to reject at the next
 review: it creates no unauthorized external effects, does not materially
@@ -129,6 +129,13 @@ operational knowledge that ordinary tests or commands do not safely capture,
 such as exact instance or artifact selection, external infrastructure,
 readiness, credentials, retained evidence, stale-state detection, or cleanup. Do
 not create a verification skill merely to wrap an existing test suite.
+
+Keep one-off reproduction scripts, exploratory checks, and implementation-tied
+probes out of `tests/`. Run them in a repo-local `.scratch/` directory
+(preferred for projects with their own environment or inside `nono`), in
+`$TMPDIR`, or inline, and delete `.scratch/` before checkpoint completion.
+Promote a check into the durable test suite only when it guards a distinct
+contract obligation at a public seam that existing tests miss.
 
 Keep external actions within the Product contract's ask-first boundaries. Revise
 the approved validation surface when evidence reveals a gap, but do not create a
@@ -279,6 +286,8 @@ Interrupt execution when:
 - the Product outcome or non-goals change;
 - the next useful checkpoint is outside the packet;
 - an unresolved choice crosses an ask-first boundary;
+- an existing test fails and passing would require deleting, skipping, or
+  loosening its assertion;
 - an external action lacks exact permission or would exceed its limit;
 - evidence invalidates an approved safety, scope, or validation assumption;
 - progress, retry, cost, duration, or checkpoint budget is exhausted; or

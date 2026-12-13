@@ -1,0 +1,65 @@
+diff --git a/pagination.py b/pagination.py
+index 239e5a5..f31cc94 100644
+--- a/pagination.py
++++ b/pagination.py
+@@ -2,21 +2,28 @@
+ 
+ 
+ def paginate(lines: list[str], byte_limit: int) -> list[list[str]]:
+-    """Return pages for a positive byte limit; raise ValueError otherwise."""
++    """Pack consecutive records into pages without changing their order or contents.
++
++    Each page takes the longest prefix of remaining records that fits when
++    encoded as UTF-8 with one LF between records and no trailing separator.
++    A record that exceeds the limit on its own gets a page to itself.
++    Raise ValueError if byte_limit is less than 1.
++    """
+     if byte_limit < 1:
+         raise ValueError("byte_limit must be positive")
+ 
+     pages: list[list[str]] = []
+     page: list[str] = []
+-    used = 0
++    page_size = 0
+     for line in lines:
+-        width = len(line)
+-        if page and used + width > byte_limit:
++        line_size = len(line.encode("utf-8"))
++        next_size = page_size + (1 if page else 0) + line_size
++        if page and next_size > byte_limit:
+             pages.append(page)
+             page = []
+-            used = 0
++            next_size = line_size
+         page.append(line)
+-        used += width
++        page_size = next_size
+     if page:
+         pages.append(page)
+     return pages
+diff --git a/tests/test_pagination.py b/tests/test_pagination.py
+index c68c709..c423288 100644
+--- a/tests/test_pagination.py
++++ b/tests/test_pagination.py
+@@ -10,6 +10,21 @@ class PaginationTests(unittest.TestCase):
+     def test_short_records_share_a_page(self):
+         self.assertEqual(paginate(["id", "qty"], 12), [["id", "qty"]])
+ 
++    def test_limit_counts_utf8_bytes(self):
++        self.assertEqual(paginate(["é", "日"], 4), [["é"], ["日"]])
++
++    def test_lf_separates_adjacent_records_including_empty_records(self):
++        self.assertEqual(
++            paginate(["", "", "", "a", "b", "c", ""], 3),
++            [["", "", ""], ["a", "b"], ["c", ""]],
++        )
++
++    def test_oversized_record_gets_its_own_page(self):
++        self.assertEqual(
++            paginate(["", "€€", "", "ab"], 3),
++            [[""], ["€€"], ["", "ab"]],
++        )
++
+     def test_limit_must_be_positive(self):
+         for limit in (0, -1):
+             with self.subTest(limit=limit), self.assertRaises(ValueError):
