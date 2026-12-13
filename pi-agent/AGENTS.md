@@ -33,6 +33,32 @@ available to find the relevant contract, consumers, and tests. Reuse applicable
 citations and inspect remaining gaps directly unless delegation is explicitly
 authorized.
 
+### Weaviate core and SDKs
+
+Treat Weaviate core and its SDKs as mature production systems.
+Minimize the scope of behavioral change and the amount of existing
+code that needs to be reviewed. This takes precedence over incidental
+improvements to code quality, consistency, or test coverage.
+
+- Before editing, identify the specific behavior that must change
+  and the existing behavior that must remain unchanged. Check affected
+  callers and failure paths, particularly for shared code.
+- Prefer a localized change to the existing implementation. Preserve
+  surrounding structure, abstractions, interfaces, and conventions,
+  even when you would design them differently.
+- Do not bundle refactoring, cleanup, adjacent bug fixes, or broader
+  test coverage into the requested change. Suggest them separately
+  when worthwhile.
+- When updating existing tests, preserve their scenarios, fixtures,
+  clients, and structure wherever possible. Change only the setup
+  and assertions required by the intended behavior.
+- If the change would affect additional callers, authorization
+  decisions, error semantics, compatibility, or persisted data beyond
+  the agreed behavior, explain the consequence and ask before proceeding.
+- Before finishing, review the diff against the original request.
+  Remove unnecessary changes and verify that relevant unaffected
+  behavior remains intact.
+
 ### Tooling
 
 The below assumes certain tooling being installed. If any of them are missing, alert the user so that
