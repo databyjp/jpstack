@@ -13,7 +13,21 @@ Install the [workstation links](../../README.md#add-symlinks), then start Pi in 
 
 The [implementation prompt](../prompts/implement.md) defines the call arguments and how to retrieve results. The runtime can independently verify an explicitly agreed `git diff --check`; that covers tracked unstaged whitespace errors, not untracked files or tests. Other checks start as worker reports. The parent checks the diff, HEAD and index against the initial checkout and reports which evidence it verified. Neither worker nor reviewer stages or commits.
 
-## Stop and recover
+## Investigate a GitHub issue or PR
+
+Use `gh` with read access to the target repository. Pass a number in its checkout or a full GitHub URL from anywhere. Add a focus after the target if needed.
+
+```text
+/gh-verify-issue 2179 Check both the warning and the stale response after retry.
+/gh-review-pr https://github.com/weaviate/weaviate-python-client/pull/2304 Check nested arrays too.
+```
+
+- [`/gh-verify-issue`](../prompts/gh-verify-issue.md) checks the report against the reported version and current default branch, looks for existing fixes and recommends the next action. It can ask a read-only scout a focused source question.
+- [`/gh-review-pr`](../prompts/gh-review-pr.md) sends the pinned diff and source to one fresh read-only reviewer. The parent checks the change against its baseline, evaluates CI coverage and reports merge blockers separately from unresolved risks.
+
+Both prompts use [verification](../../skills/verification/SKILL.md) to try focused checks in disposable environments. If a safe reproduction isn't practical, Pi distinguishes source evidence from what remains unverified. Both stop in chat without changing your checkout or GitHub. To work on a fix, agree on the scope and use `/implement` in the target checkout.
+
+## Stop and recover an implementation attempt
 
 Use one coordinator per checkout. Mission state rejects repeated or stale serial decisions and reserves each write before invoking the worker. An atomic state update is not a lock across invocations, and this workflow does not enforce branch ownership or protect against other writers. Keep the same session, mission and checkout while the attempt is active. The mission ledger records lifecycle, not approval; the script's `workflow.value` is the decision result. The worker returns its structured report in `worker.report`. Scout and reviewer reports use the runtime artifact area under the installed defaults. Keep the reported paths and run IDs; package retention can remove old evidence.
 

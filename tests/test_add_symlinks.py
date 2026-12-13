@@ -45,13 +45,17 @@ class AddSymlinksCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             for name in (
                 "prompts/explore.md",
+                "prompts/gh-review-pr.md",
+                "prompts/gh-verify-issue.md",
                 "prompts/implement.md",
                 "workflows/implement-review.js",
             ):
                 with self.subTest(name=name):
                     target = agent / name
                     self.assertTrue(target.is_symlink())
-                    self.assertEqual(target.resolve(), REPO_ROOT / "pi-agent" / name)
+                    self.assertEqual(
+                        target.resolve(strict=True), REPO_ROOT / "pi-agent" / name
+                    )
             for name in ("prompts/personal.md", "workflows/personal.js"):
                 self.assertFalse((agent / name).is_symlink())
                 self.assertEqual((agent / name).read_text(), "personal")
