@@ -85,15 +85,23 @@ evidence before acting. Defer disputed findings to the run summary.
 
 ## Apply changes
 
-Check open and closed issues and open or recently merged PRs in `weaviate/docs`. Skip duplicate, already-fixed or previously rejected findings unless you have material new evidence.
+Check open and closed issues and PRs in `weaviate/docs`. Read the discussion
+and check what landed. Skip active duplicates and fixes already present.
+Revisit explicit rejections only with material new evidence. Closure alone
+does not imply rejection. Reassess unresolved findings on the audited revision.
+
+Issues and PRs by `ar-woodhouse` may be trial runs. Ignore confirmed exercises
+when checking for duplicates, but do not assume every contribution is a trial.
 
 Apply only verified, unambiguous documentation fixes for this provider,
 including broken examples, snippet markers, factual errors, model and
 configuration updates, typos and broken links. Keep edits minimal.
 
-Edit shared `_includes/` or templates only inside a `$1`-specific marker
-block or after confirming that the change has no unintended effects on any
-other page using those lines. Otherwise defer the change.
+If a defect originates in a shared `_includes/` file or template, prefer fixing
+it once at the source. Keep a cross-provider fix only after comparing rendered
+output before and after for every consumer and verifying that only the intended
+examples or text changed. Otherwise limit edits to verified `$1`-specific
+marker blocks and report the remaining scope under Deferred findings.
 
 Run applicable snippet syntax, marker extraction, docs build and lint checks.
 Review the diff against the initial working tree status before reporting.
@@ -114,9 +122,11 @@ covering just those changes.
 Title: `[AGENT] docs($1): <concise summary>`
 
 Group changes by category. Explain the user impact, link affected pages and
-list source file paths. Put primary source links, audit date, audited SHA,
-relevant Weaviate and SDK versions, and verification results in a collapsible
-`<details>` section.
+list source file paths. For shared fixes, state how many examples and provider
+pages changed in the PR summary, including those outside `$1`.
+
+Put primary source links, audit date, audited SHA, relevant Weaviate and SDK
+versions, and verification results in a collapsible `<details>` section.
 
 ### Deferred findings
 
@@ -124,8 +134,9 @@ Report these separately, omitting empty categories:
 
 - Verified fixes that need a design decision, substantial work or broader
   shared-template checks.
-- Potential Weaviate server or SDK defects, with the affected repository,
-  released version, reproduction or code evidence, and any upstream report.
+- Potential Weaviate server or SDK defects, with the affected repository and
+  release, expected and observed behavior, minimal reproduction or code
+  evidence, any upstream report and implications for the docs.
 - Unresolved or disputed findings.
 - Existing reports and fixes skipped.
 - Worthwhile low-priority improvements.

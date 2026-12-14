@@ -6,15 +6,6 @@
   "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "xhigh",
   "deviceId": "b27f4e09-004e-409a-a5d6-cb686c6200d4",
-  "extensionChangelogVersions": {
-    "{\"source\":\"npm:agents-cron\",\"scope\":\"user\"}": "0.18.2",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
-    "{\"source\":\"npm:@narumitw/pi-worktree\",\"scope\":\"user\"}": "0.51.17",
-    "{\"source\":\"npm:pi-better-web-search\",\"scope\":\"user\"}": "1.0.7",
-    "{\"source\":\"npm:@estebanforge/pi-antigravity-bridge\",\"scope\":\"user\"}": "1.20.2"
-  },
   "hideThinkingBlock": true,
   "lastChangelogVersion": "1.8.0",
   "packages": [
@@ -27,7 +18,6 @@
     "npm:pi-calm",
     "npm:pi-subagents",
     "https://github.com/earendil-works/pi-claude-code",
-    "npm:agents-cron",
     "npm:@narumitw/pi-worktree",
     "npm:@estebanforge/pi-antigravity-bridge"
   ],
