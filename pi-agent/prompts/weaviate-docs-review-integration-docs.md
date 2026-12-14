@@ -13,10 +13,11 @@ If `Provider` is blank, stop and ask which provider slug under
 
 ## Checkout and provider
 
-Use the current `weaviate/docs` checkout or fork. Record the branch, HEAD SHA
-and working tree status before auditing. Stop if any changes are staged or if
-existing edits or untracked files overlap the audit scope. Leave unrelated
-changes untouched. Do not switch branches or create another worktree.
+Use the latest `weaviate/docs` checkout or fork. Record the branch, HEAD SHA
+and working tree status before auditing. Stop if any changes are uncommitted,
+or if it is behind origin/main.
+
+Leave unrelated changes untouched. Do not switch branches or create another worktree.
 
 Leave fixes unstaged and uncommitted for human review. Do not push, open PRs
 or issues, or otherwise modify GitHub.
@@ -65,6 +66,15 @@ released versions of Weaviate, its clients, and provider APIs. When using
 local repositories (such as via `weaviate-context`), check released tags or
 installed release versions rather than assuming local `main` is released.
 
+Validate each rendered example as a reader would copy it. Check standalone
+examples in isolation. For dependent examples, supply only the setup the page
+documents. Check for missing imports, undefined names, required configuration
+and compatibility with the released SDK. Check language syntax and any available
+linter and static checkers, such as type-checking the extracted TypeScript examples.
+
+Where practical, exercise setup and request construction offline with mocks.
+Compilation alone does not establish that an example runs.
+
 Reproduce defects where practical using local SDK/server code, specs, or
 tests. Do not block on live provider API calls or a local Weaviate cluster
 when credentials or runtime are unavailable; fall back to primary-source
@@ -72,26 +82,32 @@ verification and record the execution gap.
 
 Start from the provider's `startingReferences` in
 `integration-doc-providers.json` (follow redirects, fall back to search if a
-URL has moved, and discover additional primary sources as needed). Apply any
-provider-specific `notes` from that entry.
+URL has moved, and discover additional primary sources as needed).
+Report any such cases so that the references may be updated.
+Apply any provider-specific `notes` from that entry.
 
 Delegate research and fact finding, to a `scout` type subagent, or a low-tier model override.
 
-Have a fresh subagent independently challenge substantive technical findings
-and proposed corrections. Give it the claims and primary evidence without your
-verdict. Use a mid-tier model (for example `worker` or a mid-tier model
-override) rather than a frontier model. Resolve disagreements with primary
-evidence before acting. Defer disputed findings to the run summary.
+Have a fresh subagent inspect all rendered examples for missed defects, even
+if you found none. Ask it to review any proposed diff for incomplete fixes and
+unintended effects on other providers. Have it independently challenge
+substantive findings and corrections using the claims and primary evidence,
+without your verdict. Use a mid-tier model (for example `worker` or a mid-tier
+model override) rather than a frontier model. Resolve disagreements with
+primary evidence before acting. Defer disputed findings to the run summary.
 
 ## Apply changes
 
-Check open and closed issues and PRs in `weaviate/docs`. Read the discussion
-and check what landed. Skip active duplicates and fixes already present.
+Check relevant open and closed issues and PRs in `weaviate/docs`.
+Read the discussion and check what landed.
+Skip active duplicates and fixes already present.
 Revisit explicit rejections only with material new evidence. Closure alone
 does not imply rejection. Reassess unresolved findings on the audited revision.
 
-Issues and PRs by `ar-woodhouse` may be trial runs. Ignore confirmed exercises
-when checking for duplicates, but do not assume every contribution is a trial.
+Closed issues and PRs (e.g. by `ar-woodhouse`) may be trial runs,
+especially if valid-looking issues or PRs were closed without a reason.
+Ignore confirmed exercises when checking for duplicates,
+but do not assume every contribution is a trial.
 
 Apply only verified, unambiguous documentation fixes for this provider,
 including broken examples, snippet markers, factual errors, model and
@@ -103,7 +119,8 @@ output before and after for every consumer and verifying that only the intended
 examples or text changed. Otherwise limit edits to verified `$1`-specific
 marker blocks and report the remaining scope under Deferred findings.
 
-Run applicable snippet syntax, marker extraction, docs build and lint checks.
+Run applicable marker extraction, docs build and lint checks. Repeat the
+rendered example checks for every changed snippet.
 Review the diff against the initial working tree status before reporting.
 
 ## Run summary
