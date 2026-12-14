@@ -1,24 +1,38 @@
 ---
-description: Audit Weaviate's Anthropic integration docs and file verified findings in databyjp/weaviate-docs.
-argument-hint: "[focus]"
+description: Audit a Weaviate model-provider integration doc set and file verified findings in databyjp/weaviate-docs.
+argument-hint: "<provider> [focus]"
 ---
 
-# Audit Weaviate's Anthropic documentation
+# Audit Weaviate's `$1` integration documentation
 
-Focus: ${@:-all Anthropic pages}
+Provider: `$1`
+Focus: `${@:2}` (if blank, audit all pages for this provider).
 
-Audit the Anthropic integration docs in the local `weaviate/docs` checkout
-(`docs/weaviate/model-providers/anthropic` and all child pages), including all
-language tabs, referenced code snippets, includes, and shared templates. Check
-the checkout's branch, dirty state, and commit SHA against `origin/main` (or
-the default branch) before auditing, and record the audited SHA. If a local
-`weaviate/docs` checkout is unavailable in the current environment, note the
-limitation and fall back to the live site.
+If `Provider` is blank, stop and ask which provider slug under
+`docs/weaviate/model-providers/` to audit before proceeding.
 
-Run a lightweight live spot-check on
-https://docs.weaviate.io/weaviate/model-providers/anthropic to confirm public
-URLs, child-page navigation, deploy drift, and that rendered code blocks
-display cleanly.
+Read `~/.pi/agent/prompts/references/integration-doc-providers.json` (or
+`pi-agent/prompts/references/integration-doc-providers.json` if running inside
+`jpstack`) and look up the entry for `$1` (case-insensitive) to get its
+`displayName`, `docsPath`, `liveUrl`, `startingReferences`, and any `notes`.
+If `$1` is not listed, derive `docsPath` as
+`docs/weaviate/model-providers/$1` and `liveUrl` as
+`https://docs.weaviate.io/weaviate/model-providers/$1`, discover the
+provider's official primary documentation (models overview, deprecations, and
+release notes), and note in the Run summary that `$1` was not in the provider
+registry.
+
+Audit the provider's integration docs in the local `weaviate/docs` checkout
+(`docsPath` and all child pages), including all language tabs, referenced code
+snippets, includes, and shared templates. Check the checkout's branch, dirty
+state, and commit SHA against `origin/main` (or the default branch) before
+auditing, and record the audited SHA. If a local `weaviate/docs` checkout is
+unavailable in the current environment, note the limitation and fall back to
+the live site.
+
+Run a lightweight live spot-check on `liveUrl` to confirm public URLs,
+child-page navigation, deploy drift, and that rendered code blocks display
+cleanly.
 
 ## Scope
 
@@ -44,18 +58,16 @@ local repositories (such as via `weaviate-context`), check released tags or
 installed release versions rather than assuming local `main` is released.
 
 Reproduce defects where practical using local SDK/server code, specs, or
-tests. Do not block on live Anthropic API calls or a local Weaviate cluster
+tests. Do not block on live provider API calls or a local Weaviate cluster
 when credentials or runtime are unavailable; fall back to primary-source
 verification and record the execution gap.
 
-Starting references (follow redirects and discover additional primary sources
-as needed):
+Start from the provider's `startingReferences` in
+`integration-doc-providers.json` (follow redirects, fall back to search if a
+URL has moved, and discover additional primary sources as needed). Apply any
+provider-specific `notes` from that entry.
 
-- https://platform.claude.com/docs/en/models/overview
-- https://platform.claude.com/docs/en/about-claude/model-deprecations
-- https://platform.claude.com/docs/en/release-notes/overview
-
-Delegate research at your discretion.
+Delegate research and fact finding, to a `scout` type subagent, or a low-tier model override.
 
 Have a fresh subagent independently challenge substantive technical findings
 and proposed corrections. Give it the claims and primary evidence without your
@@ -69,7 +81,7 @@ the Run summary instead of filing an issue.
 You are authorized to file new, verified findings directly in
 `databyjp/weaviate-docs` without asking first.
 
-Title: `[AGENT] [Docs audit] Anthropic integration: <summary>`
+Title: `[AGENT] [Docs audit] <displayName> integration: <summary>`
 
 - Distinguish documentation defects, implementation defects, model currency,
   and enhancements. When a finding points to a potential Weaviate server or

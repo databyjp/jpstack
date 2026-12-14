@@ -48,6 +48,8 @@ def desired_links(home: Path) -> list[tuple[Path, Path]]:
             "prompts/gh-review-pr.md",
             "prompts/gh-verify-issue.md",
             "prompts/implement.md",
+            "prompts/references/integration-doc-providers.json",
+            "prompts/review-integration-doc.md",
             "workflows/implement-review.js",
         )
     )

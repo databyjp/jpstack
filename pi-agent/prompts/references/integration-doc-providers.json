@@ -1,0 +1,35 @@
+{
+  "anthropic": {
+    "displayName": "Anthropic",
+    "docsPath": "docs/weaviate/model-providers/anthropic",
+    "liveUrl": "https://docs.weaviate.io/weaviate/model-providers/anthropic",
+    "startingReferences": [
+      "https://platform.claude.com/docs/en/models/overview",
+      "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "https://platform.claude.com/docs/en/release-notes/overview"
+    ]
+  },
+  "cohere": {
+    "displayName": "Cohere",
+    "docsPath": "docs/weaviate/model-providers/cohere",
+    "liveUrl": "https://docs.weaviate.io/weaviate/model-providers/cohere",
+    "startingReferences": [
+      "https://docs.cohere.com/docs/models",
+      "https://docs.cohere.com/docs/deprecations",
+      "https://docs.cohere.com/v2/changelog"
+    ],
+    "notes": "Cohere docs cover both v1 and v2 APIs (v2 is default); check which API version Weaviate's server modules target."
+  },
+  "openai": {
+    "displayName": "OpenAI",
+    "docsPath": "docs/weaviate/model-providers/openai",
+    "liveUrl": "https://docs.weaviate.io/weaviate/model-providers/openai",
+    "startingReferences": [
+      "https://developers.openai.com/api/docs/models",
+      "https://developers.openai.com/api/docs/guides/embeddings",
+      "https://developers.openai.com/api/docs/deprecations",
+      "https://developers.openai.com/api/docs/changelog"
+    ],
+    "notes": "Azure OpenAI has a separate doc set at docs/weaviate/model-providers/openai-azure; keep scope on OpenAI unless checking cross-page links or shared templates."
+  }
+}
