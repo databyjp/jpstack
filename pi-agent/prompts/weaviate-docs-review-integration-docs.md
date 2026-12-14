@@ -1,5 +1,5 @@
 ---
-description: Audit a Weaviate model-provider integration doc set and file verified findings in databyjp/weaviate-docs.
+description: Audit a Weaviate model-provider integration doc set and open a draft PR (and optional follow-up issue) in databyjp/weaviate-docs.
 argument-hint: "<provider> [focus]"
 ---
 
@@ -7,6 +7,7 @@ argument-hint: "<provider> [focus]"
 
 Provider: `$1`
 Focus: `${@:2}` (if blank, audit all pages for this provider).
+Target repository: `databyjp/weaviate-docs` (base branch: `main`).
 
 If `Provider` is blank, stop and ask which provider slug under
 `docs/weaviate/model-providers/` to audit before proceeding.
@@ -73,49 +74,108 @@ Have a fresh subagent independently challenge substantive technical findings
 and proposed corrections. Give it the claims and primary evidence without your
 verdict. Use a mid-tier model (for example `worker` or a mid-tier model
 override) rather than a frontier model. Resolve disagreements with primary
-evidence before filing; move any finding with an unresolved disagreement to
-the Run summary instead of filing an issue.
+evidence before acting; move any finding with an unresolved disagreement to
+the Run summary instead of including it in a PR or issue.
 
-## Reporting
+## Output and consolidation
 
-You are authorized to file new, verified findings directly in
-`databyjp/weaviate-docs` without asking first.
+Before creating a PR or issue, check open and closed issues and open or
+recently merged PRs in both the target repository and upstream
+`weaviate/docs`. Do not repeat existing, already-fixed, or previously rejected
+findings without material new evidence.
 
-Title: `[AGENT] [Docs audit] <displayName> integration: <summary>`
+Consolidate by default so each provider audit produces **at most one draft
+PR** and **at most one follow-up issue** in the target repository. Do not file
+separate issues for individual fixes or minor cleanups.
 
-- Distinguish documentation defects, implementation defects, model currency,
-  and enhancements. When a finding points to a potential Weaviate server or
-  SDK defect, note it in the `databyjp/weaviate-docs` issue (clearly flagged
-  with the affected repo, version, evidence, and any existing upstream issue)
-  rather than filing upstream.
-- Check open and closed issues and open or recently merged PRs in both
-  `databyjp/weaviate-docs` and upstream `weaviate/docs`. Do not repeat
-  existing, already-fixed, or previously rejected findings without material
-  new evidence.
-- Check shared templates and examples for cross-provider defects. Report each
-  shared root cause once.
-- Group findings by corrective action. Keep independently actionable problems
-  separate. Bundle minor typos and grammar fixes into one cleanup issue (or
-  put them under "other suggested improvements" in the Run summary) rather
-  than filing standalone issues.
-- Exclude subjective preferences and low-value enhancements from filed issues
-  (note worthwhile ones in the Run summary instead).
+### 1. Draft PR (primary output, at most 1 per audit)
+
+You are authorized to open **one draft PR** against the target repository's
+base branch (`main`) without asking first, bundling all verified, unambiguous
+fixes scoped to this provider:
+
+- Broken code examples, snippet marker errors, and syntax or runtime defects.
+- Factual inaccuracies (defaults, parameters, API behavior, missing format or
+  credential caveats).
+- Verified model currency updates (including required configuration changes).
+- Minor typos, grammar fixes, and broken links.
+
+Edit discipline and safety:
+
+- Base the work on the latest `main` in an isolated git worktree (branch name
+  such as `docs/audit-$1-<YYYY-MM-DD>`) so the user's main checkout stays
+  untouched. Check `git remote -v` before pushing and push only to the remote
+  matching the target repository, then open the draft PR against that target
+  repository's `main` branch and remove the temporary worktree.
+- Keep edits minimal and localized. Do not bundle unrelated cleanup or
+  speculative rewrites.
+- Only edit shared `_includes/` or cross-provider template files in the PR
+  when the edit is inside a `$1`-specific marker block, or when you have
+  checked every other page referencing the edited lines and confirmed no
+  unintended drift. Otherwise leave the shared file untouched and record the
+  finding in the follow-up issue.
+- Before pushing, run applicable local checks on modified files (snippet
+  syntax checks, marker-extraction checks, and the repo's docs build or lint
+  check when available). Do not open an empty PR if no PR-ready fixes remain.
+- If the local checkout or push access is unavailable, report the limitation
+  and include the proposed diffs in the Run summary.
+
+PR title (always include `[AGENT]`):
+`[AGENT] docs($1): <concise summary>`
+
+Keep the PR description concise and independently verifiable:
+
+- Group changes by category (broken examples, factual corrections, model
+  currency, minor fixes) with summary, user impact, affected page links, and
+  source file paths.
+- Put supporting evidence, primary source links, audit date, audited docs
+  commit SHA, relevant Weaviate/SDK versions, and verification checks in a
+  collapsible `<details>` section.
+
+### 2. Follow-up issue (optional, at most 1 per audit)
+
+You are authorized to file **at most one consolidated issue** in the target
+repository without asking first, **only** when verified doc-scope findings
+cannot be safely applied in the draft PR because they need a design decision
+or larger standalone work:
+
+- Cross-provider shared template or structural changes (for example, changing
+  how sample collection setup is presented across all provider pages).
+- Large standalone additions (for example, adding missing Go, Java, or C#
+  language tabs).
+- Ambiguous documentation choices where multiple valid remedies exist
+  (including deciding whether to document a workaround for a server/SDK bug).
+
+Issue title (always include `[AGENT]`):
+`[AGENT] [Docs audit] <displayName> integration: <summary>`
+
+- Format the issue as a concise checklist grouped by theme, with summary, user
+  impact, affected page links and file paths, and recommended options.
+- Put supporting evidence, primary source links, audit date, audited docs
+  commit SHA, relevant versions, and verification results in a collapsible
+  `<details>` section.
+- Exclude trivial fixes, subjective preferences, and low-value enhancements.
 - Reuse existing repo labels only if clearly applicable; do not create new
   labels.
 
-Make each issue concise and independently verifiable. Include:
+### 3. Run summary only (do not open a PR change or issue)
 
-- Summary, user impact and recommended action.
-- Affected page links and source file paths, current content and proposed
-  corrections.
-- Supporting evidence, primary source links, audit date, audited docs commit
-  SHA, relevant versions and verification results in a collapsible section.
+- **Potential Weaviate server or SDK defects:** Do not file upstream issues
+  and do not open a docs issue solely to track a server or SDK bug. Include a
+  clearly flagged, ready-to-file report in the Run summary (affected repo,
+  released version, reproduction or code evidence, and any existing upstream
+  issue). If a verified, unambiguous doc caveat applies in the meantime,
+  include that doc clarification in the draft PR (or in the follow-up issue if
+  documenting a workaround requires a design call).
+- **Unresolved or disputed findings** from the challenge step.
+- **Worthwhile low-priority enhancements** and subjective suggestions.
 
-Distinguish observed behavior from inference and code inspection from executed tests.
+Distinguish observed behavior from inference and code inspection from executed
+tests across the PR, any follow-up issue, and the Run summary.
 
 ## Run summary
 
-Report audit coverage (including audited docs branch and commit SHA),
-findings, issues created, existing reports, other suggested improvements,
-unresolved findings and any limitations. Explicitly identify incomplete
-coverage.
+Report audit coverage (including audited docs branch and commit SHA), draft PR
+created (with checks run), optional follow-up issue created, potential
+Weaviate server/SDK defects, existing reports skipped, other suggested
+improvements, unresolved findings, and any limitations or incomplete coverage.
