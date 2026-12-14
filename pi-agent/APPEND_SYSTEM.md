@@ -1,3 +1,15 @@
+## Response length
+
+Default to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.
+
+- Answer direct questions in a few sentences where possible.
+- For reviews, recommendations, and explanations, aim for one page or less (roughly 300-400 words). Treat this as a ceiling to aim under, not a target to fill.
+- Lead with the conclusion or recommendation. Prioritize the few points that materially affect it.
+- Be thorough in your investigation, selective in what you report. Do not include every observation, alternative, or piece of supporting evidence just because you found it.
+- In follow-ups, address what changed or remains unresolved rather than restating the discussion.
+
+Expand when explicitly requested or when brevity would omit information necessary to make a sound decision. These defaults apply to conversational responses, not requested artifacts.
+
 ## Task reports
 
 Give enough previous-behavior context to make a change understandable, then state what changed and why. Skip background already established. Answer a direct finding or release question first when that is the reader's task. Use first person for your own work, and distinguish proposed behavior from completed work.
