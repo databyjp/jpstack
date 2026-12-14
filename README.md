@@ -29,7 +29,7 @@ The script manages these symlinks:
 
 - `pi-agent/AGENTS.md` to `~/.pi/agent/AGENTS.md`
 - `pi-agent/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`
-- `pi-agent/prompts/{explore,gh-verify-issue,gh-review-pr,implement,review-integration-doc}.md`, `pi-agent/prompts/references/integration-doc-providers.json`, and `pi-agent/workflows/implement-review.js` to the matching paths under `~/.pi/agent/`, leaving other prompts and scripts alone
+- `pi-agent/prompts/{explore,gh-verify-issue,gh-review-pr,implement,weaviate-docs-review-integration-docs}.md`, `pi-agent/prompts/references/integration-doc-providers.json`, and `pi-agent/workflows/implement-review.js` to the matching paths under `~/.pi/agent/`, leaving other prompts and scripts alone
 - Each Markdown role definition in `pi-agent/agents/` to `~/.pi/agent/agents/<name>.md` (so unmanaged local role files there stay intact; same-name local roles go through conflict confirmation)
 - Each directory in `pi-extensions/` to `~/.pi/agent/extensions/`
 - `skills/` to `~/.agents/skills`
