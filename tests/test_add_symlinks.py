@@ -44,6 +44,7 @@ class AddSymlinksCliTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             for name in (
+                "prompts/coordinate.md",
                 "prompts/explore.md",
                 "prompts/gh-review-pr.md",
                 "prompts/gh-verify-issue.md",
@@ -51,6 +52,8 @@ class AddSymlinksCliTests(unittest.TestCase):
                 "prompts/references/integration-doc-providers.json",
                 "prompts/weaviate-core-review-integrations.md",
                 "prompts/weaviate-docs-review-integration-docs.md",
+                "workflows/checkout-snapshot.mjs",
+                "workflows/coordinate.js",
                 "workflows/implement-review.js",
             ):
                 with self.subTest(name=name):

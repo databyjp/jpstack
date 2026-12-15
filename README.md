@@ -83,6 +83,30 @@ Both modes stop for review before implementation. Run `/reload` in an open Pi se
 
 Use [code-review](skills/code-review/SKILL.md) in a fresh session for routine checkpoint, staged, working-tree, or PR review across Spec, Behavior/Blast Radius, and Standards without applying fixes. Use [code-review-deep](skills/code-review-deep/SKILL.md) when you explicitly want adversarial falsification of the riskiest assumption, isolated subagents on large diffs, or a blind cross-provider second opinion ([multi-model-handoff.md](skills/code-review-deep/references/multi-model-handoff.md)). See [references/README.md](references/README.md) for the upstream skills these adapt and the patterns deliberately left out.
 
+## Run Weaviate integration audits headlessly
+
+Install the [prompt symlinks](#add-symlinks) and the [`pi-agent` profile](nono/README.md#install-the-profiles). Run each command from a clean worktree that is up to date with `origin/main`.
+
+From `weaviate/docs`, audit the OpenAI integration documentation and examples:
+
+```bash
+nono run --profile pi-agent -- "$HOME/.pi/agent/bin/pi" \
+  --model openai/gpt-6.3-astra \
+  --thinking xhigh \
+  --print "/weaviate-docs-review-integration-docs openai"
+```
+
+From `weaviate/weaviate`, audit the Anthropic integration and apply verified fixes to core:
+
+```bash
+nono run --profile pi-agent -- "$HOME/.pi/agent/bin/pi" \
+  --model openai/gpt-6.3-astra \
+  --thinking xhigh \
+  --print "/weaviate-core-review-integrations anthropic"
+```
+
+Replace `openai` or `anthropic` to audit another provider. Both prompts leave fixes unstaged and uncommitted for review. Pi prints the report to stdout and exits without opening a PR.
+
 ## Writing guidance
 
 The core rules in [APPEND_SYSTEM.md](pi-agent/APPEND_SYSTEM.md) apply to replies and progress updates. [AGENTS.md](pi-agent/AGENTS.md) defines when to load [unslop](skills/unslop/SKILL.md) for a full revision or [the reporting skill](skills/jp-coding-preferences-reporting/SKILL.md) for code review guidance.

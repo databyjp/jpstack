@@ -27,15 +27,21 @@
       "scout": {
         "advertise": true,
         "model": "openai/gpt-6-luna",
-        "thinking": "low",
-        "tools": ["read", "grep", "find", "ls", "contact_supervisor"],
+        "thinking": "medium",
+        "tools": [
+          "read",
+          "grep",
+          "find",
+          "ls",
+          "contact_supervisor"
+        ],
         "acceptanceRole": "read-only",
         "output": false
       },
       "worker": {
         "advertise": true,
         "model": "openai/gpt-6.2-sol",
-        "thinking": "high",
+        "thinking": "xhigh",
         "inheritGlobalContext": true,
         "inheritSkills": true
       },
@@ -43,21 +49,43 @@
         "advertise": true,
         "description": "Independent code review in fresh context. Use the default Astra model unless the user explicitly requests an Opus second opinion.",
         "model": "openai/gpt-6.3-astra",
-        "thinking": "high",
+        "thinking": "xhigh",
         "defaultContext": "fresh",
         "inheritGlobalContext": true,
-        "skills": ["code-review"]
+        "skills": [
+          "code-review"
+        ]
       },
-      "claude-code": { "disabled": true },
-      "claude-code-writer": { "disabled": true },
-      "codex-exec": { "disabled": true },
-      "codex-exec-writer": { "disabled": true },
-      "cursor-agent": { "disabled": true },
-      "cursor-agent-writer": { "disabled": true },
-      "delegate": { "disabled": true },
-      "evidence-auditor": { "disabled": true },
-      "oracle": { "disabled": true },
-      "researcher": { "disabled": true }
+      "claude-code": {
+        "disabled": true
+      },
+      "claude-code-writer": {
+        "disabled": true
+      },
+      "codex-exec": {
+        "disabled": true
+      },
+      "codex-exec-writer": {
+        "disabled": true
+      },
+      "cursor-agent": {
+        "disabled": true
+      },
+      "cursor-agent-writer": {
+        "disabled": true
+      },
+      "delegate": {
+        "disabled": true
+      },
+      "evidence-auditor": {
+        "disabled": true
+      },
+      "oracle": {
+        "disabled": true
+      },
+      "researcher": {
+        "disabled": true
+      }
     },
     "modelScope": {
       "enforce": false,
@@ -70,9 +98,24 @@
         "claude-code/claude-opus-5-5"
       ],
       "agents": {
-        "scout": { "allow": ["openai/gpt-6-luna", "openai/gpt-6.1-terra"] },
-        "worker": { "allow": ["openai/gpt-6.1-terra", "openai/gpt-6.2-sol"] },
-        "reviewer": { "allow": ["openai/gpt-6.3-astra", "claude-code/claude-opus-5-5"] }
+        "scout": {
+          "allow": [
+            "openai/gpt-6-luna",
+            "openai/gpt-6.1-terra"
+          ]
+        },
+        "worker": {
+          "allow": [
+            "openai/gpt-6.1-terra",
+            "openai/gpt-6.2-sol"
+          ]
+        },
+        "reviewer": {
+          "allow": [
+            "openai/gpt-6.3-astra",
+            "claude-code/claude-opus-5-5"
+          ]
+        }
       }
     }
   },
