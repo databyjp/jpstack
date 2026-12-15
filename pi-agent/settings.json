@@ -41,7 +41,7 @@
       "worker": {
         "advertise": true,
         "model": "openai/gpt-6.2-sol",
-        "thinking": "xhigh",
+        "thinking": "high",
         "inheritGlobalContext": true,
         "inheritSkills": true
       },
