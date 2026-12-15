@@ -106,39 +106,45 @@ test("investigation blocks invalid evidence, unsafe or unsettled runs and total 
   assert.equal(none.status, "blocked");
 });
 
-test("deferred areas stay visible to integrated review without retrying or influencing verifiers", async () => {
-  const deferred = [
-    { id: "send", reason: "Unavailable transport" },
-    { id: "parse", reason: "No published defaults", verifyScope: "Check explicit timeouts" },
-  ];
+test("targeted verification keeps prior evidence and gaps visible only to whole-result review", async () => {
+  const areas = [{ id: "override", scope: "Check explicit timeouts through the client" }];
+  const reviewContext = "Parsing unchanged since run A. Live transport unavailable.";
   const calls = [];
-  const result = await phase({ ...verify, deferred }, {
-    "verify-parse": area("parse"), "integrated-review": review,
+  const result = await phase({ ...verify, areas, reviewContext }, {
+    "verify-override": area("override"), "integrated-review": { ...review, reviewedAreas: ["override"] },
   }, calls);
   assert.equal(result.status, "reviewed");
-  assert.deepEqual(result.deferred, deferred);
-  assert.deepEqual(calls.map(({ key }) => key), ["verify-parse", "integrated-review"]);
+  assert.deepEqual(calls.map(({ key }) => key), ["verify-override", "integrated-review"]);
   assert.match(calls[0].task, /Check explicit timeouts/);
-  assert.doesNotMatch(calls[0].task, /Unavailable transport|No published defaults/);
-  assert.match(calls[1].task, /Unavailable transport/);
-  assert.match(calls[1].task, /Configuration parsing/);
-  const omitted = await phase({ ...verify, deferred }, {
-    "verify-parse": area("parse"), "integrated-review": { ...review, reviewedAreas: ["parse"] },
-  });
-  assert.equal(omitted.status, "blocked");
-  for (const invalid of [[{ id: "unknown", reason: "missing" }], [deferred[0], deferred[0]],
-    [deferred[0], { id: "parse", reason: "missing" }], [{ id: "send", reason: " " }],
-    [{ id: "send", reason: "Partial gap", scope: "Misspelled verifyScope" }]]) {
-    assert.equal((await phase({ ...verify, deferred: invalid }, {})).status, "blocked");
-  }
-  assert.equal((await phase({ ...investigate, deferred }, {})).status, "blocked");
+  assert.ok(!calls[0].task.includes(reviewContext));
+  assert.ok(calls[1].task.includes(reviewContext));
+  assert.ok(calls[1].task.includes(plan.objective));
+  for (const file of snapshot.files) assert.ok(calls[1].task.includes(file));
 });
 
-test("invalid plans and stale or incomplete area checks cannot reach integrated review", async () => {
+test("safe incomplete verification reaches review, but an incomplete integrated review still blocks", async () => {
+  const incomplete = { ...area("send"), outcome: "incomplete", gaps: ["No transport capture"] };
+  for (const outcome of ["complete", "incomplete"]) {
+    const calls = [];
+    const result = await phase(verify, {
+      "verify-parse": area("parse"), "verify-send": incomplete, "integrated-review": { ...review, outcome },
+    }, calls);
+    assert.equal(calls.at(-1).key, "integrated-review");
+    assert.match(calls.at(-1).task, /No transport capture/);
+    assert.equal(result.reports[1].outcome, "incomplete");
+    assert.equal(result.status, outcome === "complete" ? "reviewed" : "blocked");
+  }
+});
+
+test("invalid plans, unsafe runs and stale or malformed checks cannot reach integrated review", async () => {
+  // Never silently dispatch an assignment excluded by an older prompt.
+  assert.equal((await phase({ ...verify, deferred: [{ id: "send", reason: "Unavailable" }] }, {})).status, "blocked");
+  assert.equal((await phase({ ...verify, reviewContext: [] }, {})).status, "blocked");
   for (const areas of [[], [plan.areas[0], plan.areas[0]]]) {
     assert.equal((await phase({ ...verify, areas }, {})).status, "blocked");
   }
   for (const report of [null, { ...area("send"), digest: "c".repeat(64) }, area("parse"),
+    { ...area("send"), outcome: "blocked", gaps: ["Snapshot check failed"] },
     { ...area("send"), outcome: "incomplete" }, { ...area("send"), outcome: "partial", gaps: ["missing"] },
     { ...area("send"), evidence: " " }]) {
     const result = await phase(verify, { "verify-parse": area("parse"), "verify-send": report });

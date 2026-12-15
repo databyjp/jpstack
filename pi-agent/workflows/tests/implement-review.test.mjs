@@ -103,6 +103,29 @@ test("a serial handoff protects other writers' files on initial and correction r
   assert.equal((await round({ ...args, protectedFiles: ["../outside"] }, {})).status, "blocked");
 });
 
+test("coordinated groups and corrections return checked work without launching a reviewer", async () => {
+  const diff = { id: "diff", run: "git diff --check", verify: true };
+  const args = { caller: "woodhouse-coordinate", checkout, protectedFiles: [],
+    brief: { ...brief, checks: [...brief.checks, diff] } };
+  const pass = { id: diff.id, command: diff.run, status: "passed" };
+  const skipped = { id: "live", outcome: "not_run", evidence: "Offline only" };
+  const report = { ...work, checks: [check, skipped] };
+  const calls = [];
+  const first = await round(args, { worker: writer("A", report, [pass]) }, calls);
+  assert.deepEqual(first, { status: "implemented", workerId: "A", implementation: report, runtimeChecks: ["diff"] });
+
+  const fix = { ...args, resumeWorkerId: first.workerId, fixes: ["Preserve zero"], protectedFiles: ["src/client.js"] };
+  const next = await round(fix, { worker: writer("B", work, [pass]) }, calls);
+  assert.equal(next.status, "implemented");
+  assert.equal(next.workerId, "B");
+  assert.deepEqual(calls.map(({ agent, resume }) => agent ?? resume), ["worker", "A"]);
+
+  for (const worker of [writer("B", work), writer("B", { ...work, checks: [skipped] }, [pass]),
+    writer("B", { ...work, changedFiles: fix.protectedFiles }, [pass])]) {
+    assert.equal((await round(fix, { worker })).status, "blocked");
+  }
+});
+
 test("a broken fix request or invalid check cannot accidentally start a writer", async () => {
   for (const extra of [
     { fixes: ["Preserve zero"] }, { resumeWorkerId: "worker-A" }, { resumeWorkerId: "worker-A", fixes: [] },
@@ -111,6 +134,23 @@ test("a broken fix request or invalid check cannot accidentally start a writer",
   ]) {
     assert.equal((await round({ checkout, brief, ...extra }, {})).status, "blocked");
   }
+});
+
+test("supplementary results reach the reviewer without replacing assigned checks", async () => {
+  const extra = [
+    { id: "lint", outcome: "passed", evidence: "No warnings" },
+    { id: "live", outcome: "not_run", evidence: "Offline checks only" },
+    { id: "probe", outcome: "failed", evidence: "Unexpected default on a second caller" },
+  ];
+  const calls = [];
+  const report = { ...work, checks: [extra[0], check, ...extra.slice(1)] };
+  const result = await round({ checkout, brief }, {
+    worker: writer("A", report), review: reply("R", { ...clean, findings: [finding] }),
+  }, calls);
+  assert.equal(result.status, "reviewed");
+  assert.deepEqual(result.implementation.checks, report.checks);
+  for (const { evidence } of extra) assert.ok(calls[1].task.includes(evidence));
+  assert.deepEqual(result.review.findings, [finding]);
 });
 
 test("unusable handoffs, staged changes and missing or failed checks stop before review", async () => {
@@ -122,6 +162,9 @@ test("unusable handoffs, staged changes and missing or failed checks stop before
     writer("A", { ...work, noStagedFiles: false }),
     { ...writer("A", work), results: [{ acceptance: { runtimeChecks: [{ ...indexCheck, status: "failed" }] } }] },
     writer("A", { ...work, checks: [] }),
+    writer("A", { ...work, checks: [check, check] }),
+    writer("A", { ...work, checks: [{ ...check, id: "extra" }] }),
+    writer("A", { ...work, checks: [{ ...check, id: "extra" }, { ...check, outcome: "not_run" }] }),
     writer("A", { ...work, checks: [{ ...check, outcome: "failed" }] }),
     writer("A", { ...work, checks: [{ ...check, outcome: "reused" }] }),
     writer("A", { ...work, checks: [{ ...check, evidence: " " }] }),

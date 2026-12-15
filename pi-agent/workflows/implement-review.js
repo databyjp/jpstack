@@ -1,8 +1,9 @@
-/* One worker pass and one fresh review in the same checkout. The parent supplies the
- * brief each time and, for fixes only, the last workerId and approved fixes. A reviewed
- * result includes findings, not approval. For serial work, protectedFiles names
- * paths owned by other writers. Reported overlap blocks; the parent checks the
- * actual diff between rounds. Invalid handoffs block; launch failures propagate.
+/* Run one writer and a fresh review. With caller:"woodhouse-coordinate", return
+ * implemented after the writer checks. The parent arranges integrated review after
+ * verification. Neither implemented nor reviewed means approval.
+ * Supply the brief each time and, for fixes only, the last workerId and approved
+ * fixes. Reported overlap with protectedFiles blocks; the parent checks the actual
+ * diff between rounds. Invalid handoffs block; launch failures propagate.
  */
 const text = (maxLength) => ({ type: "string", minLength: 1, maxLength });
 const list = (items, maxItems) => ({ type: "array", items, maxItems });
@@ -19,11 +20,14 @@ const requestSchema = object({
     scope: text(2400), constraints: list(text(600), 10),
     checks: list(object({ id, run: text(400) }, { verify: bool }), 10),
   }),
-}, { resumeWorkerId: id, fixes: list(text(800), 12), protectedFiles: list(text(500), 64) });
+}, {
+  caller: choice("woodhouse-coordinate"), protectedFiles: list(text(500), 64),
+  resumeWorkerId: id, fixes: list(text(800), 12),
+});
 const workerSchema = object({
   outcome: choice("implemented", "blocked", "needs_decision"),
   changedFiles: list(text(500), 60),
-  checks: list(object({ id, outcome: choice("passed", "reused", "failed", "not_run"), evidence: text(500) }), 10),
+  checks: list(object({ id, outcome: choice("passed", "reused", "failed", "not_run"), evidence: text(500) }), 20),
   blockers: list(text(400), 6), noStagedFiles: bool,
 });
 const reviewSchema = object({
@@ -73,10 +77,12 @@ function workerProblem(worker, workerChecks, resumeWorkerId) {
   const overlap = report.changedFiles.find((path) => protectedFiles.includes(path));
   if (overlap) return `Worker reported changing another writer's file: ${overlap}`;
   if (!report.noStagedFiles) return "Worker reported staged changes.";
+
+  if (!unique(ids(report.checks))) return "Worker reported duplicate check IDs.";
   const supported = (check) => check.outcome === "passed" || (resumeWorkerId && check.outcome === "reused");
-  if (!covers(ids(workerChecks), ids(report.checks)) || !report.checks.every(supported)) {
-    return "Missing or unsuccessful worker checks. Inspect the handoff before continuing.";
-  }
+  const passed = ids(report.checks.filter(supported));
+  const missing = ids(workerChecks).filter((id) => !passed.includes(id));
+  if (missing.length) return `Missing or unsuccessful worker checks: ${missing.join(", ")}.`;
 }
 
 function verificationProblem(acceptance, verify) {
@@ -122,7 +128,8 @@ const task = [
   ...ownership,
   JSON.stringify({ ...brief, checks: workerChecks }),
   fixes ? `Address only these approved fixes: ${JSON.stringify(fixes)}` : "Implement the agreed brief.",
-  "Run the listed checks and report concrete evidence per ID. On fixes, rerun affected or inconclusive checks only; for reused passes give the earlier result and why it still applies.",
+  "Run each assigned check and report it exactly once with concrete evidence. Give supplementary checks distinct IDs. On fixes, rerun affected or inconclusive checks only; for reused passes cite the earlier result and why it still applies.",
+  "Read targeted excerpts and summarize noisy command output without losing failures or exit status.",
   "Use structured_output. Report all changed paths across rounds relative to the checkout, whether anything is staged, and any blockers. Do not write a report file.",
 ].join("\n");
 const worker = await runs.run("worker", resumeWorkerId ? { resume: resumeWorkerId, task } : {
@@ -133,6 +140,8 @@ const handoff = { workerId: worker.runId ?? null, implementation: worker.structu
 const reason = workerProblem(worker, workerChecks, resumeWorkerId)
   ?? verificationProblem(worker.results?.[0]?.acceptance, verify);
 if (reason) return { status: "blocked", reason, ...handoff };
+const checked = { ...handoff, runtimeChecks: ids(runtimeChecks) };
+if (args.caller === "woodhouse-coordinate") return { status: "implemented", ...checked };
 
 const reviewer = await runs.run("review", {
   agent: "reviewer", agentScope: "user", cwd: checkout, worktree: false, context: "fresh", skill: ["code-review"],
@@ -141,13 +150,13 @@ const reviewer = await runs.run("review", {
     "Read-only independent review. No shell or edits. Read and apply the code-review skill. Return incomplete if the skill is unavailable.",
     "Inspect the actual checkout with watchdog_diff and read relevant untracked files. Narrow truncated diffs and distinguish pre-existing changes.",
     ...ownership,
-    JSON.stringify({ brief, fixes, workerReport: handoff.implementation, runtimePassed: ids(runtimeChecks) }),
-    "Assess what the checks prove and whether reused evidence still applies. Flag material gaps. On fixes focus on the correction and its impact.",
+    JSON.stringify({ brief, fixes, workerReport: checked.implementation, runtimePassed: checked.runtimeChecks }),
+    "Assess what the checks prove and whether reused evidence still applies. Flag material gaps and assess any supplementary failures or skipped checks. On fixes focus on the correction and its impact.",
     "Use structured_output. Pin the snapshot in evidence, list every in-scope path reviewed and cite each finding with a distinct ID. Return incomplete if scope or coverage is uncertain.",
   ].join("\n"),
 });
 const review = reviewer.structuredOutput;
-const result = { ...handoff, runtimeChecks: ids(runtimeChecks), reviewerId: reviewer.runId ?? null, review: review ?? null };
+const result = { ...checked, reviewerId: reviewer.runId ?? null, review: review ?? null };
 if (!completed(reviewer) || reviewer.runId === worker.runId || !matches(reviewSchema, review)
   || review.outcome !== "reviewed" || !covers(handoff.implementation.changedFiles, review.reviewedFiles) || !unique(ids(review.findings))) {
   return { status: "blocked", reason: "Independent review was incomplete or invalid.", ...result };
