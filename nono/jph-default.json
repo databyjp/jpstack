@@ -27,7 +27,8 @@
       "$HOME/.agents/",
       "$HOME/.claude",
       "$HOME/.codex",
-      "$HOME/Library/Application Support/antigravity/credential-user-scope"
+      "$HOME/Library/Application Support/antigravity/credential-user-scope",
+      "$HOME/Library/Application Support/harbor"
     ],
     "deny": [
       "/.VolumeIcon.icns"

@@ -18,16 +18,18 @@ const plan = {
   checkout: "/work/client", objective: "Check timeout behavior", constraints: ["Preserve explicit zero"],
   areas: [{ id: "parse", scope: "Configuration parsing" }, { id: "send", scope: "Request dispatch" }],
 };
+const investigate = { ...plan, phase: "investigate", snapshot };
 const verify = { ...plan, phase: "verify", snapshot };
 const evidence = { outcome: "complete", evidence: "Tested zero and omission through client.send", findings: [], gaps: [] };
 const area = (id) => ({ ...evidence, area: id, digest: snapshot.digest });
 const review = { ...evidence, reviewedAreas: ["parse", "send"], reviewedFiles: snapshot.files };
+const failed = { ok: false, error: "Investigator failed before reporting" };
 
-async function phase(args, responses, calls = []) {
+async function phase(args, responses, calls = [], overrides = {}) {
   const launch = async (key, params) => {
     calls.push({ key, ...params });
     assert.ok(Object.hasOwn(responses, key), `unexpected child: ${key}`);
-    return { runId: `run-${key}`, ok: true, structuredOutput: responses[key], output: "", artifactPaths: [] };
+    return { runId: `run-${key}`, ok: true, structuredOutput: responses[key], output: "", artifactPaths: [], ...overrides[key] };
   };
   if (installed) return (await installed.runWorkflowScript({ script, args, launch })).value;
   return evaluate(args, { run: launch, all: (items) => Promise.all(items.map(({ key, ...params }) => launch(key, params))) });
@@ -67,12 +69,78 @@ test("no-change investigation and blind verification still get a separate integr
   assert.match(calls[4].task, /Counterexample B/);
 });
 
+test("mixed investigation preserves usable evidence and identifies the failed area without retrying", async () => {
+  const calls = [];
+  const areas = [...plan.areas, { id: "docs", scope: "Provider contract" }, { id: "versions", scope: "Release history" }];
+  const partial = { ...area("send"), outcome: "partial", gaps: ["Provider contract not available locally"] };
+  const result = await phase({ ...investigate, areas }, {
+    "investigate-parse": area("parse"), "investigate-send": partial, "investigate-docs": null,
+    "investigate-versions": { ...area("versions"), outcome: "failed", evidence: "No tags available", gaps: ["Release history"] },
+  }, calls, { "investigate-docs": failed });
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.reports.map(({ area, outcome }) => [area, outcome]), [
+    ["parse", "complete"], ["send", "partial"], ["docs", "failed"], ["versions", "failed"],
+  ]);
+  assert.deepEqual(result.reports[1].report, partial);
+  assert.equal(result.reports[2].error, failed.error);
+  assert.equal(calls.length, areas.length);
+  assert.ok(calls[1].outputSchema.properties.outcome.enum.includes("partial"));
+});
+
+test("investigation blocks invalid evidence, unsafe or unsettled runs and total failure", async () => {
+  const partial = { ...area("send"), outcome: "partial", gaps: ["Missing caller"] };
+  for (const report of [null, { ...partial, gaps: [] }, { ...partial, evidence: " " },
+    { ...partial, digest: "c".repeat(64) }, { ...partial, area: "parse" }, { ...partial, outcome: "blocked" }]) {
+    const result = await phase(investigate, { "investigate-parse": area("parse"), "investigate-send": report });
+    assert.equal(result.status, "blocked");
+  }
+  for (const extra of [{ interrupted: true }, { stopped: true }, { detached: true }, { state: "running" },
+    { terminalOutcome: { state: "partial", reason: "timeout" } }, { runId: "" }, { runId: "run-investigate-parse" },
+    { structuredOutput: partial }, { results: [{ acceptance: { status: "rejected" } }] }]) {
+    const result = await phase(investigate, { "investigate-parse": area("parse"), "investigate-send": null },
+      [], { "investigate-send": { ...failed, ...extra } });
+    assert.equal(result.status, "blocked");
+  }
+  const none = await phase(investigate, { "investigate-parse": null, "investigate-send": null },
+    [], { "investigate-parse": failed, "investigate-send": failed });
+  assert.equal(none.status, "blocked");
+});
+
+test("deferred areas stay visible to integrated review without retrying or influencing verifiers", async () => {
+  const deferred = [
+    { id: "send", reason: "Unavailable transport" },
+    { id: "parse", reason: "No published defaults", verifyScope: "Check explicit timeouts" },
+  ];
+  const calls = [];
+  const result = await phase({ ...verify, deferred }, {
+    "verify-parse": area("parse"), "integrated-review": review,
+  }, calls);
+  assert.equal(result.status, "reviewed");
+  assert.deepEqual(result.deferred, deferred);
+  assert.deepEqual(calls.map(({ key }) => key), ["verify-parse", "integrated-review"]);
+  assert.match(calls[0].task, /Check explicit timeouts/);
+  assert.doesNotMatch(calls[0].task, /Unavailable transport|No published defaults/);
+  assert.match(calls[1].task, /Unavailable transport/);
+  assert.match(calls[1].task, /Configuration parsing/);
+  const omitted = await phase({ ...verify, deferred }, {
+    "verify-parse": area("parse"), "integrated-review": { ...review, reviewedAreas: ["parse"] },
+  });
+  assert.equal(omitted.status, "blocked");
+  for (const invalid of [[{ id: "unknown", reason: "missing" }], [deferred[0], deferred[0]],
+    [deferred[0], { id: "parse", reason: "missing" }], [{ id: "send", reason: " " }],
+    [{ id: "send", reason: "Partial gap", scope: "Misspelled verifyScope" }]]) {
+    assert.equal((await phase({ ...verify, deferred: invalid }, {})).status, "blocked");
+  }
+  assert.equal((await phase({ ...investigate, deferred }, {})).status, "blocked");
+});
+
 test("invalid plans and stale or incomplete area checks cannot reach integrated review", async () => {
   for (const areas of [[], [plan.areas[0], plan.areas[0]]]) {
     assert.equal((await phase({ ...verify, areas }, {})).status, "blocked");
   }
   for (const report of [null, { ...area("send"), digest: "c".repeat(64) }, area("parse"),
-    { ...area("send"), outcome: "incomplete" }, { ...area("send"), evidence: " " }]) {
+    { ...area("send"), outcome: "incomplete" }, { ...area("send"), outcome: "partial", gaps: ["missing"] },
+    { ...area("send"), evidence: " " }]) {
     const result = await phase(verify, { "verify-parse": area("parse"), "verify-send": report });
     assert.equal(result.status, "blocked");
     assert.equal(result.reports.length, 2);
