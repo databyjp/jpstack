@@ -8,33 +8,18 @@ const script = await readFile(new URL("../implement-review.js", import.meta.url)
 const installed = process.env.PI_SUBAGENTS_DIR && await import(pathToFileURL(
   join(process.env.PI_SUBAGENTS_DIR, "src/workflows/scripted-workflow.js"),
 ));
+const installedResources = process.env.PI_SUBAGENTS_DIR && await import(pathToFileURL(
+  join(process.env.PI_SUBAGENTS_DIR, "src/workflows/workflow-resources.js"),
+));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const evaluate = new AsyncFunction("args", "runs", script);
 
 const checkout = "/work/client";
-const brief = {
-  scope: "Default requests to the configured timeout.", constraints: ["Keep the public API"],
-  checks: [{ id: "tests", run: "node --test" }],
-};
-const check = { id: "tests", outcome: "passed", evidence: "node --test: two timeout tests passed" };
-const work = { outcome: "implemented", changedFiles: ["src/timeout.js"], checks: [check], blockers: [], noStagedFiles: true };
-const clean = {
-  outcome: "reviewed", evidence: "Compared HEAD, diff and untracked files across all three axes",
-  reviewedFiles: ["src/timeout.js"], findings: [],
-};
-const finding = {
-  id: "F1", severity: "blocking", category: "behavior",
-  description: "Explicit zero is treated as absent", evidence: "src/timeout.js:6 uses ||",
-};
-const reply = (runId, structuredOutput) => ({ runId, ok: true, structuredOutput, output: "", artifactPaths: [] });
-const indexCheck = { id: "staged-index-unchanged", status: "passed" };
-const writer = (runId, report, verifyRuns = []) => ({
-  ...reply(runId, report), results: [{ acceptance: { runtimeChecks: [indexCheck], verifyRuns } }],
-});
+const task = "Default requests to the configured timeout and run `node --test`.";
 
 async function round(args, responses, calls = []) {
   const launch = async (key, params) => {
-    calls.push(params);
+    calls.push({ key, ...params });
     assert.ok(responses[key], `unexpected child: ${key}`);
     return responses[key];
   };
@@ -42,167 +27,126 @@ async function round(args, responses, calls = []) {
     const status = () => { throw new Error("unexpected status query"); };
     return (await installed.runWorkflowScript({ script, args, launch, status })).value;
   }
-  return evaluate(args, { run: launch });
+  // Match pi-subagents' runs.run behavior: failed children reject unless stopped.
+  const run = async (key, params) => {
+    const result = await launch(key, params);
+    if (!result.ok && !result.stopped) {
+      throw new Error(`Run '${key}' failed: ${result.error ?? result.output ?? ""}`);
+    }
+    return result;
+  };
+  return evaluate(args, { run });
 }
 
 if (installed) {
-  test("installed pi-subagents validates the file-backed script", () => {
+  test("installed pi-subagents validates the workflow script and canonical args", () => {
     const result = installed.validateWorkflowScript(script);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
+
+    for (const valid of [
+      { checkout, task },
+      { checkout, task, review: true },
+      { checkout, task, review: false },
+      { checkout, task, resumeWorkerId: "worker-A", reviewContext: "Prior round summary." },
+    ]) {
+      const normalized = installedResources.normalizeWorkflowArgs(valid);
+      assert.equal(normalized.error, undefined, JSON.stringify(normalized));
+    }
+
+    const emptyReviewContext = installedResources.normalizeWorkflowArgs({ checkout, task, reviewContext: "" });
+    assert.match(emptyReviewContext.error ?? "", /must not be empty/);
   });
 }
 
-test("one round returns findings; a separate fix resumes the worker and gets a fresh review", async () => {
+test("initial round runs worker then fresh reviewer; fix round resumes worker and passes reviewContext", async () => {
   const calls = [];
-  const first = await round({ checkout, brief }, {
-    worker: writer("worker-A", work), review: reply("review-A", { ...clean, findings: [finding] }),
+  const first = await round({ checkout, task }, {
+    worker: { runId: "worker-A", ok: true, output: "Updated timeout default; 2 tests passed." },
+    review: { runId: "review-A", ok: true, output: "Blocking: explicit zero is ignored." },
   }, calls);
-  assert.equal(first.status, "reviewed");
-  assert.deepEqual(first.review.findings, [finding]);
-  assert.equal(first.workerId, "worker-A");
-  assert.equal(calls[0].acceptance.preserveStagedIndex, true);
-  assert.equal(calls[0].acceptance.verify, undefined);
-  assert.equal(calls[0].output, false);
 
-  const fixes = ["Preserve explicit zero"];
-  const second = await round({ checkout, brief, resumeWorkerId: first.workerId, fixes }, {
-    worker: writer("worker-B", work), review: reply("review-B", clean),
-  }, calls);
-  assert.equal(second.status, "reviewed");
+  assert.deepEqual(first, {
+    ok: true,
+    stage: "done",
+    workerId: "worker-A",
+    workerOutput: "Updated timeout default; 2 tests passed.",
+    review: "Blocking: explicit zero is ignored.",
+    error: null,
+  });
+  assert.equal(calls[0].agent, "worker");
+  assert.equal(calls[0].cwd, checkout);
+  assert.equal(calls[0].worktree, false);
+  assert.equal(calls[0].context, "fresh");
+  assert.equal(calls[1].agent, "reviewer");
+  assert.deepEqual(calls[1].skill, ["code-review"]);
+  assert.match(calls[1].task, /Updated timeout default/);
+
+  const second = await round(
+    { checkout, task: "Preserve explicit zero.", resumeWorkerId: first.workerId, reviewContext: "Original: " + task },
+    {
+      worker: { runId: "worker-B", ok: true, output: "Fixed zero handling; tests passed." },
+      review: { runId: "review-B", ok: true, output: "No blocking findings." },
+    },
+    calls,
+  );
+
+  assert.equal(second.ok, true);
   assert.equal(second.workerId, "worker-B");
-  assert.deepEqual(second.review.findings, []);
-  assert.deepEqual(calls.map(({ agent, resume }) => agent ?? resume), ["worker", "reviewer", "worker-A", "reviewer"]);
-  assert.deepEqual(Object.keys(calls[2]).sort(), ["resume", "task"]);
-  for (const call of calls.slice(2)) assert.match(call.task, /Preserve explicit zero/);
-  for (const call of calls.filter(({ agent }) => agent)) {
-    assert.equal(call.cwd, checkout);
-    assert.equal(call.worktree, false);
-    assert.equal(call.context, "fresh");
-    assert.equal(call.async, undefined);
-    if (call.agent === "reviewer") {
-      assert.deepEqual(call.skill, ["code-review"]);
-      assert.match(call.task, /read and apply the code-review skill/i);
-    }
-  }
+  assert.equal(second.review, "No blocking findings.");
+  assert.deepEqual(Object.keys(calls[2]).sort(), ["key", "resume", "task"]);
+  assert.equal(calls[2].resume, "worker-A");
+  assert.match(calls[3].task, /Original: Default requests/);
+  assert.match(calls[3].task, /Preserve explicit zero/);
 });
 
-test("a serial handoff protects other writers' files on initial and correction rounds", async () => {
-  const protectedFiles = ["src/client.js"];
-  const args = { checkout, brief, protectedFiles };
+test("review:false skips the reviewer for intermediate seams", async () => {
   const calls = [];
-  const first = await round(args, { worker: writer("W", work), review: reply("R", clean) }, calls);
-  assert.equal(first.status, "reviewed");
-  for (const call of calls) assert.match(call.task, /src\/client\.js/);
-
-  const fix = { ...args, resumeWorkerId: first.workerId, fixes: ["Preserve zero"] };
-  const overlap = { ...work, changedFiles: [...work.changedFiles, ...protectedFiles] };
-  const result = await round(fix, { worker: writer("W2", overlap) }, calls);
-  assert.equal(result.status, "blocked");
-  assert.match(result.reason, /src\/client\.js/);
-  assert.match(calls[2].task, /src\/client\.js/);
-  assert.equal((await round({ ...args, protectedFiles: ["../outside"] }, {})).status, "blocked");
-});
-
-test("coordinated groups and corrections return checked work without launching a reviewer", async () => {
-  const diff = { id: "diff", run: "git diff --check", verify: true };
-  const args = { caller: "woodhouse-coordinate", checkout, protectedFiles: [],
-    brief: { ...brief, checks: [...brief.checks, diff] } };
-  const pass = { id: diff.id, command: diff.run, status: "passed" };
-  const skipped = { id: "live", outcome: "not_run", evidence: "Offline only" };
-  const report = { ...work, checks: [check, skipped] };
-  const calls = [];
-  const first = await round(args, { worker: writer("A", report, [pass]) }, calls);
-  assert.deepEqual(first, { status: "implemented", workerId: "A", implementation: report, runtimeChecks: ["diff"] });
-
-  const fix = { ...args, resumeWorkerId: first.workerId, fixes: ["Preserve zero"], protectedFiles: ["src/client.js"] };
-  const next = await round(fix, { worker: writer("B", work, [pass]) }, calls);
-  assert.equal(next.status, "implemented");
-  assert.equal(next.workerId, "B");
-  assert.deepEqual(calls.map(({ agent, resume }) => agent ?? resume), ["worker", "A"]);
-
-  for (const worker of [writer("B", work), writer("B", { ...work, checks: [skipped] }, [pass]),
-    writer("B", { ...work, changedFiles: fix.protectedFiles }, [pass])]) {
-    assert.equal((await round(fix, { worker })).status, "blocked");
-  }
-});
-
-test("a broken fix request or invalid check cannot accidentally start a writer", async () => {
-  for (const extra of [
-    { fixes: ["Preserve zero"] }, { resumeWorkerId: "worker-A" }, { resumeWorkerId: "worker-A", fixes: [] },
-    { brief: { ...brief, checks: [...brief.checks, ...brief.checks] } },
-    { brief: { ...brief, checks: [{ id: "space", run: "git diff --check; echo unapproved", verify: true }] } },
-  ]) {
-    assert.equal((await round({ checkout, brief, ...extra }, {})).status, "blocked");
-  }
-});
-
-test("supplementary results reach the reviewer without replacing assigned checks", async () => {
-  const extra = [
-    { id: "lint", outcome: "passed", evidence: "No warnings" },
-    { id: "live", outcome: "not_run", evidence: "Offline checks only" },
-    { id: "probe", outcome: "failed", evidence: "Unexpected default on a second caller" },
-  ];
-  const calls = [];
-  const report = { ...work, checks: [extra[0], check, ...extra.slice(1)] };
-  const result = await round({ checkout, brief }, {
-    worker: writer("A", report), review: reply("R", { ...clean, findings: [finding] }),
+  const result = await round({ checkout, task, review: false }, {
+    worker: { runId: "worker-A", ok: true, output: "Seam 1 done." },
   }, calls);
-  assert.equal(result.status, "reviewed");
-  assert.deepEqual(result.implementation.checks, report.checks);
-  for (const { evidence } of extra) assert.ok(calls[1].task.includes(evidence));
-  assert.deepEqual(result.review.findings, [finding]);
+
+  assert.deepEqual(result, {
+    ok: true,
+    stage: "worker",
+    workerId: "worker-A",
+    workerOutput: "Seam 1 done.",
+    review: null,
+    error: null,
+  });
+  assert.equal(calls.length, 1);
 });
 
-test("unusable handoffs, staged changes and missing or failed checks stop before review", async () => {
-  for (const worker of [
-    { ...writer("A", work), terminalOutcome: { state: "partial", reason: "timeout" } },
-    writer("A", null), writer("A", { ...work, outcome: "needs_decision" }),
-    writer("A", { ...work, blockers: ["No API decision"] }),
-    writer("A", { ...work, changedFiles: ["../sibling/timeout.js"] }),
-    writer("A", { ...work, noStagedFiles: false }),
-    { ...writer("A", work), results: [{ acceptance: { runtimeChecks: [{ ...indexCheck, status: "failed" }] } }] },
-    writer("A", { ...work, checks: [] }),
-    writer("A", { ...work, checks: [check, check] }),
-    writer("A", { ...work, checks: [{ ...check, id: "extra" }] }),
-    writer("A", { ...work, checks: [{ ...check, id: "extra" }, { ...check, outcome: "not_run" }] }),
-    writer("A", { ...work, checks: [{ ...check, outcome: "failed" }] }),
-    writer("A", { ...work, checks: [{ ...check, outcome: "reused" }] }),
-    writer("A", { ...work, checks: [{ ...check, evidence: " " }] }),
-  ]) {
-    const result = await round({ checkout, brief }, { worker });
-    assert.equal(result.status, "blocked");
-    assert.ok(result.reason);
+test("invalid args and worker or reviewer failures report the failing stage without extra runs", async () => {
+  for (const bad of [{ checkout: "relative/path", task }, { checkout, task: "  " }, { checkout, task, resumeWorkerId: " " }]) {
+    const result = await round(bad, {});
+    assert.equal(result.ok, false);
+    assert.equal(result.stage, "args");
   }
-});
 
-test("a fix can reuse unaffected worker evidence, but a runtime check needs its own pass", async () => {
-  const whitespace = { id: "space", run: "git diff --check", verify: true };
-  const args = { checkout, brief: { ...brief, checks: [...brief.checks, whitespace] } };
-  const pass = { id: "space", command: whitespace.run, status: "passed" };
-  const calls = [];
-  const initial = await round(args, { worker: writer("A", work, [pass]), review: reply("R1", clean) }, calls);
-  assert.equal(initial.status, "reviewed");
-  assert.deepEqual(calls[0].acceptance.verify, [{ id: "space", command: whitespace.run, timeoutMs: 30000 }]);
-  assert.doesNotMatch(calls[0].task, /git diff --check/);
-  assert.match(calls[0].task, /node --test/);
+  const workerCalls = [];
+  const workerFail = await round({ checkout, task }, {
+    worker: { runId: "worker-A", ok: false, error: "Test command failed." },
+  }, workerCalls);
+  assert.equal(workerFail.ok, false);
+  assert.equal(workerFail.stage, "worker");
+  assert.equal(workerCalls.length, 1);
+  assert.match(workerFail.error, /Test command failed/);
 
-  const fix = { ...args, resumeWorkerId: initial.workerId, fixes: ["Clarify public example only"] };
-  const reused = { ...check, outcome: "reused", evidence: "Two timeout tests passed in A; only the doc comment changed." };
-  const report = { ...work, checks: [reused] };
-  for (const runs of [[], [{ ...pass, status: "failed" }]]) {
-    assert.equal((await round(fix, { worker: writer("B", report, runs) })).status, "blocked");
-  }
-  const result = await round(fix, { worker: writer("B", report, [pass]), review: reply("R2", clean) });
-  assert.equal(result.status, "reviewed");
-  assert.deepEqual(result.implementation.checks, [reused]);
-  assert.deepEqual(result.runtimeChecks, ["space"]);
-});
+  const stoppedWorker = await round({ checkout, task }, {
+    worker: { runId: "worker-S", ok: false, stopped: true, output: "Partial edit" },
+  });
+  assert.equal(stoppedWorker.ok, false);
+  assert.equal(stoppedWorker.stage, "worker");
+  assert.equal(stoppedWorker.workerId, "worker-S");
+  assert.equal(stoppedWorker.workerOutput, "Partial edit");
 
-test("partial, malformed or incomplete review cannot count as a clean review", async () => {
-  for (const review of [null, { ...clean, outcome: "incomplete" }, { ...clean, reviewedFiles: [] },
-    { ...clean, findings: [finding, finding] }, { ...clean, findings: [{ id: "F1" }] }]) {
-    const result = await round({ checkout, brief }, { worker: writer("A", work), review: reply("R", review) });
-    assert.equal(result.status, "blocked");
-    assert.equal(result.workerId, "A");
-  }
+  const reviewFail = await round({ checkout, task }, {
+    worker: { runId: "worker-A", ok: true, output: "Done." },
+    review: { runId: "review-A", ok: false, error: "Reviewer timed out." },
+  });
+  assert.equal(reviewFail.ok, false);
+  assert.equal(reviewFail.stage, "review");
+  assert.equal(reviewFail.workerId, "worker-A");
+  assert.equal(reviewFail.workerOutput, "Done.");
+  assert.match(reviewFail.error, /Reviewer timed out/);
 });

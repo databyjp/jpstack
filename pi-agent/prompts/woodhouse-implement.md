@@ -1,23 +1,23 @@
 ---
-description: Implement an agreed change with one writer, fresh review and targeted fixes.
+description: Implement an agreed change with one writer, fresh review, and targeted fixes.
+argument-hint: "[change, constraints, and checks]"
 ---
 
 Notes: $@
 
-`/woodhouse-implement` authorizes one attempt in the current checkout, including targeted read-only scouts if needed. The parent never edits. Do not stage, commit or expand scope. Record HEAD and existing changes; stop for staged files, unresolved overlap or another writer. Resolve material context gaps before dispatch. If a decision is missing, ask and wait for a new `/woodhouse-implement`.
+`/woodhouse-implement` authorizes one implementation-and-review attempt in the current repo (`cwd` = absolute Git root). The parent never edits files, stages, commits, or pushes. Record the current branch and `git status --short` first so you can separate your changes from pre-existing work; stop if staged files or another active writer would conflict. If a material scope or interface decision is missing, ask in chat before dispatching.
 
-Build a short, self-contained brief from chat. Include relevant citations and pre-existing edits in constraints. Choose checks from the repo's instructions, existing tests and the behavior at risk. Give each check one owner: the worker by default, or `verify:true` only for an agreed runtime `git diff --check`. Do not add a routine second test run.
+Resolve small context gaps directly (or with a quick read-only `scout` if needed). Build a concise, self-contained `task` brief: goal, relevant `file:line` citations, constraints (preserve unrelated edits; no staging or commits), and focused behavioral checks for the worker to run.
 
-Use native `subagent` (enable with `subagents_enable({})` if needed). Set `checkout` to the absolute repo root and `script` to the absolute path of `workflows/implement-review.js` under Pi's agent home (default `~/.pi/agent`). Omit model overrides.
+Enable native `subagent` with `subagents_enable({})` if needed. Set `script` to the absolute path of `workflows/implement-review.js` under Pi's agent home (default `~/.pi/agent`) and omit model overrides so `settings.json` selects `worker` and `reviewer`:
 
 ```js
-subagent({workflow:script, cwd:checkout, async:true, options:{mission:false}, args:{checkout,
-  brief:{scope:"<agreed change>", constraints:["<boundary>"], checks:[{id:"focused", run:"<agreed check>"}]}
-}})
+subagent({workflow: script, cwd: checkout, async: true, options: {mission: false},
+  args: {checkout, task}})
 ```
 
-Wait for the matching completion without polling. Answer live supervisor questions on the original request, asking the user about material decisions. Read `workflow.value` (use the linked `status.json` if truncated). Only `status:"reviewed"` permits triage, not automatic acceptance. On failure, interruption, missing evidence or `blocked`, report the blocker and partial changes. Never replay a write or replace a possibly live worker.
+Wait for native completion without polling. Answer in-scope supervisor questions directly; escalate unresolved decisions to the user. When the run finishes, inspect `git status`, `git diff`, `workerOutput`, and `review`. On a transient launch or tool failure (`ok: false`), inspect partial changes and retry once before stopping.
 
-Judge `review.findings` against the brief and actual diff. Assess supplementary failures and skipped checks even if the reviewer did not flag them. Reject false positives with evidence, defer optional work and surface unresolved blockers. For in-scope fixes only, repeat the same call with the same brief, adding `resumeWorkerId` (latest returned `workerId`) and `fixes` (nonempty list of specific corrections) to `args`. Allow up to two fix rounds unless the user specifies otherwise; zero still gets the initial review. Stop at the limit or a scope decision.
+Triage `review` findings against the actual diff and repo standards: reject false positives with evidence, defer non-blocking nits, and collect valid blockers. For accepted fixes, call `implement-review.js` again with `resumeWorkerId` (latest returned `workerId`), specific fixes and checks to rerun in `task`, and a short `reviewContext` summarizing the original brief and prior checks. Fall back to a fresh worker (without `resumeWorkerId`) if resume is rejected. Allow up to 2 fix rounds unless the user sets another limit.
 
-Confirm HEAD and index are unchanged. Reuse applicable evidence; investigate independently only when a consequential gap or disagreement remains. Report the changes, review decisions, remaining risks and which checks were worker-reported, reused, runtime-verified (`runtimeChecks`) or checked by you.
+Report concisely: what changed, checks run and outcomes, review findings fixed/deferred/rejected, and any remaining risks or decisions.

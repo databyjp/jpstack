@@ -24,6 +24,8 @@ class AddSymlinksCliTests(unittest.TestCase):
                 / "pi-extensions/final-stamp",
                 home / ".pi/agent/extensions/mindful-session": REPO_ROOT
                 / "pi-extensions/mindful-session",
+                home / ".pi/agent/extensions/woodhouse-plan": REPO_ROOT
+                / "pi-extensions/woodhouse-plan",
                 home / ".agents/skills": REPO_ROOT / "skills",
             }
             for target, source in expected_links.items():
@@ -52,8 +54,6 @@ class AddSymlinksCliTests(unittest.TestCase):
                 "prompts/weaviate-docs-review-integration-docs.md",
                 "prompts/woodhouse-coordinate.md",
                 "prompts/woodhouse-implement.md",
-                "workflows/checkout-snapshot.mjs",
-                "workflows/coordinate.js",
                 "workflows/implement-review.js",
             ):
                 with self.subTest(name=name):
@@ -67,21 +67,35 @@ class AddSymlinksCliTests(unittest.TestCase):
                 self.assertEqual((agent / name).read_text(), "personal")
             self.assertFalse((agent / "workflows/tests").exists())
 
-    def test_apply_retires_only_this_checkouts_old_prompt_links(self) -> None:
+    def test_apply_retires_only_this_checkouts_old_prompt_and_workflow_links(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             prompts = home / ".pi/agent/prompts"
             prompts.mkdir(parents=True)
-            old = prompts / "implement.md"
-            old.symlink_to(REPO_ROOT / "pi-agent/prompts/implement.md")
-            personal = prompts / "coordinate.md"
-            personal.symlink_to(home / "personal.md")
+            old_prompt = prompts / "implement.md"
+            old_prompt.symlink_to(REPO_ROOT / "pi-agent/prompts/implement.md")
+            personal_prompt = prompts / "coordinate.md"
+            personal_prompt.symlink_to(home / "personal.md")
+
+            workflows = home / ".pi/agent/workflows"
+            workflows.mkdir(parents=True)
+            old_workflow = workflows / "coordinate.js"
+            old_workflow.symlink_to(REPO_ROOT / "pi-agent/workflows/coordinate.js")
+            old_snapshot = workflows / "checkout-snapshot.mjs"
+            old_snapshot.symlink_to(
+                REPO_ROOT / "pi-agent/workflows/checkout-snapshot.mjs"
+            )
+            personal_workflow = workflows / "personal.js"
+            personal_workflow.symlink_to(home / "personal.js")
 
             result = self.run_script(home)
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertFalse(old.is_symlink())
-            self.assertEqual(personal.readlink(), home / "personal.md")
+            self.assertFalse(old_prompt.is_symlink())
+            self.assertEqual(personal_prompt.readlink(), home / "personal.md")
+            self.assertFalse(old_workflow.is_symlink())
+            self.assertFalse(old_snapshot.is_symlink())
+            self.assertEqual(personal_workflow.readlink(), home / "personal.js")
 
     def test_apply_leaves_existing_pi_settings_unchanged(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

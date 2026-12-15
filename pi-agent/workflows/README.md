@@ -1,30 +1,23 @@
 # Conversational development in terminal Pi
 
-Install the [workstation links](../../README.md#add-symlinks), then start Pi in the target checkout (or run `/reload` after installing the prompts). This path uses Pi 1.10.0 and `pi-subagents` 0.90.0 with the configured `scout`, `worker`, and `reviewer` roles. These prompts are for the workstation setup, not Pi Pocket.
+Install the [workstation links](../../README.md#add-symlinks), then start Pi in the target checkout (or run `/reload` after installing the prompts). This path uses Pi with `pi-subagents` and the configured `scout`, `worker`, and `reviewer` roles in [settings.json](../settings.json). These prompts are for the workstation setup, not Pi Pocket.
 
 1. Discuss the plan in chat. Use `/explore Does the Python client's timeout match the server contract?` if targeted read-only scouts would help. Pi returns cited evidence and questions, not edits. Ordinary planning needs no slash command; Pi can inspect the relevant files directly.
-2. When the scope and checks are agreed, use `/woodhouse-implement` with optional notes such as `/woodhouse-implement Keep the public API unchanged; use zero fix rounds.` You can also give a self-contained change and its checks directly. If Pi has to ask a material question before dispatch, settle it in chat and invoke `/woodhouse-implement` again.
-3. The parent resolves open research questions, records HEAD and existing edits, then runs one asynchronous [implementation and review round](implement-review.js). The script waits for a usable worker report before starting a fresh read-only reviewer. The parent judges the findings against the diff and either reports back, asks for a decision or sends specific fixes to the latest worker for another round. The [prompt](../prompts/woodhouse-implement.md) sets the default of two additional fix rounds. The parent tracks that limit in chat, not in durable state. Zero still gives you the initial review.
+2. When the scope and checks are agreed, use [`/woodhouse-implement`](../prompts/woodhouse-implement.md) with optional notes such as `/woodhouse-implement Keep the public API unchanged; use zero fix rounds.` You can also give a self-contained change and its checks directly. If a material scope or interface decision is missing, Pi asks in chat before dispatching.
+3. The parent checks the current branch and `git status --short`, then runs one asynchronous [implementation and review round](implement-review.js). The script runs a `worker` and, if it finishes cleanly, launches a fresh read-only `reviewer` with the [code-review](../../skills/code-review/SKILL.md) skill. The parent inspects the actual diff, triages findings, and resumes the latest worker for accepted fixes (up to two fix rounds by default, tracked in chat).
 
 ## Coordinate a broad objective
 
-Use [`/woodhouse-coordinate`](../prompts/woodhouse-coordinate.md) when the work needs investigation before you can define the changes. It authorizes parallel investigation and independent review. Ask for edits explicitly and start in a clean checkout if you want fixes.
+Use [`/woodhouse-coordinate`](../prompts/woodhouse-coordinate.md) when you want Pi to investigate an objective, carry out requested edits, review the diff, and hand the result back without routine handoffs. It stays read-only unless you ask for implementation.
 
 ```text
 /woodhouse-coordinate Investigate how collection settings and request overrides determine output limits. Report only.
 /woodhouse-coordinate Investigate and fix incorrect timeout handling across configuration, retries and transport. Preserve the public API.
 ```
 
-1. The parent usually assigns two investigators and gives shared research to one of them. It can adjust the count (one to eight) to fit the scope. [coordinate.js](coordinate.js) runs a fresh read-only `worker` per question in parallel, with shell access for focused probes. A worker can complete an offline assignment without live tests. If evidence is missing for part of the assignment, the parent reconciles the `partial` reports and defers conclusions and fixes that depend on the gap. Unsafe execution, invalid reports, checkout drift or no usable evidence block the attempt.
-2. The parent groups coupled changes under one writer and calls [implement-review.js](implement-review.js) in dependency order. With `caller:"woodhouse-coordinate"`, the script returns `implemented` once the handoff satisfies the required checks. Code review waits until after independent verification. The script blocks reported edits to paths owned by other groups (`protectedFiles`). The parent checks those paths before and after each writer, including resumed corrections, and assesses the diff and check results before continuing.
-3. One fresh verifier usually checks consequential findings, changes, affected callers and possible omissions, even if no files changed. The parent can split the work when coverage requires it. Verifiers see their assignments without earlier conclusions. A safe `incomplete` check with evidence and named gaps reaches integrated review. The `reviewer` assesses the whole diff and coverage against the original objective. A change still needs all required evidence.
-4. The parent adjudicates findings. After a correction, it repeats affected checks and whole-result review. Only the reviewer receives `reviewContext`, which summarizes the briefs, check evidence (including failures and skips), exclusions and reasons to reuse prior results. Uncertain impact calls for full verification. Each group gets at most two correction rounds in total.
-
-For headless runs, check the [coordinator's final JSON line](../prompts/woodhouse-coordinate.md#report), not just Pi's exit code. `woodhouse: complete` means the coordinator judged the objective met, not that it found no defects. Treat `partial`, `blocked`, missing or invalid results as requiring attention. The final line is a model report, not an independently validated receipt.
-
-The standalone reviewer for `/woodhouse-implement` and the integrated reviewer for `/woodhouse-coordinate` must read and apply [code-review](../../skills/code-review/SKILL.md). The investigation and verification workers use [verification](../../skills/verification/SKILL.md) so they can also report defects that predate the diff.
-
-The [snapshot helper](checkout-snapshot.mjs) compares HEAD, the tracked diff and non-ignored untracked files. Run `node ~/.pi/agent/workflows/checkout-snapshot.mjs` from the Git root, optionally followed by literal paths to check just those files. It rejects staged changes. A matching digest checks the state at two points, not intervening writes. Keep the checkout exclusive. The parent sequences phases and tracks ownership in chat; the scripts do not lock files or enforce a read-only filesystem.
+1. **Baseline and investigate:** The parent checks branch and `git status`, inspects small files directly, and fans out read-only `scout`s in parallel (`workflow: "parallel"`) for broader gaps. If a shell repro or test probe is needed, the parent runs it directly or via one read-only `worker`. If investigation exposes an open design or scope decision, Pi asks before writing code. Read-only requests stop and report here.
+2. **Implement and review:** For requested changes, the parent calls [implement-review.js](implement-review.js). Coupled changes stay in one `worker`. When seams are genuinely independent, the parent runs them sequentially with `review: false` on intermediate seams and `review: true` (plus `reviewContext`) on the final seam so one fresh `reviewer` inspects the combined diff.
+3. **Triage and fix loop:** The parent inspects `git diff`, rejects false positives, defers non-blocking nits, and sends accepted blockers back to [implement-review.js](implement-review.js) with `resumeWorkerId` (up to two fix rounds per seam by default).
 
 ## Try a round
 
@@ -38,24 +31,18 @@ pi
 ```
 
 ```text
-/woodhouse-implement Change only the first heading of README.md to "JP's coding setup". Check the heading and have the runtime verify git diff --check. Use zero fix rounds.
+/woodhouse-implement Change only the first heading of README.md to "JP's coding setup". Check the heading. Use zero fix rounds.
 ```
 
-Expect one worker and one fresh reviewer. Check `git diff` and `git status --short` in the clone: only the heading should change, with nothing staged. For regular work, omit the zero limit. A fix round should resume the previous worker and launch a new reviewer, not restart research.
+Expect one worker and one fresh reviewer. Check `git diff` and `git status --short` in the clone: only the heading should change, with nothing staged. For regular work, omit the zero limit. A fix round resumes the previous worker and launches a fresh reviewer.
 
-To exercise the fix path without model calls or relying on a real reviewer finding a bug, run this from the **original jpstack root**:
+Run the workflow script tests from the **original jpstack root**:
 
 ```sh
-node --test --test-name-pattern='one round returns' pi-agent/workflows/tests/implement-review.test.mjs
+node --test pi-agent/workflows/tests/implement-review.test.mjs
 ```
 
-Run both workflows' tests with `node --test pi-agent/workflows/tests/*.test.mjs`. The tests simulate child results and exercise the snapshot helper in a temporary Git repository. Set `PI_SUBAGENTS_DIR` to the installed `pi-subagents` package directory to also run the scripts through its sandbox and validator.
-
-## Choose checks for the change
-
-Choose checks from the target repository's instructions, tests and risks. Each assigned worker check needs exactly one passing result. On a fix, the worker reruns affected or inconclusive checks and can mark an unaffected pass `reused` with a reason. Supplementary checks cannot replace required results. The parent assesses failures and limitations against the diff. The standalone reviewer sees the full report; the integrated reviewer gets the parent's summary.
-
-The runtime compares the Git index before and after each worker pass. An explicitly agreed `git diff --check` can use `verify:true` so the runtime owns it instead of the worker. It covers tracked unstaged whitespace errors only. The runtime retains the check on worker resume and can reuse a cached result. Other commands stay with the worker; the script does not pass free-form instructions to a host shell. The parent confirms the final HEAD, index and diff before accepting.
+Set `PI_SUBAGENTS_DIR` to the installed `pi-subagents` package directory to also run the script through its sandbox and validator.
 
 ## Investigate a GitHub issue or PR
 
@@ -73,6 +60,6 @@ Both prompts use [verification](../../skills/verification/SKILL.md) to try focus
 
 ## Stop and recover an implementation attempt
 
-Use one coordinator per checkout. Each round runs with `mission:false`. The script does not lock the checkout, remember past rounds or prevent replay. Stop a live run by ID with native `subagent` stop. A stopped workflow does not prove a detached worker exited. Check the writer's status and inspect the partial diff before authorizing another `/woodhouse-implement`. A worker waiting for a supervisor answer is still live.
+Use one writer per checkout. Each round runs with `mission: false`. Stop a live run by ID with native `subagent` stop, then inspect the partial diff before starting another round. A worker waiting for a supervisor answer is still live.
 
 `pi-subagents` defaults `autoResume` to `true`. Reopening or reloading a session can automatically relaunch an interrupted workflow, even without a mission. For manual recovery only, set `"autoResume": false` in `~/.pi/agent/extensions/subagent/config.json`. This affects all async workflows. The installer leaves this setting alone.

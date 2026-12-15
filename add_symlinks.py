@@ -52,8 +52,6 @@ def desired_links(home: Path) -> list[tuple[Path, Path]]:
             "prompts/weaviate-docs-review-integration-docs.md",
             "prompts/woodhouse-coordinate.md",
             "prompts/woodhouse-implement.md",
-            "workflows/checkout-snapshot.mjs",
-            "workflows/coordinate.js",
             "workflows/implement-review.js",
         )
     )
@@ -127,13 +125,19 @@ def apply(home: Path, confirm: Callable[[Path, Path], bool] | None = None) -> in
         target.symlink_to(source, target_is_directory=source.is_dir())
         print(f"linked {target} -> {source}")
     # Retire only links installed by this checkout, after installing their replacements.
-    prompts = home / ".pi/agent/prompts"
-    for name in ("implement.md", "coordinate.md"):
-        old = prompts / name
+    agent = home / ".pi/agent"
+    retired = (
+        ("prompts/implement.md", "prompts/woodhouse-implement.md"),
+        ("prompts/coordinate.md", "prompts/woodhouse-coordinate.md"),
+        ("workflows/checkout-snapshot.mjs", "workflows/implement-review.js"),
+        ("workflows/coordinate.js", "workflows/implement-review.js"),
+    )
+    for old_rel, replacement_rel in retired:
+        old = agent / old_rel
         if (
-            (prompts / f"woodhouse-{name}").is_symlink()
+            (agent / replacement_rel).is_symlink()
             and old.is_symlink()
-            and old.readlink() == REPO_ROOT / "pi-agent/prompts" / name
+            and old.readlink() == REPO_ROOT / "pi-agent" / old_rel
         ):
             old.unlink()
             print(f"removed {old}")

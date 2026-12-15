@@ -29,17 +29,17 @@ The script manages these symlinks:
 
 - `pi-agent/AGENTS.md` to `~/.pi/agent/AGENTS.md`
 - `pi-agent/APPEND_SYSTEM.md` to `~/.pi/agent/APPEND_SYSTEM.md`
-- `pi-agent/prompts/{explore,gh-verify-issue,gh-review-pr,weaviate-core-review-integrations,weaviate-docs-review-integration-docs,woodhouse-coordinate,woodhouse-implement}.md`, `pi-agent/prompts/references/integration-doc-providers.json`, and `pi-agent/workflows/{checkout-snapshot.mjs,coordinate.js,implement-review.js}` to the matching paths under `~/.pi/agent/`, leaving other prompts and scripts alone
+- `pi-agent/prompts/{explore,gh-verify-issue,gh-review-pr,weaviate-core-review-integrations,weaviate-docs-review-integration-docs,woodhouse-coordinate,woodhouse-implement}.md`, `pi-agent/prompts/references/integration-doc-providers.json`, and `pi-agent/workflows/implement-review.js` to the matching paths under `~/.pi/agent/`, leaving other prompts and scripts alone
 - Each Markdown role definition in `pi-agent/agents/` to `~/.pi/agent/agents/<name>.md` (so unmanaged local role files there stay intact; same-name local roles go through conflict confirmation)
 - Each directory in `pi-extensions/` to `~/.pi/agent/extensions/`
 - `skills/` to `~/.agents/skills`
 - Each skill directory in `skills/` (one holding a `SKILL.md`) to `~/.claude/skills/<name>`, so Claude Code reads the same files as Pi. Claude's own entries there (`synced/`, `.trash/`) are left alone.
 
-It leaves `~/.pi/agent/settings.json` unchanged and replaces stale symlinks. After installing the `woodhouse-` prompts, it removes the old `implement.md` and `coordinate.md` links only if they point to this checkout. Where a target is a regular file or directory, an interactive run asks about each one; a confirmed target is moved to a `.trash/` directory beside it before the link is made. `--yes` confirms them all; a non-interactive run without `--yes` refuses before changing anything.
+It leaves `~/.pi/agent/settings.json` unchanged and replaces stale symlinks. After installing the current links, it removes old `prompts/{implement,coordinate}.md` and obsolete `workflows/{checkout-snapshot.mjs,coordinate.js}` links only if they point to this checkout. Where a target is a regular file or directory, an interactive run asks about each one; a confirmed target is moved to a `.trash/` directory beside it before the link is made. `--yes` confirms them all; a non-interactive run without `--yes` refuses before changing anything.
 
 Claude Code may write eval output into a linked skill (`skills/<name>/evals/`), which `.gitignore` excludes.
 
-For terminal Pi, discuss plans in chat. Use [`/explore` and `/woodhouse-implement`](pi-agent/workflows/README.md) to opt in to read-only scouts or a bounded implementation and review attempt. Use [`/woodhouse-coordinate`](pi-agent/workflows/README.md#coordinate-a-broad-objective) to investigate independent behaviors in parallel, apply explicitly requested fixes one writer at a time and verify the combined result. To assess one GitHub item without applying fixes, use [`/gh-verify-issue` or `/gh-review-pr`](pi-agent/workflows/README.md#investigate-a-github-issue-or-pr). [Weaviate cross-repo context](skills/weaviate-context/SKILL.md) points to relevant contracts, callers, and tests.
+For terminal Pi, discuss plans in chat. Use [`/explore` and `/woodhouse-implement`](pi-agent/workflows/README.md) to opt in to read-only scouts or a bounded implementation and review loop. Use [`/woodhouse-coordinate`](pi-agent/workflows/README.md#coordinate-a-broad-objective) to investigate an objective with read-only scouts and then run `implement-review.js` for requested changes. To assess one GitHub item without applying fixes, use [`/gh-verify-issue` or `/gh-review-pr`](pi-agent/workflows/README.md#investigate-a-github-issue-or-pr). [Weaviate cross-repo context](skills/weaviate-context/SKILL.md) points to relevant contracts, callers, and tests.
 
 ## Instruction file placement
 

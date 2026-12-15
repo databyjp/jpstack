@@ -26,6 +26,10 @@ Do not switch branches or create another worktree.
 Leave changes unstaged and uncommitted for human review. Do not push,
 open PRs or issues, or otherwise modify GitHub.
 
+If blocked or if a fix depends on an unresolved product or compatibility
+decision, record it under Deferred findings and finish the report rather
+than waiting for interactive input.
+
 ## Investigation
 
 Audit the provider's in-scope server-side modules, including
@@ -81,7 +85,12 @@ in main and applicable stable branches. Skip active duplicates and
 fixes already present. Do not assume a closed PR represents a technical
 rejection.
 
-Delegate research to subagents where useful.
+Enable native `subagent` with `subagents_enable({})` if needed and omit
+model overrides so `settings.json` selects `scout`, `worker`, and
+`reviewer`. Fan out read-only `scout`s in parallel (`workflow: "parallel"`,
+`worktree: false`, `options: {agentScope: "user", context: "fresh",
+mission: false}`) when auditing multiple modules, service variants, or
+sibling repositories.
 
 ## Implementation
 
@@ -96,7 +105,10 @@ materially affects cost or behavior, or requires substantial
 architectural changes.
 
 Preserve working configurations and backwards compatibility. Do not
-replace supported models merely because newer alternatives exist.
+replace supported models merely because newer alternatives exist. Do not
+tighten validation in ways that reject previously persisted schemas at
+restore time or silently change vector dimensions for existing
+collections; report those under Deferred findings instead.
 
 When modifying shared implementations, identify affected consumers
 and verify their behavior remains correct.
@@ -107,14 +119,42 @@ afterwards.
 
 Do not modify sibling repositories or make billable provider requests.
 
+Delegate code edits and review through `workflows/implement-review.js`
+under Pi's agent home (default `~/.pi/agent`) rather than editing files
+directly in the parent:
+
+```js
+subagent({workflow: script, cwd: checkout, async: true, options: {mission: false},
+  args: {checkout, task, review: true}})
+```
+
+Keep coupled fixes in one `worker`. Split independent modules into
+sequential `implement-review.js` calls only when seams are genuinely
+independent; pass `review: false` on intermediate seams and `review: true`
+with a non-empty `reviewContext` (summarizing all seams, checks, and
+compatibility constraints) on the final seam so one fresh `reviewer`
+evaluates the combined diff. Omit `reviewContext` when unused
+(`pi-subagents` rejects empty strings in `args`). Never run two writers
+concurrently in one checkout. Inspect `git status`, `git diff`, and test
+results yourself after each run. On a transient launch or tool failure
+(`ok: false`), check partial state and retry once before stopping.
+
 ## Independent review
 
-Have a fresh reviewer subagent independently challenge substantive
-findings, investigate missed defects and review the implementation
-for regressions, compatibility risks and unnecessary changes.
+When fixes were applied, `implement-review.js` runs a fresh read-only
+`reviewer` with `code-review` on the combined diff. Challenge its findings
+against the actual diff and primary evidence: reject false positives with
+evidence, defer non-blocking nits or compatibility decisions, and send
+accepted blockers back to `implement-review.js` with `resumeWorkerId`
+(falling back to a fresh worker if resume is rejected) and a non-empty
+`reviewContext` (up to 2 fix rounds per seam).
 
-Resolve disagreements using primary evidence. Run relevant tests
-and review the final diff before reporting.
+If no fixes were applied, still run one fresh read-only `reviewer`
+subagent (`worktree: false`, `options: {agentScope: "user",
+context: "fresh", mission: false}`) to challenge substantive audit
+findings and check for missed defects.
+
+Run relevant tests and review the final diff before reporting.
 
 ## Report
 
