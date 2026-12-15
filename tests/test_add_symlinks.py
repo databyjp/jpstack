@@ -49,6 +49,7 @@ class AddSymlinksCliTests(unittest.TestCase):
                 "prompts/gh-verify-issue.md",
                 "prompts/implement.md",
                 "prompts/references/integration-doc-providers.json",
+                "prompts/weaviate-core-review-integrations.md",
                 "prompts/weaviate-docs-review-integration-docs.md",
                 "workflows/implement-review.js",
             ):

@@ -1,6 +1,16 @@
-# Audit and update Weaviate's model provider integrations
+---
+description: Audit Weaviate core integrations for a model provider and apply verified fixes for human review.
+argument-hint: "<provider> [focus]"
+---
 
-Provider: OpenAI
+# Audit and update Weaviate's `$1` integrations
+
+Provider: `$1`
+Focus: `${@:2}`
+
+If `Provider` is blank, stop and ask which provider to audit.
+If `Focus` is supplied, limit the audit and fixes to that scope.
+Otherwise, audit all modules and service variants for this provider.
 
 Audit Weaviate's integrations with the specified provider for correctness,
 compatibility with current provider APIs, and support for current-generation
@@ -8,7 +18,8 @@ models. Implement all eligible fixes in the current worktree.
 
 ## Checkout
 
-Record the branch, HEAD SHA and working tree status before proceeding.
+Run only in the current `weaviate/weaviate` checkout or fork. Stop if
+outside it. Record the branch, HEAD SHA and working tree status before proceeding.
 Stop if there are uncommitted changes or the checkout is behind origin/main.
 Do not switch branches or create another worktree.
 
@@ -17,12 +28,12 @@ open PRs or issues, or otherwise modify GitHub.
 
 ## Investigation
 
-Audit all server-side modules associated with the provider, including
+Audit the provider's in-scope server-side modules, including
 generative, vectorizer, multimodal and reranker modules. Consider them
 in conjunction with their corresponding implementations in the
 Weaviate Python client.
 
-Include all supported service variants, such as OpenAI and Azure
+Cover the applicable service variants, such as OpenAI and Azure
 OpenAI, Google Vertex AI and the Gemini API (Google AI Studio), or
 AWS Bedrock and SageMaker. Assess their distinct API contracts
 independently, even where they share an implementation.
@@ -52,6 +63,11 @@ resolved at request time, and assess the impact of proposed changes
 on existing collections.
 
 ## Verification
+
+Look up `$1` case-insensitively in
+`~/.pi/agent/prompts/references/integration-doc-providers.json`.
+Use `startingReferences` as a starting point, not a scope limit. Find
+primary sources for any unlisted provider or service variant.
 
 Verify findings against the latest released versions of Weaviate and
 the Python client, and official provider documentation. Record the
