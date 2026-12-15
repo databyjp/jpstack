@@ -138,7 +138,7 @@ const reviewer = await runs.run("review", {
   agent: "reviewer", agentScope: "user", cwd: checkout, worktree: false, context: "fresh", skill: ["code-review"],
   outputSchema: reviewSchema, output: "review.json",
   task: [
-    "Read-only independent code-review: Spec, Behavior and blast radius, Standards. No shell or edits.",
+    "Read-only independent review. No shell or edits. Read and apply the code-review skill. Return incomplete if the skill is unavailable.",
     "Inspect the actual checkout with watchdog_diff and read relevant untracked files. Narrow truncated diffs and distinguish pre-existing changes.",
     ...ownership,
     JSON.stringify({ brief, fixes, workerReport: handoff.implementation, runtimePassed: ids(runtimeChecks) }),

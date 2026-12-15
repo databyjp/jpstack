@@ -19,6 +19,8 @@ Use [`/woodhouse-coordinate`](../prompts/woodhouse-coordinate.md) when the work 
 2. The parent groups coupled changes under one writer and calls [implement-review.js](implement-review.js) for each group in dependency order. Each writer gets a fresh code review. `protectedFiles` identifies paths changed by other groups. The script blocks reported overlap. The parent also checks those paths before and after each writer, including resumed corrections.
 3. A fresh set of workers challenges the same behaviors in parallel without the earlier conclusions. A separate `reviewer` checks the combined diff and verification evidence against the original objective, including interactions and missed areas. This step also runs when no files changed. The parent adjudicates findings and repeats verification and integrated review after corrections. Each group gets at most two correction rounds in total.
 
+Both the individual and integrated reviewers must read and apply [code-review](../../skills/code-review/SKILL.md). The investigation and verification workers use [verification](../../skills/verification/SKILL.md) so they can also report defects that predate the diff.
+
 The [snapshot helper](checkout-snapshot.mjs) compares HEAD, the tracked diff and non-ignored untracked files. Run `node ~/.pi/agent/workflows/checkout-snapshot.mjs` from the Git root, optionally followed by literal paths to check just those files. It rejects staged changes. A matching digest checks the state at two points, not intervening writes. Keep the checkout exclusive. The parent sequences phases and tracks ownership in chat; the scripts do not lock files or enforce a read-only filesystem.
 
 ## Try a round
