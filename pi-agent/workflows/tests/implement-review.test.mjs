@@ -79,8 +79,28 @@ test("one round returns findings; a separate fix resumes the worker and gets a f
     assert.equal(call.worktree, false);
     assert.equal(call.context, "fresh");
     assert.equal(call.async, undefined);
-    if (call.agent === "reviewer") assert.deepEqual(call.skill, ["code-review"]);
+    if (call.agent === "reviewer") {
+      assert.deepEqual(call.skill, ["code-review"]);
+      assert.match(call.task, /read and apply the code-review skill/i);
+    }
   }
+});
+
+test("a serial handoff protects other writers' files on initial and correction rounds", async () => {
+  const protectedFiles = ["src/client.js"];
+  const args = { checkout, brief, protectedFiles };
+  const calls = [];
+  const first = await round(args, { worker: writer("W", work), review: reply("R", clean) }, calls);
+  assert.equal(first.status, "reviewed");
+  for (const call of calls) assert.match(call.task, /src\/client\.js/);
+
+  const fix = { ...args, resumeWorkerId: first.workerId, fixes: ["Preserve zero"] };
+  const overlap = { ...work, changedFiles: [...work.changedFiles, ...protectedFiles] };
+  const result = await round(fix, { worker: writer("W2", overlap) }, calls);
+  assert.equal(result.status, "blocked");
+  assert.match(result.reason, /src\/client\.js/);
+  assert.match(calls[2].task, /src\/client\.js/);
+  assert.equal((await round({ ...args, protectedFiles: ["../outside"] }, {})).status, "blocked");
 });
 
 test("a broken fix request or invalid check cannot accidentally start a writer", async () => {

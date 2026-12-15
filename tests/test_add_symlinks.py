@@ -44,14 +44,14 @@ class AddSymlinksCliTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             for name in (
-                "prompts/coordinate.md",
                 "prompts/explore.md",
                 "prompts/gh-review-pr.md",
                 "prompts/gh-verify-issue.md",
-                "prompts/implement.md",
                 "prompts/references/integration-doc-providers.json",
                 "prompts/weaviate-core-review-integrations.md",
                 "prompts/weaviate-docs-review-integration-docs.md",
+                "prompts/woodhouse-coordinate.md",
+                "prompts/woodhouse-implement.md",
                 "workflows/checkout-snapshot.mjs",
                 "workflows/coordinate.js",
                 "workflows/implement-review.js",
@@ -66,6 +66,22 @@ class AddSymlinksCliTests(unittest.TestCase):
                 self.assertFalse((agent / name).is_symlink())
                 self.assertEqual((agent / name).read_text(), "personal")
             self.assertFalse((agent / "workflows/tests").exists())
+
+    def test_apply_retires_only_this_checkouts_old_prompt_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            prompts = home / ".pi/agent/prompts"
+            prompts.mkdir(parents=True)
+            old = prompts / "implement.md"
+            old.symlink_to(REPO_ROOT / "pi-agent/prompts/implement.md")
+            personal = prompts / "coordinate.md"
+            personal.symlink_to(home / "personal.md")
+
+            result = self.run_script(home)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(old.is_symlink())
+            self.assertEqual(personal.readlink(), home / "personal.md")
 
     def test_apply_leaves_existing_pi_settings_unchanged(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -1,6 +1,8 @@
 /* One worker pass and one fresh review in the same checkout. The parent supplies the
  * brief each time and, for fixes only, the last workerId and approved fixes. A reviewed
- * result includes findings, not approval. Invalid handoffs block; launch failures propagate.
+ * result includes findings, not approval. For serial work, protectedFiles names
+ * paths owned by other writers. Reported overlap blocks; the parent checks the
+ * actual diff between rounds. Invalid handoffs block; launch failures propagate.
  */
 const text = (maxLength) => ({ type: "string", minLength: 1, maxLength });
 const list = (items, maxItems) => ({ type: "array", items, maxItems });
@@ -17,7 +19,7 @@ const requestSchema = object({
     scope: text(2400), constraints: list(text(600), 10),
     checks: list(object({ id, run: text(400) }, { verify: bool }), 10),
   }),
-}, { resumeWorkerId: id, fixes: list(text(800), 12) });
+}, { resumeWorkerId: id, fixes: list(text(800), 12), protectedFiles: list(text(500), 64) });
 const workerSchema = object({
   outcome: choice("implemented", "blocked", "needs_decision"),
   changedFiles: list(text(500), 60),
@@ -68,6 +70,8 @@ function workerProblem(worker, workerChecks, resumeWorkerId) {
   if (!report.changedFiles.length || !unique(report.changedFiles) || !report.changedFiles.every(repoRelative)) {
     return "Worker did not report distinct changed files relative to the checkout.";
   }
+  const overlap = report.changedFiles.find((path) => protectedFiles.includes(path));
+  if (overlap) return `Worker reported changing another writer's file: ${overlap}`;
   if (!report.noStagedFiles) return "Worker reported staged changes.";
   const supported = (check) => check.outcome === "passed" || (resumeWorkerId && check.outcome === "reused");
   if (!covers(ids(workerChecks), ids(report.checks)) || !report.checks.every(supported)) {
@@ -88,9 +92,12 @@ function verificationProblem(acceptance, verify) {
 }
 
 if (!matches(requestSchema, args) || !unique(ids(args.brief.checks))) {
-  return { status: "blocked", reason: "Expected an absolute checkout and a brief with distinct check IDs. See /implement." };
+  return { status: "blocked", reason: "Expected an absolute checkout and a brief with distinct check IDs. See /woodhouse-implement." };
 }
-const { checkout, brief, resumeWorkerId, fixes } = args;
+const { checkout, brief, resumeWorkerId, fixes, protectedFiles = [] } = args;
+if (!unique(protectedFiles) || !protectedFiles.every(repoRelative)) {
+  return { status: "blocked", reason: "Expected distinct protected files relative to the checkout." };
+}
 if (Boolean(resumeWorkerId) !== Boolean(fixes) || fixes?.length === 0) {
   return { status: "blocked", reason: "A fix round needs both resumeWorkerId and nonempty fixes." };
 }
@@ -107,8 +114,12 @@ const acceptance = {
   ...(verify.length ? { level: "verified", verify } : { level: "checked" }),
 };
 
+const ownership = protectedFiles.length
+  ? [`Other writers own these paths: ${JSON.stringify(protectedFiles)}. Preserve them. Report only this assignment's paths across rounds; stop if it requires overlap.`]
+  : [];
 const task = [
   `Work only in ${checkout}. No staging, commits or unrelated edits. Pause for unapproved decisions.`,
+  ...ownership,
   JSON.stringify({ ...brief, checks: workerChecks }),
   fixes ? `Address only these approved fixes: ${JSON.stringify(fixes)}` : "Implement the agreed brief.",
   "Run the listed checks and report concrete evidence per ID. On fixes, rerun affected or inconclusive checks only; for reused passes give the earlier result and why it still applies.",
@@ -129,6 +140,7 @@ const reviewer = await runs.run("review", {
   task: [
     "Read-only independent code-review: Spec, Behavior and blast radius, Standards. No shell or edits.",
     "Inspect the actual checkout with watchdog_diff and read relevant untracked files. Narrow truncated diffs and distinguish pre-existing changes.",
+    ...ownership,
     JSON.stringify({ brief, fixes, workerReport: handoff.implementation, runtimePassed: ids(runtimeChecks) }),
     "Assess what the checks prove and whether reused evidence still applies. Flag material gaps. On fixes focus on the correction and its impact.",
     "Use structured_output. Pin the snapshot in evidence, list every in-scope path reviewed and cite each finding with a distinct ID. Return incomplete if scope or coverage is uncertain.",

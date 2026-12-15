@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install jpstack configuration as symlinks into the home directory.
 
-Links the Pi instruction files, extensions, prompts and workflow script, the
+Links the Pi instruction files, extensions, prompts and workflow scripts, the
 shared ``skills/`` tree for Pi, and one link per skill into ``~/.claude/skills/``
 so Claude Code reads the same files. Real files or directories are replaced
 only with confirmation: interactively one by one, or all at once with
@@ -47,10 +47,13 @@ def desired_links(home: Path) -> list[tuple[Path, Path]]:
             "prompts/explore.md",
             "prompts/gh-review-pr.md",
             "prompts/gh-verify-issue.md",
-            "prompts/implement.md",
             "prompts/references/integration-doc-providers.json",
             "prompts/weaviate-core-review-integrations.md",
             "prompts/weaviate-docs-review-integration-docs.md",
+            "prompts/woodhouse-coordinate.md",
+            "prompts/woodhouse-implement.md",
+            "workflows/checkout-snapshot.mjs",
+            "workflows/coordinate.js",
             "workflows/implement-review.js",
         )
     )
@@ -123,6 +126,17 @@ def apply(home: Path, confirm: Callable[[Path, Path], bool] | None = None) -> in
             print(f"moved {target} -> {moved}")
         target.symlink_to(source, target_is_directory=source.is_dir())
         print(f"linked {target} -> {source}")
+    # Retire only links installed by this checkout, after installing their replacements.
+    prompts = home / ".pi/agent/prompts"
+    for name in ("implement.md", "coordinate.md"):
+        old = prompts / name
+        if (
+            (prompts / f"woodhouse-{name}").is_symlink()
+            and old.is_symlink()
+            and old.readlink() == REPO_ROOT / "pi-agent/prompts" / name
+        ):
+            old.unlink()
+            print(f"removed {old}")
     return kept
 
 

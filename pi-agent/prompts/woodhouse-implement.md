@@ -4,7 +4,7 @@ description: Implement an agreed change with one writer, fresh review and target
 
 Notes: $@
 
-`/implement` authorizes one attempt in the current checkout, including targeted read-only scouts if needed. The parent never edits. Do not stage, commit or expand scope. Record HEAD and existing changes; stop for staged files, unresolved overlap or another writer. Resolve material context gaps before dispatch. If a decision is missing, ask and wait for a new `/implement`.
+`/woodhouse-implement` authorizes one attempt in the current checkout, including targeted read-only scouts if needed. The parent never edits. Do not stage, commit or expand scope. Record HEAD and existing changes; stop for staged files, unresolved overlap or another writer. Resolve material context gaps before dispatch. If a decision is missing, ask and wait for a new `/woodhouse-implement`.
 
 Build a short, self-contained brief from chat. Include relevant citations and pre-existing edits in constraints. Choose checks from the repo's instructions, existing tests and the behavior at risk. Give each check one owner: the worker by default, or `verify:true` only for an agreed runtime `git diff --check`. Do not add a routine second test run.
 
