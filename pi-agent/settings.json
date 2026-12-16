@@ -3,8 +3,8 @@
     "enabled": true
   },
   "defaultProvider": "openai",
-  "defaultModel": "gpt-6.3-astra",
-  "defaultThinkingLevel": "xhigh",
+  "defaultModel": "gpt-6.2-astra",
+  "defaultThinkingLevel": "high",
   "deviceId": "b27f4e09-004e-409a-a5d6-cb686c6200d4",
   "hideThinkingBlock": true,
   "lastChangelogVersion": "1.8.0",
@@ -48,7 +48,7 @@
       "reviewer": {
         "advertise": true,
         "description": "Independent code review in fresh context. Use the default Astra model unless the user explicitly requests an Opus second opinion.",
-        "model": "openai/gpt-6.3-astra",
+        "model": "openai/gpt-6.2-sol",
         "thinking": "xhigh",
         "defaultContext": "fresh",
         "inheritGlobalContext": true,
@@ -94,6 +94,7 @@
         "openai/gpt-6-luna",
         "openai/gpt-6.1-terra",
         "openai/gpt-6.2-sol",
+        "openai/gpt-6.2-astra",
         "openai/gpt-6.3-astra",
         "claude-code/claude-opus-5-5"
       ],
@@ -112,6 +113,7 @@
         },
         "reviewer": {
           "allow": [
+            "openai/gpt-6.2-astra",
             "openai/gpt-6.3-astra",
             "claude-code/claude-opus-5-5"
           ]
