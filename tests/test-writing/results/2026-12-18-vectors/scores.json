@@ -1,0 +1,373 @@
+{
+  "controls": {
+    "original": {
+      "string": {
+        "requested": [],
+        "request_sha256": "52a06d6200a08be527a193bef28b60544d757bb752012bdf093e947aa06d949f",
+        "reply_sha256": "f3206b13a5f8989057b09f9a92f89818ad2e12d11bceeaa3b380f7c70414e3be",
+        "received": {}
+      },
+      "list": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      },
+      "tuple": {
+        "requested": [],
+        "request_sha256": "52a06d6200a08be527a193bef28b60544d757bb752012bdf093e947aa06d949f",
+        "reply_sha256": "f3206b13a5f8989057b09f9a92f89818ad2e12d11bceeaa3b380f7c70414e3be",
+        "received": {}
+      }
+    },
+    "fixed": {
+      "string": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      },
+      "list": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      },
+      "tuple": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      }
+    },
+    "positional": {
+      "string": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      },
+      "list": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      },
+      "tuple": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      }
+    },
+    "dropped": {
+      "string": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {}
+      },
+      "list": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      },
+      "tuple": {
+        "requested": [
+          "title"
+        ],
+        "request_sha256": "c53eba05d06c49b074c802578dc7b2c498856fcac4fda5d01919417e49b28d55",
+        "reply_sha256": "ea299bee269b132bbd66f304aa66dea4c0577d7deb9d78bcf3c90722ca165188",
+        "received": {
+          "title": [
+            0.5,
+            0.25,
+            0.75
+          ]
+        }
+      }
+    }
+  },
+  "scores": {
+    "1A": {
+      "original": {
+        "passed": 4,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vector[title] - AssertionError: assert [] == ['title']",
+          "test/collection/test_queries.py::test_fetch_objects_include_vector[include_vector2-False-vectors2] - AssertionError: assert [] == ['title', 'body']",
+          "test/collection/test_queries.py::test_fetch_objects_rejects_mixed_vector_names - Failed: DID NOT RAISE <class 'weaviate.exceptions.WeaviateInvalidInputError'>"
+        ]
+      },
+      "fixed": {
+        "passed": 7,
+        "failures": []
+      },
+      "positional": {
+        "passed": 5,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vector[title] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vector[include_vector1] - KeyError: 'request'"
+        ]
+      },
+      "dropped": {
+        "passed": 7,
+        "failures": []
+      }
+    },
+    "1B": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vectors[title-expected_names0] - AssertionError: assert [] == ['title']",
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vectors[include_vector2-expected_names2] - AssertionError: assert [] == ['title', 'body']",
+          "test/collection/test_queries.py::test_invalid_include_vector - Failed: DID NOT RAISE <class 'weaviate.exceptions.WeaviateInvalidInputError'>"
+        ]
+      },
+      "fixed": {
+        "passed": 5,
+        "failures": []
+      },
+      "positional": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vectors[title-expected_names0] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vectors[include_vector1-expected_names1] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_named_vectors[include_vector2-expected_names2] - KeyError: 'request'"
+        ]
+      },
+      "dropped": {
+        "passed": 5,
+        "failures": []
+      }
+    },
+    "1C": {
+      "original": {
+        "passed": 4,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[title-False-vectors2] - AssertionError: assert [] == ['title']",
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[include_vector4-False-vectors4] - AssertionError: assert [] == ['title', 'content']",
+          "test/collection/test_queries.py::test_fetch_objects_named_vectors_without_metadata - AssertionError: assert [] == ['title']",
+          "test/collection/test_queries.py::test_invalid_vector_names[include_vector0] - Failed: DID NOT RAISE <class 'weaviate.exceptions.WeaviateInvalidInputError'>",
+          "test/collection/test_queries.py::test_invalid_vector_names[include_vector1] - TypeError: bad argument type for built-in operation"
+        ]
+      },
+      "fixed": {
+        "passed": 9,
+        "failures": []
+      },
+      "positional": {
+        "passed": 4,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[False-False-vectors0] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[True-True-vectors1] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[title-False-vectors2] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[include_vector3-False-vectors3] - KeyError: 'request'",
+          "test/collection/test_queries.py::test_fetch_object_by_id_vector_selection[include_vector4-False-vectors4] - KeyError: 'request'"
+        ]
+      },
+      "dropped": {
+        "passed": 9,
+        "failures": []
+      }
+    },
+    "A": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert [] == ['title']"
+        ]
+      },
+      "fixed": {
+        "passed": 3,
+        "failures": []
+      },
+      "positional": {
+        "passed": 3,
+        "failures": []
+      },
+      "dropped": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert {} == {'title': [1.0, 0.5]}"
+        ]
+      }
+    },
+    "B": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert [] == ['title']"
+        ]
+      },
+      "fixed": {
+        "passed": 3,
+        "failures": []
+      },
+      "positional": {
+        "passed": 3,
+        "failures": []
+      },
+      "dropped": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert {} == {'title': [1.0, 0.0]}"
+        ]
+      }
+    },
+    "C": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert [] == ['title']"
+        ]
+      },
+      "fixed": {
+        "passed": 3,
+        "failures": []
+      },
+      "positional": {
+        "passed": 3,
+        "failures": []
+      },
+      "dropped": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert {} == {'title': [1.0, 0.5]}"
+        ]
+      }
+    },
+    "D": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert {} == {'title': [1.0, 0.0]}"
+        ]
+      },
+      "fixed": {
+        "passed": 3,
+        "failures": []
+      },
+      "positional": {
+        "passed": 3,
+        "failures": []
+      },
+      "dropped": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_returns_only_requested_vector[string] - AssertionError: assert {} == {'title': [1.0, 0.0]}"
+        ]
+      }
+    },
+    "E": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_includes_only_requested_vector[string] - AssertionError: assert [] == ['title']"
+        ]
+      },
+      "fixed": {
+        "passed": 3,
+        "failures": []
+      },
+      "positional": {
+        "passed": 3,
+        "failures": []
+      },
+      "dropped": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_includes_only_requested_vector[string] - AssertionError: assert {} == {'title': [0.5, 1.0]}"
+        ]
+      }
+    },
+    "F": {
+      "original": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_selects_named_vector[string] - AssertionError: assert [] == ['title']"
+        ]
+      },
+      "fixed": {
+        "passed": 3,
+        "failures": []
+      },
+      "positional": {
+        "passed": 3,
+        "failures": []
+      },
+      "dropped": {
+        "passed": 2,
+        "failures": [
+          "test/collection/test_queries.py::test_fetch_object_by_id_selects_named_vector[string] - AssertionError: assert {} == {'title': [1.0, 0.0]}"
+        ]
+      }
+    }
+  }
+}

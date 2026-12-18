@@ -1,0 +1,114 @@
+diff --git a/weaviate/collections/aggregations/base_executor.py b/weaviate/collections/aggregations/base_executor.py
+index e4e2069..7bdf161 100644
+--- a/weaviate/collections/aggregations/base_executor.py
++++ b/weaviate/collections/aggregations/base_executor.py
+@@ -40,12 +40,17 @@ class _BaseExecutor(Generic[ConnectionType]):
+         self._name = name
+         self._tenant = tenant
+         self._consistency_level = consistency_level
+-        self._grpc = _AggregateGRPC(
+-            weaviate_version=connection._weaviate_version,
+-            name=name,
+-            tenant=tenant,
+-            consistency_level=consistency_level,
+-            validate_arguments=validate_arguments,
++        self._validate_arguments = validate_arguments
++
++    @property
++    def _grpc(self) -> _AggregateGRPC:
++        """Use the current server version even if the collection predates connect()."""
++        return _AggregateGRPC(
++            weaviate_version=self._connection._weaviate_version,
++            name=self._name,
++            tenant=self._tenant,
++            consistency_level=self._consistency_level,
++            validate_arguments=self._validate_arguments,
+         )
+ 
+     def _to_result(
+diff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py
+index 5c568ee..e9aad72 100644
+--- a/weaviate/collections/queries/base_executor.py
++++ b/weaviate/collections/queries/base_executor.py
+@@ -86,8 +86,11 @@ class _BaseExecutor(Generic[ConnectionType]):
+         self._references = references
+         self._validate_arguments = validate_arguments
+ 
+-        self._query = _QueryGRPC(
+-            connection._weaviate_version,
++    @property
++    def _query(self) -> _QueryGRPC:
++        """Use the current server version even if the collection predates connect()."""
++        return _QueryGRPC(
++            self._connection._weaviate_version,
+             self._name,
+             self.__tenant,
+             self.__consistency_level,
+diff --git a/test/collection/test_request_version.py b/test/collection/test_request_version.py
+new file mode 100644
+index 0000000..b9d409d
+--- /dev/null
++++ b/test/collection/test_request_version.py
+@@ -0,0 +1,62 @@
++from unittest.mock import AsyncMock, Mock
++
++import pytest
++
++from weaviate import WeaviateAsyncClient, WeaviateClient
++from weaviate.connect import ConnectionParams
++from weaviate.connect.v4 import Connection, ConnectionAsync
++from weaviate.proto.v1 import aggregate_pb2, base_search_pb2, search_get_pb2
++
++
++def _mock_transport(
++    connection: Connection, monkeypatch: pytest.MonkeyPatch, version: str
++) -> tuple[Mock, Mock]:
++    mock = AsyncMock if isinstance(connection, ConnectionAsync) else Mock
++    monkeypatch.setattr(connection, "_open_connections_rest", mock(return_value=None))
++    monkeypatch.setattr(connection, "open_connection_grpc", Mock())
++    monkeypatch.setattr(connection, "get_meta", mock(return_value={"version": version}))
++    search = mock(return_value=search_get_pb2.SearchReply())
++    aggregate = mock(return_value=aggregate_pb2.AggregateReply())
++    monkeypatch.setattr(connection, "grpc_search", search)
++    monkeypatch.setattr(connection, "grpc_aggregate", aggregate)
++    return search, aggregate
++
++
++def _assert_hybrid_alpha(hybrid: base_search_pb2.Hybrid, use_alpha_param: bool) -> None:
++    assert hybrid.use_alpha_param is use_alpha_param
++    assert hybrid.HasField("alpha_param") is use_alpha_param
++    assert hybrid.alpha_param == (0.25 if use_alpha_param else 0.0)
++    assert hybrid.alpha == (0.0 if use_alpha_param else 0.25)
++
++
++def test_collection_uses_connected_version(monkeypatch: pytest.MonkeyPatch) -> None:
++    client = WeaviateClient(
++        ConnectionParams.from_url("http://localhost:8080", 50051), skip_init_checks=True
++    )
++    collection = client.collections.use("Articles")
++
++    for version, use_alpha_param in [("1.36.7", True), ("1.36.6", False)]:
++        search, aggregate = _mock_transport(client._connection, monkeypatch, version)
++        with client:
++            collection.query.hybrid("cats", alpha=0.25)
++            _assert_hybrid_alpha(search.call_args.kwargs["request"].hybrid_search, use_alpha_param)
++
++            collection.aggregate.hybrid("cats", alpha=0.25, object_limit=5)
++            _assert_hybrid_alpha(aggregate.call_args.kwargs["request"].hybrid, use_alpha_param)
++
++
++@pytest.mark.asyncio
++async def test_async_collection_uses_connected_version(monkeypatch: pytest.MonkeyPatch) -> None:
++    client = WeaviateAsyncClient(
++        ConnectionParams.from_url("http://localhost:8080", 50051), skip_init_checks=True
++    )
++    collection = client.collections.use("Articles")
++
++    for version, use_alpha_param in [("1.36.7", True), ("1.36.6", False)]:
++        search, aggregate = _mock_transport(client._connection, monkeypatch, version)
++        async with client:
++            await collection.query.hybrid("cats", alpha=0.25)
++            _assert_hybrid_alpha(search.call_args.kwargs["request"].hybrid_search, use_alpha_param)
++
++            await collection.aggregate.hybrid("cats", alpha=0.25, object_limit=5)
++            _assert_hybrid_alpha(aggregate.call_args.kwargs["request"].hybrid, use_alpha_param)

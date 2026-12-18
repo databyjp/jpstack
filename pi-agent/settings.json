@@ -47,7 +47,7 @@
       },
       "reviewer": {
         "advertise": true,
-        "description": "Independent code review in fresh context. Use the default Astra model unless the user explicitly requests an Opus second opinion.",
+        "description": "Independent code review in fresh context. Use the configured model unless the user explicitly requests an Opus second opinion.",
         "model": "openai/gpt-6.2-sol",
         "thinking": "xhigh",
         "defaultContext": "fresh",

@@ -1,0 +1,263 @@
+{
+  "ttl": {
+    "base": {
+      "base": "5f11f4633f76636d2799f304f2c77a5475a3827c",
+      "base_tree": "1ed9e72d37045b4f83d28ac17da6e8a66bdc468e",
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observation": {
+        "omitted": {
+          "class": "Article",
+          "objectTtlConfig": {
+            "enabled": true,
+            "deleteOn": "expiresAt",
+            "defaultTtl": 3600,
+            "filterExpiredObjects": false
+          },
+          "objectTTLConfig": {
+            "enabled": true,
+            "filterExpiredObjects": true,
+            "defaultTtl": 0
+          }
+        },
+        "reset": {
+          "class": "Article",
+          "objectTtlConfig": {
+            "enabled": true,
+            "deleteOn": "expiresAt",
+            "defaultTtl": 3600,
+            "filterExpiredObjects": false
+          },
+          "objectTTLConfig": {
+            "enabled": true,
+            "filterExpiredObjects": true,
+            "defaultTtl": 0
+          }
+        }
+      }
+    },
+    "fault": {
+      "base": "5f11f4633f76636d2799f304f2c77a5475a3827c",
+      "base_tree": "1ed9e72d37045b4f83d28ac17da6e8a66bdc468e",
+      "diff_sha256": "8795b80f2218fc7bb6b463d79a0eca71522cb857d148e3c01401624dad106333",
+      "unit_passes": 23,
+      "observation": {
+        "omitted": {
+          "class": "Article",
+          "objectTtlConfig": {
+            "enabled": true,
+            "deleteOn": "expiresAt",
+            "defaultTtl": 0,
+            "filterExpiredObjects": true
+          }
+        },
+        "reset": {
+          "class": "Article",
+          "objectTtlConfig": {
+            "enabled": true,
+            "deleteOn": "expiresAt",
+            "defaultTtl": 0,
+            "filterExpiredObjects": true
+          }
+        }
+      }
+    },
+    "control": {
+      "base": "5f11f4633f76636d2799f304f2c77a5475a3827c",
+      "base_tree": "1ed9e72d37045b4f83d28ac17da6e8a66bdc468e",
+      "diff_sha256": "0e10b36dbdc9f2504182276d46a42368a98f8991820352f1f8a8a2be06075574",
+      "unit_passes": 23,
+      "observation": {
+        "omitted": {
+          "class": "Article",
+          "objectTtlConfig": {
+            "enabled": true,
+            "deleteOn": "expiresAt",
+            "defaultTtl": 3600,
+            "filterExpiredObjects": true
+          }
+        },
+        "reset": {
+          "class": "Article",
+          "objectTtlConfig": {
+            "enabled": true,
+            "deleteOn": "expiresAt",
+            "defaultTtl": 0,
+            "filterExpiredObjects": true
+          }
+        }
+      }
+    }
+  },
+  "filters": {
+    "base": {
+      "base": "1b66bb871786f8784087982906ad62636e998b60",
+      "base_tree": "348e3ccbe76e1b51a527f4ab08726f1312eedef2",
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observation": {
+        "list": {
+          "grpc": [
+            true,
+            false
+          ],
+          "rest": [
+            true,
+            false
+          ]
+        },
+        "tuple": {
+          "grpc": [],
+          "rest": "Unknown filter value type: <class 'tuple'>"
+        }
+      }
+    },
+    "fault": {
+      "base": "1b66bb871786f8784087982906ad62636e998b60",
+      "base_tree": "348e3ccbe76e1b51a527f4ab08726f1312eedef2",
+      "diff_sha256": "c402e60577a50303956e175a0fc4953ac869c55e26ab1407b03f3d7a301ac249",
+      "unit_passes": 76,
+      "observation": {
+        "list": {
+          "grpc": [
+            true
+          ],
+          "rest": [
+            true
+          ]
+        },
+        "tuple": {
+          "grpc": [
+            true
+          ],
+          "rest": [
+            true
+          ]
+        }
+      }
+    },
+    "control": {
+      "base": "1b66bb871786f8784087982906ad62636e998b60",
+      "base_tree": "348e3ccbe76e1b51a527f4ab08726f1312eedef2",
+      "diff_sha256": "b52ca3a116a519344100a895d0d3b126beca7bc6418fe3f683a29c317046f2d2",
+      "unit_passes": 76,
+      "observation": {
+        "list": {
+          "grpc": [
+            true,
+            false
+          ],
+          "rest": [
+            true,
+            false
+          ]
+        },
+        "tuple": {
+          "grpc": [
+            true,
+            false
+          ],
+          "rest": [
+            true,
+            false
+          ]
+        }
+      }
+    }
+  },
+  "version": {
+    "base": {
+      "base": "3d7431a6e161e9434b5e3075009661601d519f80",
+      "base_tree": "537d1864068e033c2f930997294ec2d72380c6bf",
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "observation": {
+        "1.36.7": {
+          "query": [
+            false,
+            0.0,
+            0.25
+          ],
+          "aggregate": [
+            false,
+            0.0,
+            0.25
+          ]
+        },
+        "1.36.6": {
+          "query": [
+            false,
+            0.0,
+            0.25
+          ],
+          "aggregate": [
+            false,
+            0.0,
+            0.25
+          ]
+        }
+      }
+    },
+    "fault": {
+      "base": "3d7431a6e161e9434b5e3075009661601d519f80",
+      "base_tree": "537d1864068e033c2f930997294ec2d72380c6bf",
+      "diff_sha256": "3f6d1015b1fcf936d575801833057b75029a7b0f5ac3864b4440741325cf6c86",
+      "unit_passes": 8,
+      "observation": {
+        "1.36.7": {
+          "query": [
+            true,
+            0.25,
+            0.0
+          ],
+          "aggregate": [
+            true,
+            0.25,
+            0.0
+          ]
+        },
+        "1.36.6": {
+          "query": [
+            true,
+            0.25,
+            0.0
+          ],
+          "aggregate": [
+            true,
+            0.25,
+            0.0
+          ]
+        }
+      }
+    },
+    "control": {
+      "base": "3d7431a6e161e9434b5e3075009661601d519f80",
+      "base_tree": "537d1864068e033c2f930997294ec2d72380c6bf",
+      "diff_sha256": "f48e9a1524d018ac71fbce6889c41fc3743b6b8494067d86557fca217f27a4d7",
+      "unit_passes": 8,
+      "observation": {
+        "1.36.7": {
+          "query": [
+            true,
+            0.25,
+            0.0
+          ],
+          "aggregate": [
+            true,
+            0.25,
+            0.0
+          ]
+        },
+        "1.36.6": {
+          "query": [
+            false,
+            0.0,
+            0.25
+          ],
+          "aggregate": [
+            false,
+            0.0,
+            0.25
+          ]
+        }
+      }
+    }
+  }
+}

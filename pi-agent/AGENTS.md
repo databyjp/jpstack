@@ -35,33 +35,18 @@ authorized.
 
 ### Weaviate core and SDKs
 
-Treat Weaviate core and its SDKs as mature production systems.
-Minimize the scope of behavioral change and the amount of existing
-code that needs to be reviewed. This takes precedence over incidental
-improvements to code quality, consistency, or test coverage.
+In Weaviate production code, check affected callers and failure paths. Preserve existing abstractions and keep unrelated cleanup out of the diff.
 
-- Before editing, identify the specific behavior that must change
-  and the existing behavior that must remain unchanged. Check affected
-  callers and failure paths, particularly for shared code.
-- Prefer a localized change to the existing implementation. Preserve
-  surrounding structure, abstractions, interfaces, and conventions,
-  even when you would design them differently.
-- Do not bundle refactoring, cleanup, adjacent bug fixes, or broader
-  test coverage into the requested change. Suggest them separately
-  when worthwhile.
 - When updating existing tests, preserve their scenarios, fixtures,
   clients, and structure wherever possible. Change only the setup
   and assertions required by the intended behavior.
 - If the change would affect additional callers, authorization
   decisions, error semantics, compatibility, or persisted data beyond
   the agreed behavior, explain the consequence and ask before proceeding.
-- Before finishing, review the diff against the original request.
-  Remove unnecessary changes and verify that relevant unaffected
-  behavior remains intact.
 
 ### Tooling
 
-The below assumes certain tooling being installed. If any of them are missing, alert the user so that
+Tell the user if a listed tool is missing.
 
 - Prefer `rg` for recursive text searches and rg --files for listing project files.
 - Use the Notion cli `ntn` to access Notion pages. Do not edit any other pages than those asked by the user.
@@ -76,29 +61,17 @@ Host browsers cannot run inside the nono sandbox. To screenshot a page, load the
 
 ## Project documentation
 
-Keep documentation accurate, durable, and easy to navigate for humans and agents.
-
 ### Content
 
-- Document implemented behavior and support behavioral claims with source or tests.
-- State behavior directly. Use "currently" only for version contrasts or temporary states, and "not yet" only for committed roadmap
-work.
-- Document workflows where readers perform them. Mention unsupported behavior only when readers would reasonably expect it or when it
-affects correct use.
-- Keep each capability boundary authoritative in one place and link to it elsewhere.
-- Review documentation when a change affects a public interface, workflow, command, validation rule, documented module responsibility,
-or capability boundary. Behavior-preserving internal changes do not require documentation edits.
+Document implemented behavior using source or tests. Review docs when public interfaces, workflows, commands, validation rules, documented module responsibilities or capability boundaries change. Behavior-preserving internal edits need no documentation changes.
+
+Explain workflows where readers perform them. Define each capability boundary once and link to it. Mention limitations only when readers would expect support or need them for correct use. Reserve "currently" for contrasts or temporary states and "not yet" for committed plans.
 
 ### Structure
 
-- Use `README.md` to explain the repository's purpose, provide useful starting points, and route readers to deeper material.
-- Organize around reader tasks by default. Use personas when their workflows materially differ, and stable domain areas when they
-provide clearer reference or maintainer navigation.
-- Apply progressive disclosure within each path: put prerequisites and common workflows first, then optional context, implementation
-detail, and rationale. Keep linked pages understandable when opened directly.
-- Use Diátaxis to clarify a page's purpose, not as a required directory structure.
-- Prefer deep guides over clusters of shallow pages. Extend a guide when material serves the same audience and task; create a page for
-a distinct reader need or maintenance responsibility. Do not split based on length alone.
+Use `README.md` for purpose, starting points and links. Organize by task unless roles or domains are clearer. Lead with prerequisites and common workflows. Make linked pages understandable on their own. Use Diátaxis for purpose, not directory structure.
+
+Extend a guide for the same audience and task. Split for distinct reader needs or maintenance responsibilities, not length.
 
 ## Durable decisions
 

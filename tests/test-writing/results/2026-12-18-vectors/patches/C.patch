@@ -1,0 +1,58 @@
+diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py
+index 513764a..7b9a471 100644
+--- a/test/collection/test_queries.py
++++ b/test/collection/test_queries.py
+@@ -1,10 +1,14 @@
+-from typing import Awaitable
++import struct
++from typing import Awaitable, List, Union
++from uuid import UUID
+ 
+ import pytest
+ 
++from weaviate.collections import CollectionAsync
+ from weaviate.collections.query import _QueryCollectionAsync
+ from weaviate.connect import ConnectionV4
+ from weaviate.exceptions import WeaviateInvalidInputError
++from weaviate.proto.v1 import base_pb2, search_get_pb2
+ 
+ # TODO: re-enable tests once string syntax is re-enabled in the API
+ 
+@@ -83,6 +87,37 @@ from weaviate.exceptions import WeaviateInvalidInputError
+ #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)
+ 
+ 
++@pytest.mark.asyncio
++@pytest.mark.parametrize("include_vector", ["title", ["title"]], ids=["string", "list"])
++async def test_fetch_object_by_id_returns_only_requested_vector(
++    connection: ConnectionV4, monkeypatch: pytest.MonkeyPatch, include_vector: Union[str, List[str]]
++) -> None:
++    object_id = UUID(int=1)
++
++    async def grpc_search(request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++        assert list(request.metadata.vectors) == ["title"]
++        assert not request.metadata.vector
++
++        reply = search_get_pb2.SearchReply()
++        metadata = reply.results.add().metadata
++        metadata.id_as_bytes = object_id.bytes
++        metadata.creation_time_unix_present = True
++        metadata.last_update_time_unix_present = True
++        metadata.vectors.add(
++            name="title",
++            type=base_pb2.Vectors.VECTOR_TYPE_SINGLE_FP32,
++            vector_bytes=struct.pack("<2f", 1.0, 0.5),
++        )
++        return reply
++
++    monkeypatch.setattr(connection, "grpc_search", grpc_search)
++    collection = CollectionAsync(connection, "Article", validate_arguments=True)
++    obj = await collection.query.fetch_object_by_id(object_id, include_vector=include_vector)
++
++    assert obj is not None
++    assert obj.vector == {"title": [1.0, 0.5]}
++
++
+ async def _test_query(query: Awaitable) -> None:
+     with pytest.raises(WeaviateInvalidInputError):
+         await query()

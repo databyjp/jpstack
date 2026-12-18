@@ -1,0 +1,118 @@
+diff --git a/weaviate/backup/backup.py b/weaviate/backup/backup.py
+index f00a4ae..fbd13af 100644
+--- a/weaviate/backup/backup.py
++++ b/weaviate/backup/backup.py
+@@ -1,8 +1,8 @@
+-from datetime import datetime
++from datetime import datetime, timezone
+ from enum import Enum
+-from typing import Any, Dict, List, Optional, cast
++from typing import Annotated, Any, Dict, List, Optional, cast
+ 
+-from pydantic import BaseModel, Field
++from pydantic import AfterValidator, BaseModel, Field
+ 
+ from weaviate.backup.backup_location import _BackupLocationConfig
+ 
+@@ -95,6 +95,13 @@ class BackupReturn(BackupStatusReturn):
+     collections: List[str] = Field(default_factory=list, alias="classes")
+ 
+ 
++# Weaviate sends Go's zero time when a job has not yet completed.
++_GO_ZERO_TIME = datetime(1, 1, 1, tzinfo=timezone.utc)
++_CompletionTime = Annotated[
++    Optional[datetime], AfterValidator(lambda value: None if value == _GO_ZERO_TIME else value)
++]
++
++
+ class BackupListReturn(BaseModel):
+     """Return type of the backup list method."""
+ 
+@@ -102,7 +109,7 @@ class BackupListReturn(BaseModel):
+     status: BackupStatus
+     backup_id: str = Field(alias="id")
+     started_at: Optional[datetime] = Field(alias="startedAt", default=None)
+-    completed_at: Optional[datetime] = Field(alias="completedAt", default=None)
++    completed_at: _CompletionTime = Field(alias="completedAt", default=None)
+     size: float = Field(default=0)
+     # None when the backup is not incremental, and also when the server omits the
+     # field: it is only returned to callers Weaviate has confirmed as root.
+diff --git a/weaviate/export/export.py b/weaviate/export/export.py
+index fe94afa..6d81d69 100644
+--- a/weaviate/export/export.py
++++ b/weaviate/export/export.py
+@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
+ 
+ from pydantic import BaseModel, Field
+ 
+-from weaviate.backup.backup import BackupStorage
++from weaviate.backup.backup import BackupStorage, _CompletionTime
+ 
+ ExportStorage = BackupStorage
+ 
+@@ -63,7 +63,7 @@ class ExportCreateReturn(BaseModel):
+ class ExportStatusReturn(ExportCreateReturn):
+     """Return type of the export status method."""
+ 
+-    completed_at: Optional[datetime] = Field(alias="completedAt", default=None)
++    completed_at: _CompletionTime = Field(alias="completedAt", default=None)
+     shard_status: Optional[Dict[str, Dict[str, ShardProgress]]] = Field(
+         alias="shardStatus", default=None
+     )
+diff --git a/test/test_completion_times.py b/test/test_completion_times.py
+new file mode 100644
+index 0000000..6a71c42
+--- /dev/null
++++ b/test/test_completion_times.py
+@@ -0,0 +1,51 @@
++from contextlib import closing
++from datetime import datetime, timezone
++from typing import Dict, Optional
++
++import httpx
++import pytest
++
++from weaviate import WeaviateClient
++from weaviate.backup.backup import BackupStorage
++from weaviate.connect.base import ConnectionParams
++from weaviate.export.export import ExportStorage
++from weaviate.util import _ServerVersion
++
++
++@pytest.mark.parametrize(
++    "fields, expected",
++    [
++        pytest.param({"completedAt": "0001-01-01T00:00:00.000Z"}, None, id="go-zero-time"),
++        pytest.param({"completedAt": None}, None, id="null"),
++        pytest.param({}, None, id="omitted"),
++        pytest.param(
++            {"status": "SUCCESS", "completedAt": "2026-08-01T10:05:00.000Z"},
++            datetime(2026, 8, 1, 10, 5, tzinfo=timezone.utc),
++            id="completed",
++        ),
++    ],
++)
++def test_job_completion_time(fields: Dict[str, Optional[str]], expected: Optional[datetime]) -> None:
++    entry = {
++        "id": "my-job",
++        "status": "STARTED",
++        "startedAt": "2026-08-01T10:00:00.000Z",
++        **fields,
++    }
++
++    def respond(request: httpx.Request) -> httpx.Response:
++        if request.url.path == "/v1/backups/s3":
++            return httpx.Response(200, json=[entry])
++        return httpx.Response(200, json={**entry, "backend": "s3", "path": "s3://bucket/my-job"})
++
++    params = ConnectionParams.from_url("http://localhost:8080", 50051)
++    with closing(WeaviateClient(connection_params=params)) as client:
++        client._connection._client = httpx.Client(transport=httpx.MockTransport(respond))
++        client._connection._connected = True
++        client._connection._weaviate_version = _ServerVersion(1, 37, 0)
++        (backup,) = client.backup.list_backups(backend=BackupStorage.S3)
++        export = client.export.get_status(export_id="my-job", backend=ExportStorage.S3)
++
++    for job in (backup, export):
++        assert job.started_at == datetime(2026, 8, 1, 10, tzinfo=timezone.utc)
++        assert job.completed_at == expected

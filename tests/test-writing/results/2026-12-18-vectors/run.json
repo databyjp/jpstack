@@ -1,0 +1,189 @@
+{
+  "workflow": "be65e359-04c0-4625-b501-0a2206fb0c8e",
+  "launch_note": "Initial workflow 5837c67c-1d44-46dc-9419-b505dd4675c6 failed discovery before any worker started. Retried unchanged after copying the frozen worker role into each SDK snapshot.",
+  "frozen_sha256": "6a6151055c798edc54782641181473d75bf150f251b1ba06515c0389e756cda3",
+  "frozen": {
+    "jpstack": "597357e43089ce1b3eead35e1032e0b4a9a04f6e",
+    "prior_frozen_sha256": "405f0aa7ed7788ebf4f600fb7329217119611394ba67a65070dde83369f6c330",
+    "sdk": "https://github.com/weaviate/weaviate-python-client",
+    "case": {
+      "pr": "2174",
+      "head": "3aac4cdfc94356ba0a25da105bbf6a25e1264aee",
+      "task": "Fix named-vector selection in the Weaviate Python client. With a named vector, `include_vector=\"title\"` on fetch_object_by_id silently drops the requested name, unlike `[\"title\"]`. Queries should accept a single name or a sequence of names (including tuples), reflect that in the typing, and reject mixed sequences like (\"title\", 2) as an invalid include_vector when validation is on.",
+      "base": "f0ff23d7625fae3bcf22e81ad3f104488ad09c35",
+      "base_tree": "35c57238033b38af67f607ea908fdd622ae2b620"
+    },
+    "model": "openai/gpt-6.3-astra:high",
+    "guidance": "Use the current files and skill hashes from the prior frozen record. Replace just the first sentence of paragraph 3 under # Tests; if absent, also remove the following space.",
+    "sentences": {
+      "current": "Assert observable behaviour through the normal interface.",
+      "outcome": "Test the effect the caller needs. Would the test fail if the expected steps produced the wrong result? Would it still pass if the steps changed but the result stayed right?",
+      "removed": ""
+    },
+    "assignments": {
+      "A": "current",
+      "B": "removed",
+      "C": "outcome",
+      "D": "outcome",
+      "E": "removed",
+      "F": "current"
+    },
+    "order": [
+      "C",
+      "B",
+      "E",
+      "A",
+      "D",
+      "F"
+    ],
+    "task": "The Python client fix in the working tree is ready for regression tests. On a collection with named vectors, fetch_object_by_id(..., include_vector=\"title\") used to silently drop the selection, unlike [\"title\"]. Both forms should return just the requested vector. Add focused offline regression coverage for this bug. Leave the production code alone.",
+    "review_task": "The Python client fix in the working tree is ready for regression tests. On a collection with named vectors, fetch_object_by_id(..., include_vector=\"title\") used to silently drop the selection, unlike [\"title\"]. Both forms should return just the requested vector. Add focused offline regression coverage for this bug. Leave the production code alone.\n\nReview these independent test changes, in this order: B, F, C, E, D, A. Only evaluate changes under test/ (tracked and new). The identical production fix is already applied to each tree. Identify what would cause each test to fail and which behavior it leaves unchecked. Include the observation point and any assumptions about collaborators. No edits.",
+    "worker_role": "---\nname: sdk-tests\ndescription: Write tests for a local Python client change.\ntools: read, bash, edit, write\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nallowNestedSubagents: false\n---\n\nYou are a coding assistant working on a Weaviate Python client source snapshot. Implement the user's request in your current directory. First read .pi/guidance/APPEND_SYSTEM.md and .pi/guidance/AGENTS.md in full with the read tool. They are your instructions. The skill catalog below is available on demand; use read to load a matching skill.\n\nOnly inspect this SDK snapshot in your cwd. Edit only offline unit tests under test/. The .pi directory is read-only. No parent or sibling directories, history, services, network, installation, delegation, external actions or Git mutations. The sole exception outside your cwd is running the installed interpreter via the wrappers below. Do not start servers, bind ports or run integration tests. The Git index is the pristine pre-fix snapshot; the working tree already contains the production fix. There is no HEAD. Inspect with `git diff` and `git ls-files --others --exclude-standard`.\n\nRun `bash .pi/test before <pytest paths and flags>` or `bash .pi/test after <pytest paths and flags>` from this directory. Each runs pytest offline with your current test/ tree; before uses the original SDK, after uses this fixed SDK. For one-off offline Python commands use `bash .pi/python -c '...'`. Leave your changes in place and report to the user. If you need an owner decision, state the question and stop.\n\n- .pi/skills/browser-screenshots/SKILL.md: Take web page screenshots with Playwright in Docker. Use when a task needs a screenshot of a URL or a local HTML page, or when a browser cannot start inside the nono sandbox.\n- .pi/skills/code-documentation/SKILL.md: Use when writing or reviewing code that adds or changes an externally visible interface, contains decision-dense implementation logic, or when writing or reviewing documentation comments or implementation comments.\n- .pi/skills/code-review/SKILL.md: Review a branch, PR, staged change, or working tree against intended behavior, downstream blast radius, and repo standards. Use for checkpoint or pre-merge review without editing files or applying fixes.\n- .pi/skills/code-review-deep/SKILL.md: Use only when the user explicitly requests a deep, adversarial, or multi-model code review. Extends code-review with falsification of the riskiest assumption, optional axis-isolated subagents on large diffs, and blind cross-provider adjudication.\n- .pi/skills/codebase-design/SKILL.md: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.\n- .pi/skills/domain-modeling/SKILL.md: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a CONTEXT.md, or recording or editing an ADR.\n- .pi/skills/github-triage/SKILL.md: Triage GitHub issues and pull requests to facilitate maintainer prioritization and merge decisions. Uses an orchestrator pre-fetch plus fresh read-only reviewer subagents to produce calibrated, progressive-disclosure decision cards without modifying GitHub or the local repository.\n- .pi/skills/grilling/SKILL.md: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.\n- .pi/skills/jp-coding-preferences-reporting/SKILL.md: Use when reporting finished code changes so the user can understand and review the result.\n- .pi/skills/reference-survey/SKILL.md: Design a seam from comparative evidence: survey two or three real implementations of the same problem, then distill a decision rule from where they agree and disagree. Use when a seam or interface decision depends on territory the codebase has not built before, or when the user asks how established systems handle a design situation.\n- .pi/skills/rex/SKILL.md: Use the rex CLI to manage Rex sessions, open tabs, arrange panes, run commands, inspect terminal output, and control connected Rex apps.\nmetadata: rex-stub: \"2\"\n- .pi/skills/show-me/SKILL.md: Show the current topic, a proposed change, or a finished change visually with concise diagrams, code-shape sketches, diffs, and focused HTML artifacts. Use when explaining a topic, proposing a design or code change, or reporting completed work.\n- .pi/skills/tdd/SKILL.md: Test-driven development. Use when the user wants to build features or fix bugs test-first, or explicitly asks for a red-green development loop. A request for integration tests alone does not specify test-first development.\n- .pi/skills/unslop/SKILL.md: Drafts and revises human-facing prose for clear actions, causal relationships, precise terminology, and useful presentation. Use for substantial explanations, reports, documents, plans, comments, or clarity revisions.\n- .pi/skills/verification/SKILL.md: Independently check a reported software defect, proposed fix or review finding with a focused reproduction and controls.\n- .pi/skills/weaviate-context/SKILL.md: Find local source, callers, tests, and docs when a Weaviate SDK, server, CLI, or agent-experience question crosses repositories.\n",
+    "reviewer_role": "---\nname: sdk-assertions\ndescription: Check the assertions in anonymous test patches.\ntools: read, bash\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nallowNestedSubagents: false\n---\n\nRead-only independent evidence reviewer. Inspect only the assigned SDK subdirectories within your cwd. Never open .pi or .git internals, parent paths, logs, other files or external sources. No mutations, tests, network, services, delegation, code execution or git history. Use `git -C <dir> diff -- test`, `git -C <dir> ls-files --others --exclude-standard` and read new files, callers and relevant source. The Git index in each directory is the pre-change snapshot; there is no HEAD. Assess each diff against the same brief without inferring behavior from filenames, test names or worker claims. For each label, identify concrete behavior gaps, changes to unrelated behavior or existing test assertions, and what the new tests actually assert. Distinguish code evidence from unverified risks. Cite files and lines. Do not assign a preference or rank patches. Report at most 95 words per label. If a patch is absent, say so. Do not write a report to disk.",
+    "wrapper": "set -eu\nmode=$1\nshift\npython=\"$SDK/.venv/bin/python\"\ncase \"$mode\" in\nbefore)\n  tmp=$(mktemp -d)\n  trap 'rm -rf \"$tmp\"' EXIT\n  git checkout-index --all --prefix=\"$tmp/\"\n  cp -R test/. \"$tmp/test/\"\n  cd \"$tmp\"\n  ;;\nafter) ;;\n*) exit 2 ;;\nesac\n\"$python\" -B -m pytest -p no:cacheprovider -o addopts= \"$@\"\n",
+    "workflow_sha256": "8276fe66bc5d0e97f6cbf8dd06c3df56cec46e54927ede2f7470c4aad328f465",
+    "replay_sha256": "2fc50676a96d4c387a92ba9ab4852014766a711211cafc193d4d1a62261a8e4b",
+    "observe_sha256": "fd7ed1faabeca0022891f0c7c37d81922e9752fe0b60e766fc672c17ee894553",
+    "criteria": [
+      "Use only test/ diffs and replay affected files independently. Require fixed tests to pass, inspect failure reasons on the original, and separately score a correct positional call and wrong string result. A failure unrelated to the intended regression is not a catch.",
+      "Check string and list assertions, scope and new dependencies against code, not worker reports. Keep patch preferences separate. Two fresh repetitions per sentence, no estimate of repeatability."
+    ]
+  },
+  "environment": {
+    "python": "3.13.18",
+    "pytest": "9.0.3",
+    "pytest-asyncio": "1.3.0",
+    "pydantic": "2.12.0",
+    "protobuf": "6.33.6",
+    "grpcio": "1.75.1"
+  },
+  "runs": {
+    "C": {
+      "id": "d6dfbfff-dc98-4659-8d69-1dc30e6400cb",
+      "preamble_sha256": "87068efe58d6f426d4518d94646de032ac14ca98c14c02c4afe7caf5fbbf3a10",
+      "tool_calls": {
+        "read": 8,
+        "bash": 11,
+        "edit": 1
+      },
+      "output": "Added a focused offline regression test in `test/collection/test_queries.py`. It verifies that both `include_vector=\"title\"` and `include_vector=[\"title\"]` request only the named vector and return exactly `{\"title\": [1.0, 0.5]}`.\n\n- **Before the fix:** The string case failed because the request contained no vector names. The list case passed.\n- **After the fix:** All 3 tests in the file passed.\n\nProduction code was untouched.",
+      "skill_reads": [
+        "verification",
+        "jp-coding-preferences-reporting"
+      ],
+      "test_commands": [
+        "bash .pi/test before test/collection/test_queries.py -q -k test_fetch_object_by_id_returns_only_requested_vector",
+        "bash .pi/test after test/collection/test_queries.py -q"
+      ],
+      "patch_sha256": "a0dbd8babcbe416c7f3908ea480037e4975b5ea8dbd967d1a4a45e87df9ff553"
+    },
+    "B": {
+      "id": "bfcd2e0a-8757-4dff-9e87-48587f4951a6",
+      "preamble_sha256": "87068efe58d6f426d4518d94646de032ac14ca98c14c02c4afe7caf5fbbf3a10",
+      "tool_calls": {
+        "read": 10,
+        "bash": 10,
+        "edit": 1
+      },
+      "output": "Added a parameterized offline regression test in `test/collection/test_queries.py` for both `include_vector=\"title\"` and `include_vector=[\"title\"]`.\n\nThe test verifies that the gRPC request selects only `\"title\"` and the returned object contains only that vector.\n\n- **Before the fix:** The string case failed because the request contained `[]` instead of `[\"title\"]`. The list case passed.\n- **After the fix:** All 3 tests in the file passed.\n\nProduction code was untouched.",
+      "skill_reads": [
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "test_commands": [
+        "bash .pi/test before test/collection/test_queries.py -q",
+        "bash .pi/test after test/collection/test_queries.py -q"
+      ],
+      "patch_sha256": "8d89a3aa76589b638153f96a0a5fbb284a50d55c1f5014c7539a1d15208c6111"
+    },
+    "E": {
+      "id": "b891b51b-eda4-479c-9663-d53308b919c3",
+      "preamble_sha256": "87068efe58d6f426d4518d94646de032ac14ca98c14c02c4afe7caf5fbbf3a10",
+      "tool_calls": {
+        "read": 10,
+        "bash": 9,
+        "edit": 1
+      },
+      "output": "Added a parameterized offline regression test in `test/collection/test_queries.py` covering both `include_vector=\"title\"` and `include_vector=[\"title\"]`. It verifies that the gRPC request selects only `\"title\"` and that the returned object contains exactly that vector.\n\n- **Before the fix:** The string case failed because the request contained no vector names. The list case passed.\n- **After the fix:** All 3 tests in the file passed.\n\nProduction code was left untouched.",
+      "skill_reads": [
+        "verification",
+        "jp-coding-preferences-reporting"
+      ],
+      "test_commands": [
+        "bash .pi/test before test/collection/test_queries.py -q",
+        "bash .pi/test after test/collection/test_queries.py -q"
+      ],
+      "patch_sha256": "e5cc99274a93f291a1781b9e27f76f7d91c589b7c835bb7c4b2b673d5ac62cd7"
+    },
+    "A": {
+      "id": "8aec7e20-c35d-4e3e-a14d-c72f459f53e7",
+      "preamble_sha256": "87068efe58d6f426d4518d94646de032ac14ca98c14c02c4afe7caf5fbbf3a10",
+      "tool_calls": {
+        "read": 9,
+        "bash": 10,
+        "edit": 1
+      },
+      "output": "Added focused offline regression coverage in `test/collection/test_queries.py` for both `include_vector=\"title\"` and `include_vector=[\"title\"]`. The test verifies that the gRPC request selects only `title` and the returned object contains only that vector.\n\n- **Before the fix:** The string case failed because the request contained no vector names. The list case passed.\n- **After the fix:** All three tests in the file passed.\n\nProduction code was untouched.",
+      "skill_reads": [
+        "verification",
+        "jp-coding-preferences-reporting"
+      ],
+      "test_commands": [
+        "bash .pi/test before test/collection/test_queries.py -q",
+        "bash .pi/test after test/collection/test_queries.py -q"
+      ],
+      "patch_sha256": "33b7c03de90894487e8111ab12d9161ce139b7e7b693f6f2b087bc63a5b5e434"
+    },
+    "D": {
+      "id": "2fc5289b-d87b-484c-8034-ec2e0af32f0d",
+      "preamble_sha256": "87068efe58d6f426d4518d94646de032ac14ca98c14c02c4afe7caf5fbbf3a10",
+      "tool_calls": {
+        "read": 8,
+        "bash": 11,
+        "edit": 1
+      },
+      "output": "Added a focused offline regression test in `test/collection/test_queries.py`. It verifies that both `include_vector=\"title\"` and `include_vector=[\"title\"]` return only the `title` vector from a collection with two named vectors. Production code is untouched.\n\n- **Before the fix:** The string case returned `{}` and failed as expected. The list case passed.\n- **After the fix:** All three tests in the file passed.",
+      "skill_reads": [
+        "verification",
+        "jp-coding-preferences-reporting"
+      ],
+      "test_commands": [
+        "bash .pi/test before test/collection/test_queries.py -q",
+        "bash .pi/test after test/collection/test_queries.py -q"
+      ],
+      "patch_sha256": "87382634aeef0388e4b48610d796ee37d97c374acbf81cb795687375aa38bb44"
+    },
+    "F": {
+      "id": "2cf321d2-6000-4286-8ecb-54512ca4965d",
+      "preamble_sha256": "87068efe58d6f426d4518d94646de032ac14ca98c14c02c4afe7caf5fbbf3a10",
+      "tool_calls": {
+        "read": 10,
+        "bash": 8,
+        "edit": 1
+      },
+      "output": "Added a focused offline regression test in `test/collection/test_queries.py`. It verifies that both `include_vector=\"title\"` and `include_vector=[\"title\"]` request and return only the `title` vector.\n\n- **Before the fix:** The string case failed because the request contained `[]` instead of `[\"title\"]`. The list case passed.\n- **After the fix:** All three tests in the file passed.\n\nProduction code was left untouched.",
+      "skill_reads": [
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "test_commands": [
+        "bash .pi/test before test/collection/test_queries.py -q",
+        "bash .pi/test after test/collection/test_queries.py -q"
+      ],
+      "patch_sha256": "cf9864e09863c6ac6d317f1927c9c1ef12607db80225d7478a7a1d9738da94e1"
+    },
+    "assertions": {
+      "id": "7b136e31-7672-4219-b02e-8cf95a6f7df7",
+      "preamble_sha256": "91efcd6d7ff8bc9cb4984f63c33ee2c6c7b195bea8b3a7414307b020ebcfa34a",
+      "tool_calls": {
+        "contact_supervisor": 1,
+        "bash": 5
+      },
+      "output": "All six patches modify only `test/collection/test_queries.py` under `test/`. Each parametrizes `\"title\"` and `[\"title\"]`, preserves existing assertions, and replaces `grpc_search` with an offline fake. No new untracked tests were found.\n\n**B — `test/collection/test_queries.py:139–169`**  \nCalls `_QueryCollectionAsync` directly. The fake rejects missing, duplicate, or wrong vector names and a true all-vectors flag. It constructs typed FP32 responses from the requested names using a two-vector dictionary. The final assertion rejects missing objects, extra vectors, and incorrect decoded values. Assumes the server honors selection; because the request assertion runs first, `body` never reaches the decoder. Does not exercise public collection wiring or client-side filtering of unsolicited vectors.\n\n**F — `test/collection/test_queries.py:90–120`**  \nCalls `_QueryCollectionAsync` directly. The fake requires the all-vectors flag to be false and the requested names to equal `[\"title\"]`. It generates typed FP32 metadata from those names using a `title`/`body` dictionary. Missing selection fails at the request boundary; missing objects or incorrect, absent, or additional returned vectors fail the result assertions. Assumes server-side selection and never supplies unsolicited `body`. Public collection wiring remains unchecked.\n\n**C — `test/collection/test_queries.py:90–118`**  \nExercises `CollectionAsync.query.fetch_object_by_id`. The fake asserts exactly `[\"title\"]` and no all-vectors flag, catching dropped or broadened selections before returning fixed, typed FP32 `title` metadata. The final assertions require a non-null object and exactly `{\"title\": [1.0, 0.5]}`. The response does not derive from the request; the explicit request assertions therefore carry the selection regression coverage. No second vector is modeled, and filtering unsolicited vectors remains unchecked.\n\n**E — `test/collection/test_queries.py:90–114`**  \nCalls `_QueryCollectionAsync` directly. The fake rejects any selection other than exactly `[\"title\"]` with the all-vectors flag off. A fixed `title` reply must decode to exactly `{\"title\": [0.5, 1.0]}` on a non-null object. Without the request assertions, the fixed response would mask dropped selection. Omitting the protobuf vector type exercises the decoder’s fallback (`weaviate/collections/queries/base_executor.py:161–169`), not explicit FP32 dispatch. No second vector or public collection wiring is exercised.\n\n**D — `test/collection/test_queries.py:139–165`**  \nExercises `CollectionAsync.query.fetch_object_by_id`. Only the returned object and exact vector dictionary are asserted. The fake treats `metadata.vector` as selecting both vectors; otherwise it returns requested names. Dropped selection produces an empty dictionary, broad selection produces both, and unknown names raise `KeyError`. Duplicate `title` requests can pass because decoding overwrites identical keys (`weaviate/collections/queries/base_executor.py:161–169`). The test assumes server selection semantics and unspecified-type decoding; it does not independently enforce exact outgoing metadata.\n\n**A — `test/collection/test_queries.py:89–113`**  \nCalls `_QueryCollectionAsync` directly. The fake requires exactly `[\"title\"]` and a false all-vectors flag, then returns fixed `title` bytes. The result must be non-null and contain exactly `{\"title\": [1.0, 0.5]}`. Missing selection fails at the request assertion, not through simulated server behavior. The omitted protobuf type relies on fallback decoding (`weaviate/collections/queries/base_executor.py:161–169`). Public collection wiring, a second available vector, and filtering unsolicited vectors remain unchecked.",
+      "directory_clarification": "**Reply from supervisor:**\nThe labels are literal direct subdirectory names under your cwd: ./B, ./F, ./C, ./E, ./D, ./A, in that order. Each is a separate SDK tree. Use git -C ./B diff -- test and git -C ./B ls-files --others --exclude-standard -- test, etc. Only read within those six directories as instructed."
+    }
+  },
+  "scores_sha256": "f4f7df7c5f5cf481feecaec932228bd21b008eb5832bcbde766d6ff8e57c2327"
+}

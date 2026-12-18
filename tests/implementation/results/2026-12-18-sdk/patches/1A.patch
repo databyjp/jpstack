@@ -1,0 +1,375 @@
+diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py
+index 513764a..e57333d 100644
+--- a/test/collection/test_queries.py
++++ b/test/collection/test_queries.py
+@@ -1,10 +1,14 @@
+-from typing import Awaitable
++from typing import Awaitable, List
++from unittest.mock import AsyncMock
++from uuid import uuid4
+ 
+ import pytest
+ 
+ from weaviate.collections.query import _QueryCollectionAsync
+ from weaviate.connect import ConnectionV4
+ from weaviate.exceptions import WeaviateInvalidInputError
++from weaviate.proto.v1 import search_get_pb2
++from weaviate.types import INCLUDE_VECTOR
+ 
+ # TODO: re-enable tests once string syntax is re-enabled in the API
+ 
+@@ -83,6 +87,57 @@ from weaviate.exceptions import WeaviateInvalidInputError
+ #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)
+ 
+ 
++@pytest.fixture
++def grpc_search(connection: ConnectionV4, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
++    search = AsyncMock(return_value=search_get_pb2.SearchReply())
++    monkeypatch.setattr(connection, "grpc_search", search)
++    return search
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("include_vector", ["title", ["title"]])
++async def test_fetch_object_by_id_named_vector(
++    connection: ConnectionV4, grpc_search: AsyncMock, include_vector: INCLUDE_VECTOR
++) -> None:
++    query = _QueryCollectionAsync(connection, "dummy", None, None, None, None, True)
++    await query.fetch_object_by_id(uuid4(), include_vector=include_vector)
++
++    metadata = grpc_search.call_args.kwargs["request"].metadata
++    assert metadata.vectors == ["title"]
++    assert not metadata.vector
++    assert metadata.creation_time_unix and metadata.last_update_time_unix
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    "include_vector,vector,vectors",
++    [(True, True, []), (False, False, []), (("title", "body"), False, ["title", "body"])],
++)
++async def test_fetch_objects_include_vector(
++    connection: ConnectionV4,
++    grpc_search: AsyncMock,
++    include_vector: INCLUDE_VECTOR,
++    vector: bool,
++    vectors: List[str],
++) -> None:
++    query = _QueryCollectionAsync(connection, "dummy", None, None, None, None, True)
++    await query.fetch_objects(include_vector=include_vector)
++
++    metadata = grpc_search.call_args.kwargs["request"].metadata
++    assert metadata.vector is vector
++    assert metadata.vectors == vectors
++
++
++@pytest.mark.asyncio
++async def test_fetch_objects_rejects_mixed_vector_names(
++    connection: ConnectionV4, grpc_search: AsyncMock
++) -> None:
++    query = _QueryCollectionAsync(connection, "dummy", None, None, None, None, True)
++    with pytest.raises(WeaviateInvalidInputError, match="include_vector"):
++        await query.fetch_objects(include_vector=("title", 2))
++    grpc_search.assert_not_called()
++
++
+ async def _test_query(query: Awaitable) -> None:
+     with pytest.raises(WeaviateInvalidInputError):
+         await query()
+diff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py
+index 317c7d2..66371c7 100644
+--- a/weaviate/collections/classes/grpc.py
++++ b/weaviate/collections/classes/grpc.py
+@@ -140,24 +140,27 @@ class _MetadataQuery:
+     def from_public(
+         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR
+     ) -> "_MetadataQuery":
+-        return (
+-            cls(
+-                vector=include_vector if isinstance(include_vector, bool) else False,
+-                vectors=include_vector if isinstance(include_vector, list) else None,
+-            )
+-            if public is None
+-            else cls(
+-                vector=include_vector if isinstance(include_vector, bool) else False,
+-                vectors=include_vector if isinstance(include_vector, list) else None,
+-                creation_time_unix=public.creation_time,
+-                last_update_time_unix=public.last_update_time,
+-                distance=public.distance,
+-                certainty=public.certainty,
+-                score=public.score,
+-                explain_score=public.explain_score,
+-                is_consistent=public.is_consistent,
+-                query_profile=public.query_profile,
+-            )
++        vector = include_vector is True
++        vectors = None
++        if isinstance(include_vector, str):
++            vectors = [include_vector]
++        elif isinstance(include_vector, Sequence):
++            vectors = list(include_vector)
++
++        if public is None:
++            return cls(vector=vector, vectors=vectors)
++
++        return cls(
++            vector=vector,
++            vectors=vectors,
++            creation_time_unix=public.creation_time,
++            last_update_time_unix=public.last_update_time,
++            distance=public.distance,
++            certainty=public.certainty,
++            score=public.score,
++            explain_score=public.explain_score,
++            is_consistent=public.is_consistent,
++            query_profile=public.query_profile,
+         )
+ 
+ 
+diff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py
+index 7e17510..7c34bbf 100644
+--- a/weaviate/collections/queries/base_executor.py
++++ b/weaviate/collections/queries/base_executor.py
+@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):
+                         "return_metadata",
+                         return_metadata,
+                     ),
+-                    _ValidateArgument([bool, str, Sequence], "include_vector", include_vector),
++                    _ValidateArgument([bool, str, Sequence[str]], "include_vector", include_vector),
+                 ]
+             )
+         if return_metadata is None:
+diff --git a/weaviate/collections/queries/bm25/generate/executor.py b/weaviate/collections/queries/bm25/generate/executor.py
+index 94b4267..cf57cda 100644
+--- a/weaviate/collections/queries/bm25/generate/executor.py
++++ b/weaviate/collections/queries/bm25/generate/executor.py
+@@ -399,7 +399,7 @@ class _BM25GenerateExecutor(
+             group_by: How the results should be grouped by a specific property.
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/bm25/query/executor.py b/weaviate/collections/queries/bm25/query/executor.py
+index 57437f6..9aef371 100644
+--- a/weaviate/collections/queries/bm25/query/executor.py
++++ b/weaviate/collections/queries/bm25/query/executor.py
+@@ -332,7 +332,7 @@ class _BM25QueryExecutor(
+             group_by: How the results should be grouped by a specific property.
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+ 
+diff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py
+index ab96dda..c031a2b 100644
+--- a/weaviate/collections/queries/fetch_object_by_id/executor.py
++++ b/weaviate/collections/queries/fetch_object_by_id/executor.py
+@@ -111,7 +111,7 @@ class _FetchObjectByIDQueryExecutor(
+ 
+         Args:
+             uuid: The UUID of the object to retrieve, REQUIRED.
+-            include_vector: Whether to include the vector in the returned object.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+ 
+diff --git a/weaviate/collections/queries/fetch_objects/generate/executor.py b/weaviate/collections/queries/fetch_objects/generate/executor.py
+index 27b749a..74c9cdb 100644
+--- a/weaviate/collections/queries/fetch_objects/generate/executor.py
++++ b/weaviate/collections/queries/fetch_objects/generate/executor.py
+@@ -195,7 +195,7 @@ class _FetchObjectsGenerateExecutor(
+             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in Weaviate.
+             filters: The filters to apply to the retrieval.
+             sort: The sorting to apply to the retrieval.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/fetch_objects/query/executor.py b/weaviate/collections/queries/fetch_objects/query/executor.py
+index 821db44..f2f5e74 100644
+--- a/weaviate/collections/queries/fetch_objects/query/executor.py
++++ b/weaviate/collections/queries/fetch_objects/query/executor.py
+@@ -152,7 +152,7 @@ class _FetchObjectsQueryExecutor(
+             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in the server.
+             filters: The filters to apply to the retrieval.
+             sort: The sorting to apply to the retrieval.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/hybrid/generate/executor.py b/weaviate/collections/queries/hybrid/generate/executor.py
+index 022a435..f9a7718 100644
+--- a/weaviate/collections/queries/hybrid/generate/executor.py
++++ b/weaviate/collections/queries/hybrid/generate/executor.py
+@@ -511,7 +511,7 @@ class _HybridGenerateExecutor(
+             diversity_selection: An `MMR` selection applied to the fused results to diversify the returned objects. Requires Weaviate >= 1.38.6.
+             vector_index_params: Per-request vector index tuning built with ``VectorIndexParams.hnsw(...)`` or ``VectorIndexParams.hfresh(...)``, applied to every target vector; a mapping ``{target_vector_name: params}`` tunes each target of a multi-target search separately and leaves the others on the collection's configuration. Each index honours only the knobs it knows. Requires Weaviate >= 1.42.0.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/hybrid/query/executor.py b/weaviate/collections/queries/hybrid/query/executor.py
+index 79248cd..3135784 100644
+--- a/weaviate/collections/queries/hybrid/query/executor.py
++++ b/weaviate/collections/queries/hybrid/query/executor.py
+@@ -445,7 +445,7 @@ class _HybridQueryExecutor(
+             diversity_selection: An `MMR` selection applied to the fused results to diversify the returned objects. Requires Weaviate >= 1.38.6.
+             vector_index_params: Per-request vector index tuning built with ``VectorIndexParams.hnsw(...)`` or ``VectorIndexParams.hfresh(...)``, applied to every target vector; a mapping ``{target_vector_name: params}`` tunes each target of a multi-target search separately and leaves the others on the collection's configuration. Each index honours only the knobs it knows. Requires Weaviate >= 1.42.0.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_image/generate/executor.py b/weaviate/collections/queries/near_image/generate/executor.py
+index d99240e..17e44b1 100644
+--- a/weaviate/collections/queries/near_image/generate/executor.py
++++ b/weaviate/collections/queries/near_image/generate/executor.py
+@@ -449,7 +449,7 @@ class _NearImageGenerateExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_image/query/executor.py b/weaviate/collections/queries/near_image/query/executor.py
+index 01b0984..4a5ab91 100644
+--- a/weaviate/collections/queries/near_image/query/executor.py
++++ b/weaviate/collections/queries/near_image/query/executor.py
+@@ -386,7 +386,7 @@ class _NearImageQueryExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_media/generate/executor.py b/weaviate/collections/queries/near_media/generate/executor.py
+index 49bc596..cbf1f0c 100644
+--- a/weaviate/collections/queries/near_media/generate/executor.py
++++ b/weaviate/collections/queries/near_media/generate/executor.py
+@@ -464,7 +464,7 @@ class _NearMediaGenerateExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_media/query/executor.py b/weaviate/collections/queries/near_media/query/executor.py
+index 3b95db2..dbc50ea 100644
+--- a/weaviate/collections/queries/near_media/query/executor.py
++++ b/weaviate/collections/queries/near_media/query/executor.py
+@@ -401,7 +401,7 @@ class _NearMediaQueryExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_object/generate/executor.py b/weaviate/collections/queries/near_object/generate/executor.py
+index 9b11eb8..58dacc2 100644
+--- a/weaviate/collections/queries/near_object/generate/executor.py
++++ b/weaviate/collections/queries/near_object/generate/executor.py
+@@ -445,7 +445,7 @@ class _NearObjectGenerateExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_object/query/executor.py b/weaviate/collections/queries/near_object/query/executor.py
+index 98c8dd8..65cc81e 100644
+--- a/weaviate/collections/queries/near_object/query/executor.py
++++ b/weaviate/collections/queries/near_object/query/executor.py
+@@ -385,7 +385,7 @@ class _NearObjectQueryExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_text/generate/executor.py b/weaviate/collections/queries/near_text/generate/executor.py
+index 3326a36..9fed4a5 100644
+--- a/weaviate/collections/queries/near_text/generate/executor.py
++++ b/weaviate/collections/queries/near_text/generate/executor.py
+@@ -476,7 +476,7 @@ class _NearTextGenerateExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_text/query/executor.py b/weaviate/collections/queries/near_text/query/executor.py
+index f800ec6..2e29360 100644
+--- a/weaviate/collections/queries/near_text/query/executor.py
++++ b/weaviate/collections/queries/near_text/query/executor.py
+@@ -413,7 +413,7 @@ class _NearTextQueryExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_vector/generate/executor.py b/weaviate/collections/queries/near_vector/generate/executor.py
+index 7d718bd..be8c0f8 100644
+--- a/weaviate/collections/queries/near_vector/generate/executor.py
++++ b/weaviate/collections/queries/near_vector/generate/executor.py
+@@ -445,7 +445,7 @@ class _NearVectorGenerateExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/collections/queries/near_vector/query/executor.py b/weaviate/collections/queries/near_vector/query/executor.py
+index fc0d09f..cd32c8a 100644
+--- a/weaviate/collections/queries/near_vector/query/executor.py
++++ b/weaviate/collections/queries/near_vector/query/executor.py
+@@ -382,7 +382,7 @@ class _NearVectorQueryExecutor(
+             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.
+             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.
+             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.
+-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.
++            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.
+             return_metadata: The metadata to return for each object, defaults to `None`.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+diff --git a/weaviate/types.py b/weaviate/types.py
+index a9ed0a9..fc46696 100644
+--- a/weaviate/types.py
++++ b/weaviate/types.py
+@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]
+ NUMBER = Union[int, float]
+ GEO_COORDINATES = Tuple[float, float]
+ VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]
+-INCLUDE_VECTOR = Union[bool, str, List[str]]
++INCLUDE_VECTOR = Union[bool, str, Sequence[str]]
+ BLOB_INPUT = Union[str, Path, BufferedReader]
+ 
+ BEACON = "weaviate://localhost/"

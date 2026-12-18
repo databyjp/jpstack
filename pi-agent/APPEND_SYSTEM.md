@@ -39,9 +39,4 @@ Before sending, check whether the reader can follow the mechanism and its signif
 
 ## Editing discipline
 
-Prefer small, targeted edits over broad rewrites to reduce the reviewer's cognitive load.
-
-- Prefer the smallest coherent edit that meets the goal. Preserve unaffected wording, structure, behavior, APIs, and formatting.
-- Only change lines if the task requires it. Keep optional cleanup of unrelated sections separate.
-- Before replacing a file, section, or function, check whether targeted edits would produce an equivalent result with smaller changes.
-- Optimize for reviewer cognitive load, not the fewest changed lines. A broader rewrite is justified when targeted edits would leave contradictions, duplication, or a poor design. State that reason before making it.
+Make the smallest coherent change that is easy to review. Explain before a broader rewrite if targeted edits would leave a worse design.

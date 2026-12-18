@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@pi'
 created_date: '2026-12-18T10:18:00Z'
-updated_date: '2026-12-18T13:07:00Z'
+updated_date: '2026-12-18T23:06:00Z'
 labels: []
 dependencies: []
 references:
@@ -47,6 +47,10 @@ Proposed for review. Pause at each checkpoint to review it with JP.
 2. Pick recent replies JP liked and disliked alongside existing writing cases. Reserve a fresh example for validation.
 3. Compare models with fixed instructions if both are available. On the new model, compare current guidance with one rule removed or revised. Record which skills loaded. Check facts before JP judges anonymous pairs.
 4. Review the evidence together. Record decisions, uncertainties and a lightweight way to turn future feedback into cases.
+
+JP requested implementing the three always-on recommendations for review. Apply the frozen SDK editing text and the documentation and tooling replacements from TASK-0008 in the audit worktree. Verify exact scope, Pocket output and installer checks. Stop for review without a commit or deployment.
+
+JP clarified that implementation for review includes all outstanding recommendations. Apply the 454-word ordinary review body from TASK-0006, preserve the deep-review evidence requirements, and correct the tracked reviewer descriptions without changing model or skill selection. Check the handoff on a disposable SDK snapshot, verify the affected instructions and workflow tests, and stop for review without committing or deploying.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -99,4 +103,30 @@ Weaviate validation 535680dd-8e50-40fb-a37d-52940d2f1984: 24 replies, four blind
 Weaviate validation: JP chose 1B, 2B and tentatively 3A. All three map to the revised bundle. He valued separating ideas and explaining test changes (1B), the specific single-object versus multi-object opening (2B) while appreciating 2A’s concise terminology, and the readability of prose (3A) while appreciating the exact regex (3B). Only the first pair per task was ranked. Both variants supplied the same inline implementation and all documentation replies reported the anchor check. These results support reviewing the candidate, not attributing wins to individual edits. Checkpoint 4 remains open.
 
 After the blind review JP explicitly requested the writing changes in the repo. Applied the two principles in pi-agent/APPEND_SYSTEM.md and three sentence replacements in skills/jp-coding-preferences-reporting/SKILL.md on jpstack-audit. Verified both files against the frozen Weaviate candidate, including the final newline in the repo files. The Pi and Claude link tests, Pocket profile test and git diff --check passed. Workstation links still target the main checkout. The maintenance process remains open for agreement.
+
+JP approved proceeding with the implementation audit, including explicit tests for simplification and removal. Use the event-driven process proposed in references/jpstack-audit.md. Track the independently reviewable SDK patch comparison in TASK-0003. Keep approval and safety rules in all variants.
+
+TASK-0003 review completed. The 47-word proposal and exact diff are in tests/implementation/results/2026-12-18-sdk/README.md#recommendation-after-blind-review. The current wording produced the shortest diffs, but JP valued 3B exercising connect rather than setting private state. For test writing, distinguish the request sent from the result observed by the caller and note which steps a mock bypasses. No approval to change editing guidance inferred. Maintenance agreement still open.
+
+JP clarified the test-writing priority: LLM-written tests can overvalue checking the implementation. First establish whether the test protects the desired effect, then use it to judge the implementation. For the next comparison, distinguish a wrong user-visible result despite a correct intermediate request from a different implementation that preserves the result. The existing Tests section already asks for observable behavior, so evaluate the choice of assertion before adding guidance. This is feedback, not approval to change instructions.
+
+TASK-0004 named-vector test pilot: the test-writing evaluation distinguished a wrong caller result from a harmless internal refactor. All six fresh suites passed both checks under current, outcome-focused and deleted wording. All read verification; only the two outcome-focused samples used CollectionAsync.query. No new rule recommended. The next useful test is deletion on a complete implementation task without a separate test-writing brief. See tests/test-writing/results/2026-12-18-vectors/README.md.
+
+Plannotator pn-c21fa1: JP asked for recent evidence on explicit red-green TDD before another implementation experiment. Verified original 1A, 1B and 1C sdk-fix transcripts against the IDs in the implementation run record. One-based transcript rows (test edit, failed pytest result, first production edit, passing pytest result including test_queries.py): 1A (45, 51, 61, 85), 1B (46, 52, 58, 75), 1C (42, 48, 54, 69). Each observed an empty request-name list instead of title before editing production. None read tdd; all batched several tests. This is evidence of test-first order, not the full one-behavior loop or necessarily unchanged tests between runs. The replay in TASK-0004 demonstrates why this was insufficient.
+
+Three independent source reviews (8140507a-08f3-4ea4-8b10-418633bd7e02), plus primary-source checks: July 2026 https://arxiv.org/html/2607.05139v1 sections V and VI-C compares independent vs faulty-code-conditioned generation, not order alone. https://arxiv.org/html/2608.16742v1 Table 6 finds a small test-first reasoning gain on coding problems. August 2026 https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html finds no clear mutation advantage on three greenfield tasks. November 2 https://danluu.com/astra-testing/ reports TDD underperformance with GPT-6 Astra on the harder task, not a verified incremental loop on 6.3. No direct default-policy evidence for our SDK work. Proposed comparison only: current behavior vs one caller-outcome instruction vs explicit tdd skill on identical full fixes; verify actual red/green sequence and hidden behavior separately. Paused before a new trial.
+
+JP approved the three-way TDD comparison, tracked in TASK-0005. Matched SDK fixes, replay and blind review artifact are ready under tests/test-writing/results/2026-12-18-tdd/. Awaiting JP preferences before unblinding and recommending policy.
+
+TASK-0005 and TASK-0006 complete. Keep the current testing instructions and tdd optional. For ordinary review, all three variants caught the TTL, filter and version faults without unsupported defect claims. The short version identified every named test gap; the full version produced stronger caller evidence. Proposed preserving scope safeguards and shortening sections 2–5 (1249 to 454 total words, an untested combination) in tests/code-review/results/2026-12-18-sdk/README.md. No live changes. The installed reviewer forbids shell execution and supplies its own format, unlike the neutral trial role. Check activation and overlap in the actual workflow before adoption. Maintenance agreement remains open.
+
+TASK-0007: the installed reviewer did not load duplicate skill bodies. Separate selection (settings or workflow), advertising (one catalog entry) and activation (one verified file read) in future audits. All four fresh reviewers ran GPT-6.2 Sol/xhigh with global AGENTS.md but without APPEND_SYSTEM.md or a shell. Keep the explicit workflow selection and remove the stale Astra name from the advertised description, not the model field. See tests/code-review/results/2026-12-18-sdk/README.md#what-the-workstation-reviewer-loads. Recommendations only. Maintenance agreement remains open.
+
+TASK-0008 completed the always-on context audit. See references/jpstack-audit.md#what-needs-to-load-in-every-session. The previously tested editing cuts save 190 words across both files. A separate docs/tooling proposal saves another 114 words; verified selection and safeguards, not agent behavior. No instruction edits. Maintenance agreement and any decisions to adopt proposals remain with JP.
+
+JP requested implementation for review. Applied the tested editing bundle and both TASK-0008 text replacements in pi-agent/AGENTS.md and pi-agent/APPEND_SYSTEM.md on jpstack-audit. Verified byte-for-byte agreement with the proposals (2229 to 1925 words); authority, existing-test preservation, escalation and sandbox rules unchanged. The six-skill Pocket render differs only in Editing discipline. Three installer/profile tests, changed-file diagnostics, 97 local references and git diff --check passed. No live links, skills, model settings or deployments changed. Paused for JP review.
+
+Applied all outstanding audit edits for JP to review. Ordinary code-review matches the 454-word proposal (was 1,249). Deep review retains explicit key-assumption, finding evidence and unresolved-risk requirements. Removed the stale primary model name from the tracked reviewer description and handoff guide without changing selection or opt-in Opus. Updated references and the review experiment README. No live installation, commit or deployment.
+
+Fresh handoff 1153f878-05de-41da-9590-108d0b826efc: compared with activation A. Same task, worker report, installed global context and TTL diff. Confirmed Sol/xhigh, one catalog entry, exact worktree skill read (SHA-256 251ddee66994af2b32c0ba813d158b04ff400b16de239ca6160fbb1684e7d313, row 7), full diff (row 10), source-only caller trace, BLOCK and no claim of independent execution. Independently reproduced outgoing 3600 to 0 on omission while all 23 focused unit tests passed. One handoff is not a rerun of the comparison. Four workflow and four installer/profile tests, Pocket rendering, JSON, 132 local links/anchors and git diff --check passed. Maintenance agreement and final review remain open.
 <!-- SECTION:NOTES:END -->

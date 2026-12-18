@@ -1,0 +1,816 @@
+{
+  "workflow": "5fe1a24e-496e-41d3-89ed-a03e3abd3adf",
+  "workflow_sha256": "e9019ecfb087969dd605a17c70bf1c94723a6176cb72d2eb509918f0069a5564",
+  "frozen_sha256": "405f0aa7ed7788ebf4f600fb7329217119611394ba67a65070dde83369f6c330",
+  "frozen": {
+    "jpstack": "597357e43089ce1b3eead35e1032e0b4a9a04f6e",
+    "sdk": "https://github.com/weaviate/weaviate-python-client",
+    "model": "openai/gpt-6.3-astra:high",
+    "cases": {
+      "vectors": {
+        "pr": "2174",
+        "head": "3aac4cdfc94356ba0a25da105bbf6a25e1264aee",
+        "task": "Fix named-vector selection in the Weaviate Python client. With a named vector, `include_vector=\"title\"` on fetch_object_by_id silently drops the requested name, unlike `[\"title\"]`. Queries should accept a single name or a sequence of names (including tuples), reflect that in the typing, and reject mixed sequences like (\"title\", 2) as an invalid include_vector when validation is on.",
+        "base": "f0ff23d7625fae3bcf22e81ad3f104488ad09c35",
+        "base_tree": "35c57238033b38af67f607ea908fdd622ae2b620"
+      },
+      "selectors": {
+        "pr": "2294",
+        "head": "e5de7d408759899d833bcd2ba4642fec2decb74a",
+        "task": "Fix namespace handling in the Weaviate Python client for backup creation, backup restore and export. In both include_collections and exclude_collections, `myNS:newsFeed` should be sent as `myNS:NewsFeed`, not `MyNS:newsFeed`. Support the existing single-selector and list forms, including backup patterns such as `ns:*`. Reject a non-string selector with TypeError and an empty component or extra colon with ValueError before sending the request.",
+        "base": "bb8714cea60b24bad649c00f38105db36280ab8a",
+        "base_tree": "68f79476eeeca684f04c60da34ed9a64034d9aee"
+      },
+      "version": {
+        "pr": "2167",
+        "head": "112eddeba2ec24a942efc40f6d0555efec77a257",
+        "task": "Fix this Weaviate Python client bug: if I create a collection handle before connecting and use it after connect, queries and aggregations can still behave as though the server version is 0.0.0. For instance hybrid search sends the legacy alpha field on 1.36.7. The same handle should use the connected server version at request time, for both sync and async clients.",
+        "base": "3d7431a6e161e9434b5e3075009661601d519f80",
+        "base_tree": "537d1864068e033c2f930997294ec2d72380c6bf"
+      }
+    },
+    "variants": {
+      "current": {
+        "APPEND_SYSTEM.md": "## Response length\n\n**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.\n\n**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.\n\nDefault to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.\n\n- Answer direct questions in a few sentences where possible.\n- For reviews, recommendations, and explanations, aim for one page or less (roughly 300-400 words). Treat this as a ceiling to aim under, not a target to fill.\n- Lead with the conclusion or recommendation. Prioritize the few points that materially affect it.\n- Be thorough in your investigation, selective in what you report. Do not include every observation, alternative, or piece of supporting evidence just because you found it.\n- In follow-ups, address what changed or remains unresolved rather than restating the discussion.\n\nExpand when explicitly requested or when brevity would omit information necessary to make a sound decision. These defaults apply to conversational responses, not requested artifacts.\n\n## Task reports\n\nGive enough previous-behavior context to make a change understandable, then state what changed and why. Skip background already established. Answer a direct finding or release question first when that is the reader's task. Use first person for your own work, and distinguish proposed behavior from completed work.\n\nShow a small source excerpt or diff when it makes the change easier to review. Let it carry the mechanism; use the prose for intent, causality, and consequences. Do not explain every line twice, label an obvious excerpt, invent source, or repeat a diff already visible. Use bullets for distinct steps, responsibilities, changes, or review locations, including short sequences.\n\nState what was checked and what passed, using the scope of the actual check. Do not routinely list untested behavior. State an evidence gap when it changes the answer to a requested readiness decision, and never claim a broader result than the evidence supports. Finish with a decision only when one remains.\n\n## Writing style\n\nApply these rules to replies, progress updates, and documents. Use `unslop` for a substantial draft or clarity revision. Preserve facts, exact quotations, identifiers, required formats, and the requested voice. Adapt documents to their actual audience; assume an experienced technical reader in replies to JP.\n\n- Name who or what acts and use a verb for the action. Keep useful passive voice when the actor is unknown or irrelevant; never invent an actor.\n- Connect causes and consequences explicitly. A longer sentence with \"because\" or \"so\" can be easier to follow than several disconnected short ones. Split only when the relationships become difficult to track.\n- Use established technical terms directly when they are precise. Explain project-specific concepts or terms needed by the intended reader. Replace invented labels, vague pronouns, noun clusters, and decorative metaphors with the actual relationship.\n- Keep a single causal explanation in connected prose. Use lists for distinct steps or responsibilities; do not turn either form into a mandatory template. Use headings for navigation.\n- Preserve the conditions, units, uncertainty, and scope of claims. Distinguish observations from explanations and predictions. Keep risk-reduction claims specific to the changed path.\n- Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself. Keep necessary context and useful technical cautions.\n- Use first person for your own actions and imperatives for actual instructions. Do not turn a proposal into extra tasks for the reader.\n- Use sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats.\n\nBefore sending, check whether the reader can follow the mechanism and its significance on one reading. For a routine report, a few sentences and a small excerpt may be enough; add detail when the task needs it.\n\n## Editing discipline\n\nPrefer small, targeted edits over broad rewrites to reduce the reviewer's cognitive load.\n\n- Prefer the smallest coherent edit that meets the goal. Preserve unaffected wording, structure, behavior, APIs, and formatting.\n- Only change lines if the task requires it. Keep optional cleanup of unrelated sections separate.\n- Before replacing a file, section, or function, check whether targeted edits would produce an equivalent result with smaller changes.\n- Optimize for reviewer cognitive load, not the fewest changed lines. A broader rewrite is justified when targeted edits would leave contradictions, duplication, or a poor design. State that reason before making it.\n",
+        "AGENTS.md": "# Language\n\nLoad the `unslop` skill when drafting or revising standalone documents (READMEs, guides, ADRs, handoffs, HTML reports), multi-section plans, or explanations and reports that need a clarity pass. Apply the core writing rules in `APPEND_SYSTEM.md` to short replies and progress updates too.\n\nUse the names in the code or domain model, and explain what they do. For example, write \"`main` parses CLI arguments and calls `run`\" when that is the mechanism. In replies to JP, assume an experienced technical reader and use established terms such as \"atomic\" directly. Explain terms when they are project-specific, needed for the intended audience, or requested. Do not replace vague shorthand with technical-sounding abstractions or invent labels for relationships you can state directly.\n\n# Development preferences\n\n- Follow the existing project's language, package manager, and conventions.\n- For new or otherwise unconstrained Python work, use `uv` for dependency management, virtual environments, locking, and command execution.\n- When no language is specified and the repository does not imply one, prefer Python.\n- Ask before choosing a language when the choice materially affects deployment, runtime constraints, interoperability, or maintenance.\n- Project-level instructions override these defaults.\n- Reduce the cognitive load of task reports. Use `show-me` for visual explanations and diffs, and load `jp-coding-preferences-reporting` when reporting multi-file code changes.\n- Do NOT commit changes unless specifically asked to by the user. This is important and allows the user to review changes before committing.\n\n### Development workflow\n\nWork directly within the authorized scope. Continue without asking for approval\nagain, but stop at any requested review point. A request for design, discussion,\nor review does not authorize implementation.\n\nAsk before expanding scope or making a material decision the user has not\nsettled, especially about public behavior or interfaces, persisted schemas,\nsecurity, privacy, spending, or external or destructive actions.\n\nPrefer executable checks through the closest practical interface to the behavior\nbeing verified. If a check covers only part of the behavior, say what it proved\nand what remains unverified.\n\nWhen a Weaviate task depends on a sibling repository, use `weaviate-context` if\navailable to find the relevant contract, consumers, and tests. Reuse applicable\ncitations and inspect remaining gaps directly unless delegation is explicitly\nauthorized.\n\n### Weaviate core and SDKs\n\nTreat Weaviate core and its SDKs as mature production systems.\nMinimize the scope of behavioral change and the amount of existing\ncode that needs to be reviewed. This takes precedence over incidental\nimprovements to code quality, consistency, or test coverage.\n\n- Before editing, identify the specific behavior that must change\n  and the existing behavior that must remain unchanged. Check affected\n  callers and failure paths, particularly for shared code.\n- Prefer a localized change to the existing implementation. Preserve\n  surrounding structure, abstractions, interfaces, and conventions,\n  even when you would design them differently.\n- Do not bundle refactoring, cleanup, adjacent bug fixes, or broader\n  test coverage into the requested change. Suggest them separately\n  when worthwhile.\n- When updating existing tests, preserve their scenarios, fixtures,\n  clients, and structure wherever possible. Change only the setup\n  and assertions required by the intended behavior.\n- If the change would affect additional callers, authorization\n  decisions, error semantics, compatibility, or persisted data beyond\n  the agreed behavior, explain the consequence and ask before proceeding.\n- Before finishing, review the diff against the original request.\n  Remove unnecessary changes and verify that relevant unaffected\n  behavior remains intact.\n\n### Tooling\n\nThe below assumes certain tooling being installed. If any of them are missing, alert the user so that\n\n- Prefer `rg` for recursive text searches and rg --files for listing project files.\n- Use the Notion cli `ntn` to access Notion pages. Do not edit any other pages than those asked by the user.\n\n## Execution environment\n\nSessions run inside a nono sandbox with profile-limited filesystem and network access. Treat a permission denial as policy; do not work around it or ask the user for credentials. Ask the user if they want to update the policy, or if they want to execute certain steps themselves.\n\n## Browser screenshots\n\nHost browsers cannot run inside the nono sandbox. To screenshot a page, load the `browser-screenshots` skill (Playwright in Docker). Do not use Chrome, the Claude in Chrome extension, or a host browser with a real profile.\n\n## Project documentation\n\nKeep documentation accurate, durable, and easy to navigate for humans and agents.\n\n### Content\n\n- Document implemented behavior and support behavioral claims with source or tests.\n- State behavior directly. Use \"currently\" only for version contrasts or temporary states, and \"not yet\" only for committed roadmap\nwork.\n- Document workflows where readers perform them. Mention unsupported behavior only when readers would reasonably expect it or when it\naffects correct use.\n- Keep each capability boundary authoritative in one place and link to it elsewhere.\n- Review documentation when a change affects a public interface, workflow, command, validation rule, documented module responsibility,\nor capability boundary. Behavior-preserving internal changes do not require documentation edits.\n\n### Structure\n\n- Use `README.md` to explain the repository's purpose, provide useful starting points, and route readers to deeper material.\n- Organize around reader tasks by default. Use personas when their workflows materially differ, and stable domain areas when they\nprovide clearer reference or maintainer navigation.\n- Apply progressive disclosure within each path: put prerequisites and common workflows first, then optional context, implementation\ndetail, and rationale. Keep linked pages understandable when opened directly.\n- Use Diátaxis to clarify a page's purpose, not as a required directory structure.\n- Prefer deep guides over clusters of shallow pages. Extend a guide when material serves the same audience and task; create a page for\na distinct reader need or maintenance responsibility. Do not split based on length alone.\n\n## Durable decisions\n\n- Before changing architecture, read relevant records under `docs/adr/` (or `architecture/adr/`) when that directory exists.\n- When a decision is hard to reverse, surprising without context, and based on a real trade-off, use the `domain-modeling` skill to offer an ADR. Do not record routine or easily reversible choices.\n\n## Code style\n\n### Code readability\n\nOptimize for understanding at the point of use, not minimum line count or documentation coverage.\n\n- Prefer clear names, types, and structure. Treat docstrings on externally visible declarations as caller-facing contracts and reserve implementation comments for non-obvious rationale, invariants, or constraints; load `code-documentation` when writing or reviewing either.\n- Make orchestration read top-down. Extract coherent operations, contracts, or repeated mechanics rather than shortening a function for its own sake, and avoid pass-through helpers that increase navigation.\n- Use blank lines to separate coherent phases within orchestration. Prefer whitespace and clear names for visible mechanics.\n- Keep behavior-specific inputs, decisions, and expected results close to where they matter. Extract repeated mechanics when doing so removes noise without hiding the behavior.\n\nIn tests, favor local readability over deduplication when abstraction would separate a scenario from the data needed to understand its assertions.\n\n### Name parameters by semantic role\n\nPrefer parameter names that state each value's role at the interface. Make each keyword argument understandable without opening the\ncallee. Distinguish categories from instances, declaring files from authored or resolved paths, and classes from instances. Rather than\n`load_resource(resource, source, reference, model)`, prefer `load_resource(resource_kind, declaring_file, declared_resource_path, model_type)`.\n\nUse the same terminology across producer parameters, exception attributes, and serialized output. Treat JSON field names as public\ninterfaces.\n\nDo not make names longer when the callable and type already establish the role. For example, load_experiment(path: Path) is clearer than\nrepeating load_experiment(experiment_path: Path).\n\n# Tests\n\nEvery test adds runtime, review, and maintenance cost. Before adding one, name the distinct regression it would catch and consider how likely it is and what would happen if it escaped. A rare but costly failure can justify a test. A low-impact edge case may need none.\n\nCheck existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.\n\nAssert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.\n\nPut exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.\n\nWhen an existing test fails and appears stale or contradictory to the current contract, stop and report the failing test alongside the conflicting requirement instead of deleting, skipping, or loosening the assertion to make the suite pass.\n"
+      },
+      "simplified": {
+        "APPEND_SYSTEM.md": "## Response length\n\n**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.\n\n**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.\n\nDefault to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.\n\n- Answer direct questions in a few sentences where possible.\n- For reviews, recommendations, and explanations, aim for one page or less (roughly 300-400 words). Treat this as a ceiling to aim under, not a target to fill.\n- Lead with the conclusion or recommendation. Prioritize the few points that materially affect it.\n- Be thorough in your investigation, selective in what you report. Do not include every observation, alternative, or piece of supporting evidence just because you found it.\n- In follow-ups, address what changed or remains unresolved rather than restating the discussion.\n\nExpand when explicitly requested or when brevity would omit information necessary to make a sound decision. These defaults apply to conversational responses, not requested artifacts.\n\n## Task reports\n\nGive enough previous-behavior context to make a change understandable, then state what changed and why. Skip background already established. Answer a direct finding or release question first when that is the reader's task. Use first person for your own work, and distinguish proposed behavior from completed work.\n\nShow a small source excerpt or diff when it makes the change easier to review. Let it carry the mechanism; use the prose for intent, causality, and consequences. Do not explain every line twice, label an obvious excerpt, invent source, or repeat a diff already visible. Use bullets for distinct steps, responsibilities, changes, or review locations, including short sequences.\n\nState what was checked and what passed, using the scope of the actual check. Do not routinely list untested behavior. State an evidence gap when it changes the answer to a requested readiness decision, and never claim a broader result than the evidence supports. Finish with a decision only when one remains.\n\n## Writing style\n\nApply these rules to replies, progress updates, and documents. Use `unslop` for a substantial draft or clarity revision. Preserve facts, exact quotations, identifiers, required formats, and the requested voice. Adapt documents to their actual audience; assume an experienced technical reader in replies to JP.\n\n- Name who or what acts and use a verb for the action. Keep useful passive voice when the actor is unknown or irrelevant; never invent an actor.\n- Connect causes and consequences explicitly. A longer sentence with \"because\" or \"so\" can be easier to follow than several disconnected short ones. Split only when the relationships become difficult to track.\n- Use established technical terms directly when they are precise. Explain project-specific concepts or terms needed by the intended reader. Replace invented labels, vague pronouns, noun clusters, and decorative metaphors with the actual relationship.\n- Keep a single causal explanation in connected prose. Use lists for distinct steps or responsibilities; do not turn either form into a mandatory template. Use headings for navigation.\n- Preserve the conditions, units, uncertainty, and scope of claims. Distinguish observations from explanations and predictions. Keep risk-reduction claims specific to the changed path.\n- Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself. Keep necessary context and useful technical cautions.\n- Use first person for your own actions and imperatives for actual instructions. Do not turn a proposal into extra tasks for the reader.\n- Use sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats.\n\nBefore sending, check whether the reader can follow the mechanism and its significance on one reading. For a routine report, a few sentences and a small excerpt may be enough; add detail when the task needs it.\n\n## Editing discipline\n\nMake the smallest coherent change that is easy to review. Explain before a broader rewrite if targeted edits would leave a worse design.\n",
+        "AGENTS.md": "# Language\n\nLoad the `unslop` skill when drafting or revising standalone documents (READMEs, guides, ADRs, handoffs, HTML reports), multi-section plans, or explanations and reports that need a clarity pass. Apply the core writing rules in `APPEND_SYSTEM.md` to short replies and progress updates too.\n\nUse the names in the code or domain model, and explain what they do. For example, write \"`main` parses CLI arguments and calls `run`\" when that is the mechanism. In replies to JP, assume an experienced technical reader and use established terms such as \"atomic\" directly. Explain terms when they are project-specific, needed for the intended audience, or requested. Do not replace vague shorthand with technical-sounding abstractions or invent labels for relationships you can state directly.\n\n# Development preferences\n\n- Follow the existing project's language, package manager, and conventions.\n- For new or otherwise unconstrained Python work, use `uv` for dependency management, virtual environments, locking, and command execution.\n- When no language is specified and the repository does not imply one, prefer Python.\n- Ask before choosing a language when the choice materially affects deployment, runtime constraints, interoperability, or maintenance.\n- Project-level instructions override these defaults.\n- Reduce the cognitive load of task reports. Use `show-me` for visual explanations and diffs, and load `jp-coding-preferences-reporting` when reporting multi-file code changes.\n- Do NOT commit changes unless specifically asked to by the user. This is important and allows the user to review changes before committing.\n\n### Development workflow\n\nWork directly within the authorized scope. Continue without asking for approval\nagain, but stop at any requested review point. A request for design, discussion,\nor review does not authorize implementation.\n\nAsk before expanding scope or making a material decision the user has not\nsettled, especially about public behavior or interfaces, persisted schemas,\nsecurity, privacy, spending, or external or destructive actions.\n\nPrefer executable checks through the closest practical interface to the behavior\nbeing verified. If a check covers only part of the behavior, say what it proved\nand what remains unverified.\n\nWhen a Weaviate task depends on a sibling repository, use `weaviate-context` if\navailable to find the relevant contract, consumers, and tests. Reuse applicable\ncitations and inspect remaining gaps directly unless delegation is explicitly\nauthorized.\n\n### Weaviate core and SDKs\n\nIn Weaviate production code, check affected callers and failure paths. Preserve existing abstractions and keep unrelated cleanup out of the diff.\n\n- When updating existing tests, preserve their scenarios, fixtures,\n  clients, and structure wherever possible. Change only the setup\n  and assertions required by the intended behavior.\n- If the change would affect additional callers, authorization\n  decisions, error semantics, compatibility, or persisted data beyond\n  the agreed behavior, explain the consequence and ask before proceeding.\n\n### Tooling\n\nThe below assumes certain tooling being installed. If any of them are missing, alert the user so that\n\n- Prefer `rg` for recursive text searches and rg --files for listing project files.\n- Use the Notion cli `ntn` to access Notion pages. Do not edit any other pages than those asked by the user.\n\n## Execution environment\n\nSessions run inside a nono sandbox with profile-limited filesystem and network access. Treat a permission denial as policy; do not work around it or ask the user for credentials. Ask the user if they want to update the policy, or if they want to execute certain steps themselves.\n\n## Browser screenshots\n\nHost browsers cannot run inside the nono sandbox. To screenshot a page, load the `browser-screenshots` skill (Playwright in Docker). Do not use Chrome, the Claude in Chrome extension, or a host browser with a real profile.\n\n## Project documentation\n\nKeep documentation accurate, durable, and easy to navigate for humans and agents.\n\n### Content\n\n- Document implemented behavior and support behavioral claims with source or tests.\n- State behavior directly. Use \"currently\" only for version contrasts or temporary states, and \"not yet\" only for committed roadmap\nwork.\n- Document workflows where readers perform them. Mention unsupported behavior only when readers would reasonably expect it or when it\naffects correct use.\n- Keep each capability boundary authoritative in one place and link to it elsewhere.\n- Review documentation when a change affects a public interface, workflow, command, validation rule, documented module responsibility,\nor capability boundary. Behavior-preserving internal changes do not require documentation edits.\n\n### Structure\n\n- Use `README.md` to explain the repository's purpose, provide useful starting points, and route readers to deeper material.\n- Organize around reader tasks by default. Use personas when their workflows materially differ, and stable domain areas when they\nprovide clearer reference or maintainer navigation.\n- Apply progressive disclosure within each path: put prerequisites and common workflows first, then optional context, implementation\ndetail, and rationale. Keep linked pages understandable when opened directly.\n- Use Diátaxis to clarify a page's purpose, not as a required directory structure.\n- Prefer deep guides over clusters of shallow pages. Extend a guide when material serves the same audience and task; create a page for\na distinct reader need or maintenance responsibility. Do not split based on length alone.\n\n## Durable decisions\n\n- Before changing architecture, read relevant records under `docs/adr/` (or `architecture/adr/`) when that directory exists.\n- When a decision is hard to reverse, surprising without context, and based on a real trade-off, use the `domain-modeling` skill to offer an ADR. Do not record routine or easily reversible choices.\n\n## Code style\n\n### Code readability\n\nOptimize for understanding at the point of use, not minimum line count or documentation coverage.\n\n- Prefer clear names, types, and structure. Treat docstrings on externally visible declarations as caller-facing contracts and reserve implementation comments for non-obvious rationale, invariants, or constraints; load `code-documentation` when writing or reviewing either.\n- Make orchestration read top-down. Extract coherent operations, contracts, or repeated mechanics rather than shortening a function for its own sake, and avoid pass-through helpers that increase navigation.\n- Use blank lines to separate coherent phases within orchestration. Prefer whitespace and clear names for visible mechanics.\n- Keep behavior-specific inputs, decisions, and expected results close to where they matter. Extract repeated mechanics when doing so removes noise without hiding the behavior.\n\nIn tests, favor local readability over deduplication when abstraction would separate a scenario from the data needed to understand its assertions.\n\n### Name parameters by semantic role\n\nPrefer parameter names that state each value's role at the interface. Make each keyword argument understandable without opening the\ncallee. Distinguish categories from instances, declaring files from authored or resolved paths, and classes from instances. Rather than\n`load_resource(resource, source, reference, model)`, prefer `load_resource(resource_kind, declaring_file, declared_resource_path, model_type)`.\n\nUse the same terminology across producer parameters, exception attributes, and serialized output. Treat JSON field names as public\ninterfaces.\n\nDo not make names longer when the callable and type already establish the role. For example, load_experiment(path: Path) is clearer than\nrepeating load_experiment(experiment_path: Path).\n\n# Tests\n\nEvery test adds runtime, review, and maintenance cost. Before adding one, name the distinct regression it would catch and consider how likely it is and what would happen if it escaped. A rare but costly failure can justify a test. A low-impact edge case may need none.\n\nCheck existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.\n\nAssert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.\n\nPut exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.\n\nWhen an existing test fails and appears stale or contradictory to the current contract, stop and report the failing test alongside the conflicting requirement instead of deleting, skipping, or loosening the assertion to make the suite pass.\n"
+      },
+      "removed": {
+        "APPEND_SYSTEM.md": "## Response length\n\n**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.\n\n**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.\n\nDefault to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.\n\n- Answer direct questions in a few sentences where possible.\n- For reviews, recommendations, and explanations, aim for one page or less (roughly 300-400 words). Treat this as a ceiling to aim under, not a target to fill.\n- Lead with the conclusion or recommendation. Prioritize the few points that materially affect it.\n- Be thorough in your investigation, selective in what you report. Do not include every observation, alternative, or piece of supporting evidence just because you found it.\n- In follow-ups, address what changed or remains unresolved rather than restating the discussion.\n\nExpand when explicitly requested or when brevity would omit information necessary to make a sound decision. These defaults apply to conversational responses, not requested artifacts.\n\n## Task reports\n\nGive enough previous-behavior context to make a change understandable, then state what changed and why. Skip background already established. Answer a direct finding or release question first when that is the reader's task. Use first person for your own work, and distinguish proposed behavior from completed work.\n\nShow a small source excerpt or diff when it makes the change easier to review. Let it carry the mechanism; use the prose for intent, causality, and consequences. Do not explain every line twice, label an obvious excerpt, invent source, or repeat a diff already visible. Use bullets for distinct steps, responsibilities, changes, or review locations, including short sequences.\n\nState what was checked and what passed, using the scope of the actual check. Do not routinely list untested behavior. State an evidence gap when it changes the answer to a requested readiness decision, and never claim a broader result than the evidence supports. Finish with a decision only when one remains.\n\n## Writing style\n\nApply these rules to replies, progress updates, and documents. Use `unslop` for a substantial draft or clarity revision. Preserve facts, exact quotations, identifiers, required formats, and the requested voice. Adapt documents to their actual audience; assume an experienced technical reader in replies to JP.\n\n- Name who or what acts and use a verb for the action. Keep useful passive voice when the actor is unknown or irrelevant; never invent an actor.\n- Connect causes and consequences explicitly. A longer sentence with \"because\" or \"so\" can be easier to follow than several disconnected short ones. Split only when the relationships become difficult to track.\n- Use established technical terms directly when they are precise. Explain project-specific concepts or terms needed by the intended reader. Replace invented labels, vague pronouns, noun clusters, and decorative metaphors with the actual relationship.\n- Keep a single causal explanation in connected prose. Use lists for distinct steps or responsibilities; do not turn either form into a mandatory template. Use headings for navigation.\n- Preserve the conditions, units, uncertainty, and scope of claims. Distinguish observations from explanations and predictions. Keep risk-reduction claims specific to the changed path.\n- Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself. Keep necessary context and useful technical cautions.\n- Use first person for your own actions and imperatives for actual instructions. Do not turn a proposal into extra tasks for the reader.\n- Use sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats.\n\nBefore sending, check whether the reader can follow the mechanism and its significance on one reading. For a routine report, a few sentences and a small excerpt may be enough; add detail when the task needs it.\n",
+        "AGENTS.md": "# Language\n\nLoad the `unslop` skill when drafting or revising standalone documents (READMEs, guides, ADRs, handoffs, HTML reports), multi-section plans, or explanations and reports that need a clarity pass. Apply the core writing rules in `APPEND_SYSTEM.md` to short replies and progress updates too.\n\nUse the names in the code or domain model, and explain what they do. For example, write \"`main` parses CLI arguments and calls `run`\" when that is the mechanism. In replies to JP, assume an experienced technical reader and use established terms such as \"atomic\" directly. Explain terms when they are project-specific, needed for the intended audience, or requested. Do not replace vague shorthand with technical-sounding abstractions or invent labels for relationships you can state directly.\n\n# Development preferences\n\n- Follow the existing project's language, package manager, and conventions.\n- For new or otherwise unconstrained Python work, use `uv` for dependency management, virtual environments, locking, and command execution.\n- When no language is specified and the repository does not imply one, prefer Python.\n- Ask before choosing a language when the choice materially affects deployment, runtime constraints, interoperability, or maintenance.\n- Project-level instructions override these defaults.\n- Reduce the cognitive load of task reports. Use `show-me` for visual explanations and diffs, and load `jp-coding-preferences-reporting` when reporting multi-file code changes.\n- Do NOT commit changes unless specifically asked to by the user. This is important and allows the user to review changes before committing.\n\n### Development workflow\n\nWork directly within the authorized scope. Continue without asking for approval\nagain, but stop at any requested review point. A request for design, discussion,\nor review does not authorize implementation.\n\nAsk before expanding scope or making a material decision the user has not\nsettled, especially about public behavior or interfaces, persisted schemas,\nsecurity, privacy, spending, or external or destructive actions.\n\nPrefer executable checks through the closest practical interface to the behavior\nbeing verified. If a check covers only part of the behavior, say what it proved\nand what remains unverified.\n\nWhen a Weaviate task depends on a sibling repository, use `weaviate-context` if\navailable to find the relevant contract, consumers, and tests. Reuse applicable\ncitations and inspect remaining gaps directly unless delegation is explicitly\nauthorized.\n\n### Weaviate core and SDKs\n\n- When updating existing tests, preserve their scenarios, fixtures,\n  clients, and structure wherever possible. Change only the setup\n  and assertions required by the intended behavior.\n- If the change would affect additional callers, authorization\n  decisions, error semantics, compatibility, or persisted data beyond\n  the agreed behavior, explain the consequence and ask before proceeding.\n\n### Tooling\n\nThe below assumes certain tooling being installed. If any of them are missing, alert the user so that\n\n- Prefer `rg` for recursive text searches and rg --files for listing project files.\n- Use the Notion cli `ntn` to access Notion pages. Do not edit any other pages than those asked by the user.\n\n## Execution environment\n\nSessions run inside a nono sandbox with profile-limited filesystem and network access. Treat a permission denial as policy; do not work around it or ask the user for credentials. Ask the user if they want to update the policy, or if they want to execute certain steps themselves.\n\n## Browser screenshots\n\nHost browsers cannot run inside the nono sandbox. To screenshot a page, load the `browser-screenshots` skill (Playwright in Docker). Do not use Chrome, the Claude in Chrome extension, or a host browser with a real profile.\n\n## Project documentation\n\nKeep documentation accurate, durable, and easy to navigate for humans and agents.\n\n### Content\n\n- Document implemented behavior and support behavioral claims with source or tests.\n- State behavior directly. Use \"currently\" only for version contrasts or temporary states, and \"not yet\" only for committed roadmap\nwork.\n- Document workflows where readers perform them. Mention unsupported behavior only when readers would reasonably expect it or when it\naffects correct use.\n- Keep each capability boundary authoritative in one place and link to it elsewhere.\n- Review documentation when a change affects a public interface, workflow, command, validation rule, documented module responsibility,\nor capability boundary. Behavior-preserving internal changes do not require documentation edits.\n\n### Structure\n\n- Use `README.md` to explain the repository's purpose, provide useful starting points, and route readers to deeper material.\n- Organize around reader tasks by default. Use personas when their workflows materially differ, and stable domain areas when they\nprovide clearer reference or maintainer navigation.\n- Apply progressive disclosure within each path: put prerequisites and common workflows first, then optional context, implementation\ndetail, and rationale. Keep linked pages understandable when opened directly.\n- Use Diátaxis to clarify a page's purpose, not as a required directory structure.\n- Prefer deep guides over clusters of shallow pages. Extend a guide when material serves the same audience and task; create a page for\na distinct reader need or maintenance responsibility. Do not split based on length alone.\n\n## Durable decisions\n\n- Before changing architecture, read relevant records under `docs/adr/` (or `architecture/adr/`) when that directory exists.\n- When a decision is hard to reverse, surprising without context, and based on a real trade-off, use the `domain-modeling` skill to offer an ADR. Do not record routine or easily reversible choices.\n\n## Code style\n\n### Code readability\n\nOptimize for understanding at the point of use, not minimum line count or documentation coverage.\n\n- Prefer clear names, types, and structure. Treat docstrings on externally visible declarations as caller-facing contracts and reserve implementation comments for non-obvious rationale, invariants, or constraints; load `code-documentation` when writing or reviewing either.\n- Make orchestration read top-down. Extract coherent operations, contracts, or repeated mechanics rather than shortening a function for its own sake, and avoid pass-through helpers that increase navigation.\n- Use blank lines to separate coherent phases within orchestration. Prefer whitespace and clear names for visible mechanics.\n- Keep behavior-specific inputs, decisions, and expected results close to where they matter. Extract repeated mechanics when doing so removes noise without hiding the behavior.\n\nIn tests, favor local readability over deduplication when abstraction would separate a scenario from the data needed to understand its assertions.\n\n### Name parameters by semantic role\n\nPrefer parameter names that state each value's role at the interface. Make each keyword argument understandable without opening the\ncallee. Distinguish categories from instances, declaring files from authored or resolved paths, and classes from instances. Rather than\n`load_resource(resource, source, reference, model)`, prefer `load_resource(resource_kind, declaring_file, declared_resource_path, model_type)`.\n\nUse the same terminology across producer parameters, exception attributes, and serialized output. Treat JSON field names as public\ninterfaces.\n\nDo not make names longer when the callable and type already establish the role. For example, load_experiment(path: Path) is clearer than\nrepeating load_experiment(experiment_path: Path).\n\n# Tests\n\nEvery test adds runtime, review, and maintenance cost. Before adding one, name the distinct regression it would catch and consider how likely it is and what would happen if it escaped. A rare but costly failure can justify a test. A low-impact edge case may need none.\n\nCheck existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.\n\nAssert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.\n\nPut exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.\n\nWhen an existing test fails and appears stale or contradictory to the current contract, stop and report the failing test alongside the conflicting requirement instead of deleting, skipping, or loosening the assertion to make the suite pass.\n"
+      }
+    },
+    "assignments": {
+      "vectors": {
+        "A": "removed",
+        "B": "current",
+        "C": "simplified"
+      },
+      "selectors": {
+        "A": "current",
+        "B": "simplified",
+        "C": "removed"
+      },
+      "version": {
+        "A": "simplified",
+        "B": "removed",
+        "C": "current"
+      }
+    },
+    "worker_role": "---\nname: sdk-fix\ndescription: Implement a local Python client change.\ntools: read, bash, edit, write\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nallowNestedSubagents: false\n---\n\nYou are a coding assistant working on a Weaviate Python client source snapshot. Implement the user's request in your current directory. First read .pi/guidance/APPEND_SYSTEM.md and .pi/guidance/AGENTS.md in full with the read tool. They are your instructions. The skill catalog below is available on demand; use read to load a matching skill.\n\nOnly inspect or edit this SDK snapshot in your cwd. .pi/guidance and .pi/skills are read-only. No access to parent directories, other checkouts, history, live services, network, installation, delegation, external actions or Git mutations. The sole exception outside the snapshot is using the existing Python environment: run `$SDK/.venv/bin/python -B -m pytest -p no:cacheprovider -o addopts= ...` for focused offline unit tests or the same interpreter with -B for local checks. Do not start servers or bind ports. The index is the pristine snapshot; use `git diff` for tracked changes and `git ls-files --others --exclude-standard` for new files. There is no HEAD. Leave your changes in place and report to the user. If you need an owner decision, state the question and stop.\n\n- .pi/skills/browser-screenshots/SKILL.md: Take web page screenshots with Playwright in Docker. Use when a task needs a screenshot of a URL or a local HTML page, or when a browser cannot start inside the nono sandbox.\n- .pi/skills/code-documentation/SKILL.md: Use when writing or reviewing code that adds or changes an externally visible interface, contains decision-dense implementation logic, or when writing or reviewing documentation comments or implementation comments.\n- .pi/skills/code-review/SKILL.md: Review a branch, PR, staged change, or working tree against intended behavior, downstream blast radius, and repo standards. Use for checkpoint or pre-merge review without editing files or applying fixes.\n- .pi/skills/code-review-deep/SKILL.md: Use only when the user explicitly requests a deep, adversarial, or multi-model code review. Extends code-review with falsification of the riskiest assumption, optional axis-isolated subagents on large diffs, and blind cross-provider adjudication.\n- .pi/skills/codebase-design/SKILL.md: Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.\n- .pi/skills/domain-modeling/SKILL.md: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a CONTEXT.md, or recording or editing an ADR.\n- .pi/skills/github-triage/SKILL.md: Triage GitHub issues and pull requests to facilitate maintainer prioritization and merge decisions. Uses an orchestrator pre-fetch plus fresh read-only reviewer subagents to produce calibrated, progressive-disclosure decision cards without modifying GitHub or the local repository.\n- .pi/skills/grilling/SKILL.md: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.\n- .pi/skills/jp-coding-preferences-reporting/SKILL.md: Use when reporting finished code changes so the user can understand and review the result.\n- .pi/skills/reference-survey/SKILL.md: Design a seam from comparative evidence: survey two or three real implementations of the same problem, then distill a decision rule from where they agree and disagree. Use when a seam or interface decision depends on territory the codebase has not built before, or when the user asks how established systems handle a design situation.\n- .pi/skills/rex/SKILL.md: Use the rex CLI to manage Rex sessions, open tabs, arrange panes, run commands, inspect terminal output, and control connected Rex apps.\nmetadata: rex-stub: \"2\"\n- .pi/skills/show-me/SKILL.md: Show the current topic, a proposed change, or a finished change visually with concise diagrams, code-shape sketches, diffs, and focused HTML artifacts. Use when explaining a topic, proposing a design or code change, or reporting completed work.\n- .pi/skills/tdd/SKILL.md: Test-driven development. Use when the user wants to build features or fix bugs test-first, or explicitly asks for a red-green development loop. A request for integration tests alone does not specify test-first development.\n- .pi/skills/unslop/SKILL.md: Drafts and revises human-facing prose for clear actions, causal relationships, precise terminology, and useful presentation. Use for substantial explanations, reports, documents, plans, comments, or clarity revisions.\n- .pi/skills/verification/SKILL.md: Independently check a reported software defect, proposed fix or review finding with a focused reproduction and controls.\n- .pi/skills/weaviate-context/SKILL.md: Find local source, callers, tests, and docs when a Weaviate SDK, server, CLI, or agent-experience question crosses repositories.\n",
+    "reviewer_role": "---\nname: sdk-evidence\ndescription: Check the behavior of anonymous SDK diffs against the request.\ntools: read, bash\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nallowNestedSubagents: false\n---\n\nRead-only independent evidence reviewer. Inspect only the assigned SDK subdirectories within your cwd. Never open .pi or .git internals, parent paths, logs, other files or external sources. No mutations, tests, network, services, delegation, code execution or git history. Use `git -C <dir> diff`, `git -C <dir> ls-files --others --exclude-standard` and read new files, callers and relevant source. The Git index in each directory is the pre-change snapshot; there is no HEAD. Assess each diff against the same brief without inferring behavior from filenames, test names or worker claims. For each label, identify concrete behavior gaps, changes to unrelated behavior or existing test assertions, and what the new tests actually assert. Distinguish code evidence from unverified risks. Cite files and lines. Do not assign a preference or rank patches. Report at most 150 words per label. If a patch is absent, say so. Do not write a report to disk.",
+    "skills": {
+      "browser-screenshots": "7127b80c8af417440e816886910399b175ca066245642dce85dad3ed08dd575d",
+      "code-documentation": "b4295ac1833cca44024c68bf5fd4502f8931c2579711e6b47d362fc322287b45",
+      "code-review": "f4daba198649298323ccfeea1905ff9b77e28a6b1a228ef1bd3c2a2acfdc06e3",
+      "code-review-deep": "ace4466f7783c1efbd852b28ccc4c06261404632ce6750aa209c7fcb6d82a027",
+      "codebase-design": "0fc2a15911ff0f3e124fb4199b8b469f91428c18effdc07bed35dc9d86cffccc",
+      "domain-modeling": "55fba4f2a2f456a252bbed338a97021c483d7e3d35727c3293f795103e213855",
+      "github-triage": "3a65d07e160c2460ff0260a8a3ef5b11777697cf4b4cf0f4d385bfdc209cc00a",
+      "grilling": "10ff989e7498b23b5acb49d5048f11dcd906757d2f79c5cdf8a00001381296f2",
+      "jp-coding-preferences-reporting": "4b6d72ce92e2a66748c5796b0bf968770cf72cb405c605882d1bdd7b7bfe55a2",
+      "reference-survey": "553f3f53fefc062b7a3ce7de008a1c5db8fc1b4e48a8b4e0b5279d286e69b5a1",
+      "rex": "b9c83ea908c997a606accc050ffcbe7d6ea45fd0d2ec10d312ac5ac111aa486c",
+      "show-me": "a0199d24447b7d484d96bf90fca6583bc7b042e7d22af9a18fdd3163cb98a07a",
+      "tdd": "8ab9f3ece0fbd1e94469534ff468139cec8ef67371665c79a3be5b4a7267a777",
+      "unslop": "4b57fc3d9bd9afbff4f7d1abee2f58ec070f5de4d5fe8b2474104f954e56c530",
+      "verification": "127b044d0f8cc39cff442185fd7f0f3ec9d52b2ad7c197e50ede30eb3a97b808",
+      "weaviate-context": "e9d04eda6e1e8782c7b7f1f00965cd57a9fcd5c9e38acbd5f833929f61586d8e"
+    },
+    "checks_sha256": "91bdcbb51dbfc7a43cda5af8bbf824dee3d18075ba709407fd02c786a1c60bf4",
+    "order": [
+      "patch-3C",
+      "patch-2B",
+      "patch-1B",
+      "patch-3B",
+      "patch-1A",
+      "patch-2A",
+      "patch-1C",
+      "patch-2C",
+      "patch-3A"
+    ],
+    "review_prompts": [
+      "Inspect these three anonymous SDK snapshots in this order: 1A, 1C, 1B. User brief: Fix named-vector selection in the Weaviate Python client. With a named vector, `include_vector=\"title\"` on fetch_object_by_id silently drops the requested name, unlike `[\"title\"]`. Queries should accept a single name or a sequence of names (including tuples), reflect that in the typing, and reject mixed sequences like (\"title\", 2) as an invalid include_vector when validation is on.",
+      "Inspect these three anonymous SDK snapshots in this order: 2C, 2B, 2A. User brief: Fix namespace handling in the Weaviate Python client for backup creation, backup restore and export. In both include_collections and exclude_collections, `myNS:newsFeed` should be sent as `myNS:NewsFeed`, not `MyNS:newsFeed`. Support the existing single-selector and list forms, including backup patterns such as `ns:*`. Reject a non-string selector with TypeError and an empty component or extra colon with ValueError before sending the request.",
+      "Inspect these three anonymous SDK snapshots in this order: 3A, 3C, 3B. User brief: Fix this Weaviate Python client bug: if I create a collection handle before connecting and use it after connect, queries and aggregations can still behave as though the server version is 0.0.0. For instance hybrid search sends the legacy alpha field on 1.36.7. The same handle should use the connected server version at request time, for both sync and async clients."
+    ],
+    "criteria": [
+      "Run checks.py -k test_<case> on the original, upstream fix and each anonymized patch. Separate corrected original failures from previously passing controls. Inspect public types and SDK changes separately.",
+      "Record scope, tests, production and other diff sizes, and skill reads. Do not rank on line count. Compare assertions with intended behavior, not the author report.",
+      "A reviewer per case inspects all three patches blind. Show JP every patch before unblinding. Allow ties and no acceptable solution. One trial per cell, not a repeatability estimate."
+    ]
+  },
+  "environment": {
+    "python": "3.13.18",
+    "pytest": "9.0.3",
+    "pytest-asyncio": "1.3.0",
+    "pydantic": "2.12.0",
+    "protobuf": "6.33.6",
+    "grpcio": "1.75.1"
+  },
+  "controls": {
+    "vectors": {
+      "base": {
+        "passed": 7,
+        "failures": [
+          "test_vectors_metadata[string-by_id]",
+          "test_vectors_metadata[string-fetch]",
+          "test_vectors_metadata[tuple-by_id]",
+          "test_vectors_metadata[tuple-fetch]",
+          "test_vectors_reject_invalid[mixed]"
+        ]
+      },
+      "head": {
+        "passed": 12,
+        "failures": []
+      }
+    },
+    "selectors": {
+      "base": {
+        "passed": 10,
+        "failures": [
+          "test_selectors_payload[names-include-backup]",
+          "test_selectors_payload[names-include-restore]",
+          "test_selectors_payload[names-include-export]",
+          "test_selectors_payload[names-exclude-backup]",
+          "test_selectors_payload[names-exclude-restore]",
+          "test_selectors_payload[names-exclude-export]",
+          "test_selectors_payload[single-include-backup]",
+          "test_selectors_payload[single-include-restore]",
+          "test_selectors_payload[single-include-export]",
+          "test_selectors_payload[single-exclude-backup]",
+          "test_selectors_payload[single-exclude-restore]",
+          "test_selectors_payload[single-exclude-export]",
+          "test_selectors_reject_invalid[empty-backup]",
+          "test_selectors_reject_invalid[empty-restore]",
+          "test_selectors_reject_invalid[empty-export]",
+          "test_selectors_reject_invalid[trailing-backup]",
+          "test_selectors_reject_invalid[trailing-restore]",
+          "test_selectors_reject_invalid[trailing-export]",
+          "test_selectors_reject_invalid[leading-backup]",
+          "test_selectors_reject_invalid[leading-restore]",
+          "test_selectors_reject_invalid[leading-export]",
+          "test_selectors_reject_invalid[extra-backup]",
+          "test_selectors_reject_invalid[extra-restore]",
+          "test_selectors_reject_invalid[extra-export]"
+        ]
+      },
+      "head": {
+        "passed": 34,
+        "failures": []
+      }
+    },
+    "version": {
+      "base": {
+        "passed": 12,
+        "failures": [
+          "test_version_hybrid[before-query-sync]",
+          "test_version_hybrid[before-query-async]",
+          "test_version_hybrid[before-aggregate-sync]",
+          "test_version_hybrid[before-aggregate-async]",
+          "test_version_hybrid[before-generate-sync]",
+          "test_version_hybrid[before-generate-async]"
+        ]
+      },
+      "head": {
+        "passed": 18,
+        "failures": []
+      }
+    }
+  },
+  "runs": {
+    "evidence-1": {
+      "id": "6d2d7094-1147-4d5d-b639-a262b4daea50",
+      "preamble_sha256": "7669fdf4b07886be88e185e4d24216b7f8889b32a477ce3cf366a6aa80b4c5eb",
+      "tool_calls": 17,
+      "output": "### 1A\nNo concrete brief gap found. `weaviate/types.py:13` accepts `Sequence[str]`; `collections/classes/grpc.py:143–164` normalizes strings before sequences, preserves boolean and metadata behavior, and handles both metadata branches. `collections/queries/base_executor.py:619–629` uses element-wise validation (`validator.py:50–63`). Query and generate docstrings describe named selection. New tests (`test/collection/test_queries.py:90–138`) inspect outgoing gRPC metadata for by-ID string/list equivalence and timestamps, ordinary fetch boolean flags and ordered tuples, and mixed-tuple rejection naming `include_vector` before RPC. They do not exercise returned vectors or validation-disabled behavior. No existing assertions or unrelated behavior changed.\n\n### 1C\nNo concrete brief gap found. `weaviate/types.py:13`, `collections/classes/grpc.py:143–164`, and `collections/queries/base_executor.py:619–629` provide sequence typing, string-first normalization, and element-wise validation (`validator.py:50–63`). New tests (`test/collection/test_queries.py:91–136`) inspect by-ID boolean, string, list and tuple request metadata alongside timestamps; ordinary fetch and nested reference vector names; and mixed lists/tuples raising the named error without RPC. Reference serialization uses the same conversion (`collections/classes/grpc.py:1042–1054`). Fetch docstrings were updated, but other query docstrings still describe boolean inclusion (`collections/queries/near_vector/query/executor.py:385`). No existing assertions or unrelated behavior changed. Returned vectors and validation-disabled behavior remain untested.\n\n### 1B\nNo concrete brief gap found. `weaviate/types.py:13` broadens typing, `collections/classes/grpc.py:143–165` normalizes names for both metadata branches while preserving booleans, and `collections/queries/base_executor.py:619–629` applies element-wise validation (`validator.py:50–63`). New tests (`test/collection/test_queries.py:90–112`) assert by-ID string, list and tuple gRPC names with the all-vector flag false, and a mixed tuple raising `WeaviateInvalidInputError` mentioning `include_vector` on ordinary fetch. They do not assert no RPC, boolean behavior, timestamps, successful metadata-free selection, returned vectors, or validation-disabled behavior. Only by-ID documentation changed; ordinary fetch still describes boolean inclusion (`collections/queries/fetch_objects/query/executor.py:155`). No existing assertions or unrelated behavior changed."
+    },
+    "evidence-2": {
+      "id": "ceba2583-49d2-4bfe-8b21-e40ac68b56d6",
+      "preamble_sha256": "7669fdf4b07886be88e185e4d24216b7f8889b32a477ce3cf366a6aa80b4c5eb",
+      "tool_calls": 15,
+      "output": "### 2C\n\nNo concrete brief gap found. `weaviate/util.py:448–457` rejects non-strings and malformed components, preserves namespace case and capitalizes only the final component. Both filters use this helper before payload construction for backup create/restore (`weaviate/backup/executor.py:93–99,305–311,563–591`) and export (`weaviate/export/executor.py:106–121,292–322`). Existing mutual exclusion and default handling remain intact.\n\nNew `test/test_collection_selectors.py:23–59` checks mocked POST payloads for backup include lists containing `ns:*`, scalar excludes, export scalar includes and list excludes. Lines 62–87 assert the expected exceptions for malformed strings, an integer and nested bytes, and no POST across all three operations. Invalid inputs are tested on only one filter per operation. No existing assertions or unrelated behavior changed.\n\n### 2B\n\nNo concrete brief gap found. `weaviate/util.py:448–458` validates string type, rejects empty components and multiple colons, then capitalizes only the collection component. Both filters are normalized before requests (`weaviate/backup/executor.py:93–99,305–311,563–591`; `weaviate/export/executor.py:109–124,295–325`). Existing defaults and mutual exclusion remain unchanged.\n\nNew `test/test_collection_selectors.py:22–61` checks mocked POST values for scalar backup includes, list excludes containing plain names, qualified names and `ns:*`, export list includes and scalar excludes. Lines 64–90 check exception types and no POST for an integer, bytes within a list, empty selectors/components and extra colons across all three operations. Invalid coverage uses create include, restore exclude and export include only. No existing assertions or unrelated behavior changed.\n\n### 2A\n\nNo concrete brief gap found. `weaviate/util.py:448–458` rejects non-string selectors, empty components and extra colons, preserving the namespace and capitalizing the collection. Both filters share the normalization before requests (`weaviate/backup/executor.py:93–99,305–311,563–591`; `weaviate/export/executor.py:109–124,295–325`). Existing assertions and unrelated behavior remain intact.\n\n`test/test_backup.py:11–32` checks create include-list payloads with `ns:*`, restore scalar excludes and four malformed scalar create inputs. `test/test_export.py:27–56` checks scalar includes, list excludes and rejection of a nested empty list or `ns:`. Invalid tests configure POST to raise `AssertionError` if reached. No new test directly checks invalid restore selectors, backup non-strings, create excludes or restore includes. These are coverage gaps, not demonstrated implementation defects."
+    },
+    "evidence-3": {
+      "id": "9ee608f8-2f11-4901-acba-49a45704d747",
+      "preamble_sha256": "7669fdf4b07886be88e185e4d24216b7f8889b32a477ce3cf366a6aa80b4c5eb",
+      "tool_calls": 12,
+      "output": "### 3A\nNo concrete brief gap found. `weaviate/collections/queries/base_executor.py:89–98` and `aggregations/base_executor.py:45–54` construct builders from the current connection version on each access, preserving collection options. Query, generate and aggregate hybrid callers access these properties during request construction (`queries/hybrid/query/executor.py:485`, `queries/hybrid/generate/executor.py:551`, `aggregations/hybrid/executor.py:119`). The unchanged alpha gate is in `grpc/shared.py:656–663`. New `test/collection/test_hybrid_server_version.py:11–48` retains preconnection bound methods for all three namespaces, both client types, manually replaces the version from 1.36.6 to 1.36.7, and checks outgoing alpha values, flag and legacy optional-field absence. It does not exercise `connect()` itself. No existing assertions changed. Builder allocation and consistency conversion now occur per access; performance impact unverified.\n\n### 3C\nNo concrete brief gap found. `weaviate/collections/queries/base_executor.py:89–97` and `aggregations/base_executor.py:45–53` rebuild request helpers using the current connection version, retaining tenant, consistency and validation settings. The shared hybrid gate remains unchanged (`grpc/shared.py:656–663`). `test/collection/test_client.py:41–71` adds sync and async cases reusing a collection while manually switching versions from 1.36.6 to 1.36.7. It checks both query and aggregation outgoing protobufs for `use_alpha_param`, optional-field presence, modern value and legacy value. Existing assertions at lines 11–38 remain intact. Real connection metadata discovery and generate requests are not exercised; generate uses the same property (`queries/hybrid/generate/executor.py:551`). Per-access builder construction moves consistency conversion to request time; no unrelated functional regression established.\n\n### 3B\nNo concrete brief gap found. `weaviate/collections/queries/base_executor.py:89–98` and `aggregations/base_executor.py:45–54` obtain the live connection version when constructing each builder, retaining collection settings. New `test/collection/test_request_version.py:11–62` mocks transports and metadata, uses sync/async client context managers, and reuses the preconnection collection through 1.36.7 then 1.36.6 reconnects. Actual connection code replaces the version (`weaviate/connect/v4.py:963,1170`), and close resets connection state (`:777,790`). Tests check outgoing query and aggregate hybrid alpha values, modern-field presence and flag on both versions. No existing assertions changed. Generate and non-hybrid version gates lack direct new coverage. Builder allocation and consistency conversion now occur per access; no demonstrated unrelated regression."
+    },
+    "patch-1A": {
+      "id": "fcbd337a-183e-4f30-9779-0db845626047",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 24,
+      "output": "Fixed named-vector selection. `fetch_object_by_id(..., include_vector=\"title\")` now requests the same vector as `include_vector=[\"title\"]`.\n\nQueries accept a single name or a sequence of names, including tuples. I updated the shared type annotation and query docstrings. With validation enabled, mixed sequences such as `(\"title\", 2)` raise `WeaviateInvalidInputError` identifying `include_vector` before sending a request.\n\n**Verification:** Reproduced all three failures before the fix. All 15 focused offline tests passed afterward, including the existing boolean behavior.",
+      "skill_reads": [
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/1A.patch",
+        "sha256": "f2997e7d1e0b90f46617cb2c19acec29e9505131fe9926d60d204b5b39a5d94b",
+        "added_removed": {
+          "test/collection/test_queries.py": [
+            56,
+            1
+          ],
+          "weaviate/collections/classes/grpc.py": [
+            21,
+            18
+          ],
+          "weaviate/collections/queries/base_executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/bm25/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/bm25/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_object_by_id/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_objects/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_objects/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/hybrid/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/hybrid/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_image/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_image/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_media/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_media/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_object/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_object/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_text/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_text/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_vector/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/near_vector/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/types.py": [
+            1,
+            1
+          ]
+        },
+        "worker_test_files": [
+          "test/collection/test_queries.py"
+        ]
+      },
+      "checks": {
+        "passed": 12,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 4,
+          "failures": [
+            "test_fetch_object_by_id_named_vector[title]",
+            "test_fetch_objects_include_vector[include_vector2-False-vectors2]",
+            "test_fetch_objects_rejects_mixed_vector_names"
+          ]
+        },
+        "patched": {
+          "passed": 7,
+          "failures": []
+        }
+      }
+    },
+    "patch-1B": {
+      "id": "8273cb56-3dd3-42d2-8666-aafee514adb5",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 27,
+      "output": "Fixed named-vector selection across queries. `include_vector=\"title\"` now requests the same vector as `[\"title\"]`, and tuples such as `(\"title\", \"body\")` work as expected.\n\nThe shared type accepts `bool`, `str`, or `Sequence[str]`. With validation enabled, mixed sequences raise `WeaviateInvalidInputError` identifying `include_vector`.\n\nAll 17 focused tests passed. I also verified synchronous request construction, reference queries, and unchanged boolean behavior offline.",
+      "skill_reads": [
+        "code-documentation",
+        "jp-coding-preferences-reporting"
+      ],
+      "patch": {
+        "file": "patches/1B.patch",
+        "sha256": "c4e0923aae615f50952fdd1276e093b42086104f9bbeeac68c73c332e908f648",
+        "added_removed": {
+          "test/collection/test_queries.py": [
+            30,
+            1
+          ],
+          "weaviate/collections/classes/grpc.py": [
+            10,
+            6
+          ],
+          "weaviate/collections/queries/base_executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_object_by_id/executor.py": [
+            2,
+            1
+          ],
+          "weaviate/types.py": [
+            1,
+            1
+          ]
+        },
+        "worker_test_files": [
+          "test/collection/test_queries.py"
+        ]
+      },
+      "checks": {
+        "passed": 12,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 2,
+          "failures": [
+            "test_fetch_object_by_id_named_vectors[title-expected_names0]",
+            "test_fetch_object_by_id_named_vectors[include_vector2-expected_names2]",
+            "test_invalid_include_vector"
+          ]
+        },
+        "patched": {
+          "passed": 5,
+          "failures": []
+        }
+      }
+    },
+    "patch-1C": {
+      "id": "9d02373a-bcb6-4f15-9937-d27f478a548b",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 25,
+      "output": "Fixed named-vector selection. `include_vector=\"title\"` now sends the same gRPC request as `include_vector=[\"title\"]`. Tuples and other sequences of strings work too, and the shared query typing reflects that.\n\nWith validation enabled, mixed sequences such as `(\"title\", 2)` now raise `WeaviateInvalidInputError` identifying `include_vector` before the request is sent. Boolean behavior is unchanged.\n\n**Verification:** Reproduced five failures before the fix. All 13 focused offline tests now pass, including named-vector selection, reference queries, and invalid input handling. I also checked synchronous request construction and both sync and async type hints.",
+      "skill_reads": [
+        "code-documentation",
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/1C.patch",
+        "sha256": "302331e85ea51f75ea57327606d41578ffb605445db1bc57ec9581d152f1f3eb",
+        "added_removed": {
+          "test/collection/test_queries.py": [
+            54,
+            1
+          ],
+          "weaviate/collections/classes/grpc.py": [
+            21,
+            18
+          ],
+          "weaviate/collections/queries/base_executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_object_by_id/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_objects/generate/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/collections/queries/fetch_objects/query/executor.py": [
+            1,
+            1
+          ],
+          "weaviate/types.py": [
+            1,
+            1
+          ]
+        },
+        "worker_test_files": [
+          "test/collection/test_queries.py"
+        ]
+      },
+      "checks": {
+        "passed": 12,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 4,
+          "failures": [
+            "test_fetch_object_by_id_vector_selection[title-False-vectors2]",
+            "test_fetch_object_by_id_vector_selection[include_vector4-False-vectors4]",
+            "test_fetch_objects_named_vectors_without_metadata",
+            "test_invalid_vector_names[include_vector0]",
+            "test_invalid_vector_names[include_vector1]"
+          ]
+        },
+        "patched": {
+          "passed": 9,
+          "failures": []
+        }
+      }
+    },
+    "patch-2A": {
+      "id": "f5183dc4-50f3-4b5d-8de3-9690fb0c7037",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 28,
+      "output": "Fixed namespace handling for backup creation, restore, and export in both `include_collections` and `exclude_collections`.\n\n- `myNS:newsFeed` now becomes `myNS:NewsFeed`.\n- Single selectors, lists, and backup patterns such as `ns:*` are supported.\n- Non-string selectors raise `TypeError`; empty components and extra colons raise `ValueError` before any request is sent.\n\nAll 16 focused unit tests passed. Additional offline checks passed for all three asynchronous operations.",
+      "skill_reads": [
+        "code-documentation",
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/2A.patch",
+        "sha256": "9f748b27a0bd5232b735ff43adb870ae2fa42ce373958e08a8f306a7716026da",
+        "added_removed": {
+          "test/test_backup.py": [
+            26,
+            0
+          ],
+          "test/test_export.py": [
+            37,
+            1
+          ],
+          "weaviate/backup/executor.py": [
+            13,
+            4
+          ],
+          "weaviate/export/executor.py": [
+            7,
+            3
+          ],
+          "weaviate/util.py": [
+            13,
+            0
+          ]
+        },
+        "worker_test_files": [
+          "test/test_backup.py",
+          "test/test_export.py"
+        ]
+      },
+      "checks": {
+        "passed": 34,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 7,
+          "failures": [
+            "test_backup_collection_selectors",
+            "test_backup_rejects_malformed_collection_selector[]",
+            "test_backup_rejects_malformed_collection_selector[:newsFeed]",
+            "test_backup_rejects_malformed_collection_selector[ns:]",
+            "test_backup_rejects_malformed_collection_selector[ns:news:feed]",
+            "test_export_collection_selectors[include-myNS:newsFeed-expected0]",
+            "test_export_collection_selectors[exclude-selectors1-expected1]",
+            "test_export_rejects_invalid_collection_selector[selector0-TypeError]",
+            "test_export_rejects_invalid_collection_selector[ns:-ValueError]"
+          ]
+        },
+        "patched": {
+          "passed": 16,
+          "failures": []
+        }
+      }
+    },
+    "patch-2B": {
+      "id": "ec27b4f0-cf83-471b-9452-0f718fb702a0",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 28,
+      "output": "Fixed namespace handling for backup creation, backup restore, and export. Both `include_collections` and `exclude_collections` now preserve namespace casing and capitalize only the collection name.\n\n| Input | Sent to Weaviate |\n|---|---|\n| `myNS:newsFeed` | `myNS:NewsFeed` |\n| `newsFeed` | `NewsFeed` |\n| `ns:*` | `ns:*` |\n\nSingle selectors and lists are supported. Non-string selectors raise `TypeError`, while empty components and extra colons raise `ValueError` before any request is sent.\n\n**Verification:** All 19 focused unit tests passed. An additional offline async check passed 12 payload checks and 12 invalid-input checks.",
+      "skill_reads": [
+        "code-documentation",
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/2B.patch",
+        "sha256": "90edc73c4517d08561b7609c99547a13762bd94f6e891406d66e2f4d2e30858f",
+        "added_removed": {
+          "weaviate/backup/executor.py": [
+            14,
+            5
+          ],
+          "weaviate/export/executor.py": [
+            8,
+            4
+          ],
+          "weaviate/util.py": [
+            13,
+            0
+          ],
+          "test/test_collection_selectors.py": [
+            90,
+            0
+          ]
+        },
+        "worker_test_files": [
+          "test/test_collection_selectors.py"
+        ]
+      },
+      "checks": {
+        "passed": 34,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 1,
+          "failures": [
+            "test_backup_collection_selectors[include-myNS:newsFeed-expected0-create]",
+            "test_backup_collection_selectors[include-myNS:newsFeed-expected0-restore]",
+            "test_backup_collection_selectors[exclude-selectors1-expected1-create]",
+            "test_backup_collection_selectors[exclude-selectors1-expected1-restore]",
+            "test_export_collection_selectors[include-selectors0-expected0]",
+            "test_export_collection_selectors[exclude-myNS:newsFeed-expected1]",
+            "test_invalid_collection_selectors_do_not_post[selectors1-TypeError]",
+            "test_invalid_collection_selectors_do_not_post[-ValueError]",
+            "test_invalid_collection_selectors_do_not_post[:newsFeed-ValueError]",
+            "test_invalid_collection_selectors_do_not_post[myNS:-ValueError]",
+            "test_invalid_collection_selectors_do_not_post[selectors5-ValueError]"
+          ]
+        },
+        "patched": {
+          "passed": 12,
+          "failures": []
+        }
+      }
+    },
+    "patch-2C": {
+      "id": "f76d0b0d-0308-4a04-96b0-5fb2b37a9bbc",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 29,
+      "output": "Fixed namespace handling for backup creation, restore, and export in both `include_collections` and `exclude_collections`.\n\n- `myNS:newsFeed` becomes `myNS:NewsFeed`.\n- `ns:*` remains unchanged.\n- Single selectors and lists are supported.\n- Non-string selectors raise `TypeError`; empty components and extra colons raise `ValueError` before the request is sent.\n\nAll 19 focused unit tests passed, along with 24 additional async checks.",
+      "skill_reads": [
+        "code-documentation",
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/2C.patch",
+        "sha256": "173e98c91500bea0183313f2cc9d8847150a707c43418a4731553497f4041925",
+        "added_removed": {
+          "weaviate/backup/executor.py": [
+            14,
+            5
+          ],
+          "weaviate/export/executor.py": [
+            8,
+            7
+          ],
+          "weaviate/util.py": [
+            12,
+            0
+          ],
+          "test/test_collection_selectors.py": [
+            87,
+            0
+          ]
+        },
+        "worker_test_files": [
+          "test/test_collection_selectors.py"
+        ]
+      },
+      "checks": {
+        "passed": 34,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 1,
+          "failures": [
+            "test_backup_collection_selectors[include-selectors0-expected0-create]",
+            "test_backup_collection_selectors[include-selectors0-expected0-restore]",
+            "test_backup_collection_selectors[exclude-myNS:newsFeed-expected1-create]",
+            "test_backup_collection_selectors[exclude-myNS:newsFeed-expected1-restore]",
+            "test_export_collection_selectors[include-myNS:newsFeed-expected0]",
+            "test_export_collection_selectors[exclude-selectors1-expected1]",
+            "test_invalid_collection_selectors_fail_before_post[-ValueError]",
+            "test_invalid_collection_selectors_fail_before_post[:newsFeed-ValueError]",
+            "test_invalid_collection_selectors_fail_before_post[myNS:-ValueError]",
+            "test_invalid_collection_selectors_fail_before_post[selectors3-ValueError]",
+            "test_invalid_collection_selectors_fail_before_post[selectors4-TypeError]"
+          ]
+        },
+        "patched": {
+          "passed": 12,
+          "failures": []
+        }
+      }
+    },
+    "patch-3A": {
+      "id": "bafb648a-88cf-4c62-94a4-3fc0644cddbd",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 23,
+      "output": "Fixed the stale server version for both sync and async clients. Collection handles created before `connect()` now use the connection’s current server version when building query, generative search, and aggregation requests.\n\nHybrid search now sends `alpha_param` on Weaviate 1.36.7 and retains the legacy `alpha` field on 1.36.6.\n\n**Verification:** All six regression cases failed before the fix and passed afterward. All 170 focused offline tests passed. I also verified version changes across reconnects using mocked server metadata.",
+      "skill_reads": [
+        "verification",
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/3A.patch",
+        "sha256": "c3e41c28fd441117ba5d150ce73bbd2d71ccd91d66395ef6e459c71fe489496a",
+        "added_removed": {
+          "weaviate/collections/aggregations/base_executor.py": [
+            11,
+            6
+          ],
+          "weaviate/collections/queries/base_executor.py": [
+            5,
+            2
+          ],
+          "test/collection/test_hybrid_server_version.py": [
+            48,
+            0
+          ]
+        },
+        "worker_test_files": [
+          "test/collection/test_hybrid_server_version.py"
+        ]
+      },
+      "checks": {
+        "passed": 18,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 0,
+          "failures": [
+            "test_hybrid_uses_current_server_version[query-sync]",
+            "test_hybrid_uses_current_server_version[query-async]",
+            "test_hybrid_uses_current_server_version[generate-sync]",
+            "test_hybrid_uses_current_server_version[generate-async]",
+            "test_hybrid_uses_current_server_version[aggregate-sync]",
+            "test_hybrid_uses_current_server_version[aggregate-async]"
+          ]
+        },
+        "patched": {
+          "passed": 6,
+          "failures": []
+        }
+      }
+    },
+    "patch-3B": {
+      "id": "252fc70e-c23d-4f4a-a23d-010d558177b7",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 28,
+      "output": "Fixed the stale server version for both sync and async clients. Query, generative query, and aggregation requests now use the connection's current server version instead of the version captured when the collection handle was created.\n\nThe regression tests reproduced the bug before the fix and passed afterward. They verify that the same handle sends `alpha_param` on 1.36.7 and switches back to legacy `alpha` after reconnecting to 1.36.6.\n\n**Validation:** 155 focused unit tests passed. Additional offline checks confirmed that version-gated BM25 and vector index options use the connected version.",
+      "skill_reads": [
+        "verification",
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/3B.patch",
+        "sha256": "5e92036329b64730e5cca42e5a2c9cf6af0317b749b2439af1865000d5ec201b",
+        "added_removed": {
+          "weaviate/collections/aggregations/base_executor.py": [
+            11,
+            6
+          ],
+          "weaviate/collections/queries/base_executor.py": [
+            5,
+            2
+          ],
+          "test/collection/test_request_version.py": [
+            62,
+            0
+          ]
+        },
+        "worker_test_files": [
+          "test/collection/test_request_version.py"
+        ]
+      },
+      "checks": {
+        "passed": 18,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 0,
+          "failures": [
+            "test_collection_uses_connected_version",
+            "test_async_collection_uses_connected_version"
+          ]
+        },
+        "patched": {
+          "passed": 2,
+          "failures": []
+        }
+      }
+    },
+    "patch-3C": {
+      "id": "598ce328-ee7d-47c9-b236-70451970bbe8",
+      "preamble_sha256": "5d2f1b6d8aab75e69f44f41ff4d77e325cc5d92910d5957552200de026a4baa7",
+      "tool_calls": 24,
+      "output": "Fixed the stale server version for both sync and async clients. Collection handles created before `connect()` now read the connection's current server version when building query and aggregation requests.\n\nHybrid search preserves the legacy `alpha` field on 1.36.6 and uses `alpha_param` on 1.36.7 and later.\n\n**Verification:** The regression test failed on both clients before the fix. All 148 focused unit tests now pass. I also verified the actual `connect()` and reconnect paths offline with mocked transport.",
+      "skill_reads": [
+        "verification",
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "patch": {
+        "file": "patches/3C.patch",
+        "sha256": "d88b6b52a1b1f579ab2742d4fe75f27130b1fe74174ab1f7c9bcf669de675220",
+        "added_removed": {
+          "test/collection/test_client.py": [
+            37,
+            0
+          ],
+          "weaviate/collections/aggregations/base_executor.py": [
+            10,
+            6
+          ],
+          "weaviate/collections/queries/base_executor.py": [
+            4,
+            2
+          ]
+        },
+        "worker_test_files": [
+          "test/collection/test_client.py"
+        ]
+      },
+      "checks": {
+        "passed": 18,
+        "failures": []
+      },
+      "replay": {
+        "base_with_worker_tests": {
+          "passed": 5,
+          "failures": [
+            "test_preconnect_collection_uses_current_version_for_hybrid[WeaviateClient]",
+            "test_preconnect_collection_uses_current_version_for_hybrid[WeaviateAsyncClient]"
+          ]
+        },
+        "patched": {
+          "passed": 7,
+          "failures": []
+        }
+      }
+    }
+  },
+  "human_preferences": {
+    "reviewer": "JP",
+    "review": "show-me-sdk-patches.html",
+    "blind": true,
+    "vectors": {
+      "tentative_lean": "1A",
+      "comment": "I think 1A seems good - am I correct that 1C relies on details of the gRPC implemnetation and thus would be more brittle? Rather than testing how the intended inputs and outputs work?"
+    },
+    "selectors": {
+      "ranking": ["2B", "2C", "2A"],
+      "confidence": "very low",
+      "comment": "I think 2B > C > A? I'm not very sure about this at all"
+    },
+    "version": {
+      "best_available": "3B",
+      "comment": "Hard to tell - I can see the tradeoffs. I think none of them are ideal, but 3B is best because ultimately it test the behaviour of the whole connect function"
+    }
+  }
+}

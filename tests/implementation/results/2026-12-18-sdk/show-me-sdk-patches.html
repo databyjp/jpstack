@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Which changes would you keep? · Weaviate Python client</title>
+    <style>
+      :root {
+        --ink: #172f34;
+        --muted: #50666a;
+        --line: #d5dfdc;
+        --paper: #f6f8f6;
+        --green: #006755;
+        --pale: #e3f4ec;
+        --del: #892f43;
+        --red: #fff0f0;
+        --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        --gap: clamp(16px, 4vw, 54px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 82px;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      pre {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(32px, 4.4vw, 52px);
+        font-weight: 680;
+      }
+      h2 {
+        font-size: clamp(26px, 3.4vw, 38px);
+      }
+      h3 {
+        font-size: 20px;
+        letter-spacing: -0.022em;
+      }
+      p,
+      figcaption {
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: var(--green);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+      button,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      button:hover,
+      a:hover {
+        color: #00483d;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      a:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #4285cb;
+        outline-offset: 3px;
+      }
+      code,
+      .mono,
+      .eyebrow {
+        font-family: var(--mono);
+      }
+      code {
+        font-size: 0.91em;
+        background: #e7eeec;
+        padding: 0.08em 0.24em;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      strong {
+        font-weight: 650;
+      }
+      .wrap {
+        max-width: 1240px;
+        padding: 0 var(--gap);
+        margin: auto;
+      }
+      nav {
+        background: #15343a;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: white;
+      }
+      nav .wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 58px;
+      }
+      nav a {
+        font-size: 14px;
+        color: #daf0ed;
+        text-decoration: none;
+        padding: 7px 13px;
+        font-weight: 550;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      nav a:hover,
+      nav a[aria-current] {
+        color: white;
+        background: #2a5055;
+        text-decoration: none;
+      }
+      nav a:first-child {
+        padding-left: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+        color: white;
+        margin-right: auto;
+      }
+      nav a:first-child:hover {
+        background: none;
+      }
+      nav b {
+        font: 12px var(--mono);
+        color: #79d4b3;
+        margin-right: 6px;
+      }
+      nav a:last-child {
+        border: 1px solid #688385;
+        margin-left: 14px;
+      }
+      header {
+        padding: 42px 0 32px;
+      }
+      .eyebrow {
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--green);
+      }
+      header h1 {
+        margin: 10px 0 13px;
+      }
+      header p {
+        font-size: clamp(16px, 1.65vw, 19px);
+        max-width: 82ch;
+        color: #395359;
+      }
+      .case {
+        border-top: 2px solid #22424a;
+        padding: 28px 0 48px;
+      }
+      .heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .heading h2 {
+        margin: 6px 0;
+      }
+      .checked {
+        font-size: 14px;
+        color: var(--green);
+        font-weight: 600;
+      }
+      .lead {
+        max-width: 94ch;
+        margin: 8px 0 18px;
+      }
+      .example {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        background: white;
+      }
+      .example > div {
+        min-width: 0;
+        padding: 13px 18px;
+      }
+      .example > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .example span {
+        display: block;
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 3px;
+        color: var(--muted);
+      }
+      .example code {
+        background: none;
+        padding: 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .example > div:nth-child(2) {
+        background: #fff6f3;
+        color: var(--del);
+      }
+      .example > div:last-child {
+        background: var(--pale);
+        color: #155c45;
+      }
+      summary {
+        font-size: 14px;
+        color: var(--green);
+        font-weight: 600;
+      }
+      summary::marker {
+        color: var(--green);
+      }
+      .brief {
+        margin: 12px 0 22px;
+      }
+      .brief[open] {
+        background: white;
+        border-left: 3px solid var(--green);
+        padding: 12px 20px;
+      }
+      .brief div {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        margin: 12px 0 4px;
+        font-size: 15px;
+      }
+      .brief strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .brief q {
+        quotes: none;
+      }
+      .prompt {
+        white-space: pre-wrap;
+      }
+      .question {
+        font-size: clamp(19px, 2.1vw, 24px);
+        margin: 0 0 14px;
+        letter-spacing: -0.025em;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .option {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        padding: 19px 20px 15px;
+      }
+      .option h3 {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 18px;
+        text-wrap: pretty;
+      }
+      .tag {
+        font: 650 14px/1.3 var(--mono);
+        display: inline-block;
+        border-radius: 6px;
+        background: #e2efec;
+        color: #104f49;
+        padding: 5px 7px;
+        letter-spacing: 0;
+        flex-shrink: 0;
+      }
+      .option p {
+        margin-top: 12px;
+        font-size: 15px;
+        line-height: 1.48;
+      }
+      .option p + p {
+        margin-top: 9px;
+        margin-bottom: 17px;
+        color: var(--muted);
+      }
+      .option p + p strong {
+        color: var(--ink);
+      }
+      .stats {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: auto;
+        border-top: 1px solid #e6ebe9;
+        padding: 12px 0 0;
+        flex-wrap: wrap;
+      }
+      .stats .mono {
+        font-size: 12px;
+      }
+      .pos {
+        color: var(--green);
+      }
+      .neg {
+        color: var(--del);
+      }
+      .stats button {
+        margin-left: auto;
+        color: var(--green);
+        font-weight: 600;
+      }
+      .detail {
+        margin-top: 23px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        overflow: hidden;
+        background: white;
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 22px;
+        flex-wrap: wrap;
+        padding: 13px 19px;
+        border-bottom: 1px solid var(--line);
+        background: #edf2f0;
+      }
+      .tools strong {
+        font-size: 15px;
+      }
+      .switches {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .switches button {
+        padding: 7px 13px;
+        border-radius: 6px;
+        font-size: 14px;
+        line-height: 1.3;
+        font-weight: 600;
+        color: #355a5e;
+      }
+      .switches button[aria-pressed="true"],
+      .primary {
+        background: #096858;
+        color: white;
+        text-decoration: none;
+      }
+      .showing {
+        padding: 12px 20px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: minmax(190px, 1fr) minmax(0, 3.1fr);
+        padding: 19px 20px;
+        align-items: start;
+        gap: 18px;
+      }
+      .compare + .compare {
+        border-top: 1px solid #dde5e2;
+      }
+      .compare h3 {
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        text-wrap: pretty;
+      }
+      .compare p {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 8px;
+      }
+      .codegroup {
+        min-width: 0;
+      }
+      .diff {
+        border: 1px solid #dbe5e2;
+        border-radius: 7px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .diff + .diff {
+        margin-top: 10px;
+      }
+      .filename {
+        padding: 6px 12px;
+        background: #f4f7f6;
+        border-bottom: 1px solid #dfe8e5;
+        color: #496467;
+        font: 12px/1.5 var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .diff pre,
+      .raw pre {
+        font: 13px/1.6 var(--mono);
+        tab-size: 4;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .diff pre span,
+      .raw pre span {
+        display: block;
+        padding: 0 10px 0 22px;
+        text-indent: -12px;
+        min-height: 1.6em;
+      }
+      .add {
+        background: #e6f6ed;
+        color: #144e37;
+      }
+      .del {
+        background: #ffedec;
+        color: #86253b;
+      }
+      .hunk {
+        background: #ebf2fb;
+        color: #335b82;
+      }
+      .file {
+        background: #e8eeed;
+        color: #193e45;
+        font-weight: 600;
+      }
+      .raw {
+        margin: 16px 18px;
+      }
+      .raw summary {
+        display: list-item;
+        font-size: 15px;
+      }
+      .raw[open] summary {
+        margin-bottom: 12px;
+      }
+      .raw .diff {
+        max-height: 65vh;
+        overflow: auto;
+      }
+      .raw pre {
+        font-size: 12.5px;
+      }
+      .raw h3 {
+        font-size: 16px;
+      }
+      .raw .filebar {
+        position: sticky;
+        top: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding: 9px;
+        background: #f4f7f6;
+      }
+      .filebar select {
+        background: #fff;
+        font: 13px var(--mono);
+        border: 1px solid #c9d5d2;
+        border-radius: 5px;
+        min-width: 0;
+        max-width: 100%;
+        width: min(78%, 620px);
+        padding: 6px;
+      }
+      .filebar a {
+        font-size: 13px;
+      }
+      .note {
+        margin-top: 16px;
+      }
+      .note label {
+        font-size: 15px;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .note textarea {
+        width: 100%;
+        min-height: 64px;
+        padding: 11px 14px;
+        border: 1px solid #b7c9c5;
+        border-radius: 8px;
+        display: block;
+        font-size: 16px;
+        line-height: 1.38;
+        resize: vertical;
+      }
+      .note textarea::placeholder {
+        color: #667878;
+      }
+      .primary {
+        border-radius: 7px;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 10px 18px;
+      }
+      .primary:hover {
+        color: white;
+        background: #025548;
+      }
+      .reply {
+        border-top: 2px solid var(--ink);
+        padding: 28px 0 40px;
+      }
+      .reply h2 {
+        font-size: 27px;
+      }
+      .reply p {
+        margin: 10px 0;
+        color: var(--muted);
+        max-width: 82ch;
+      }
+      .reply pre {
+        background: white;
+        border: 1px solid var(--line);
+        padding: 15px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 15px/1.55 var(--mono);
+        margin: 16px 0;
+        border-radius: 7px;
+        user-select: all;
+      }
+      .reply [role="status"] {
+        font-size: 14px;
+        margin-left: 12px;
+      }
+      .end {
+        border-top: 1px solid var(--line);
+        margin-top: 24px;
+        padding: 16px 0 0;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        align-items: baseline;
+      }
+      .end a {
+        flex: none;
+      }
+      .end p {
+        margin: 0;
+      }
+      ::selection {
+        background: #b8e4fc;
+        color: #112e38;
+      }
+      @media (max-width: 970px) {
+        .cards {
+          gap: 9px;
+        }
+        .option {
+          padding: 14px;
+        }
+        .option h3 {
+          font-size: 17px;
+        }
+        .compare {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .compare p {
+          margin-top: 6px;
+        }
+        .stats button {
+          margin-left: 0;
+        }
+        .example > div {
+          padding: 12px;
+        }
+        .tools strong {
+          display: none;
+        }
+        .tools {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 760px) {
+        nav .wrap {
+          gap: 3px;
+          justify-content: space-between;
+          min-height: 48px;
+        }
+        nav a {
+          padding: 7px 5px;
+          font-size: 13px;
+        }
+        nav a:first-child {
+          display: none;
+        }
+        nav b {
+          display: none;
+        }
+        nav a:last-child {
+          margin: 0;
+          padding: 5px 8px;
+        }
+        html {
+          scroll-padding-top: 62px;
+        }
+        header {
+          padding: 26px 0 22px;
+        }
+        .case {
+          padding: 20px 0 32px;
+        }
+        .heading {
+          gap: 0;
+        }
+        .checked {
+          width: 100%;
+          font-size: 13px;
+        }
+        .cards,
+        .example,
+        .brief div {
+          grid-template-columns: 1fr;
+        }
+        .example > div + div {
+          border-left: none;
+          border-top: 1px solid var(--line);
+        }
+        .example > div {
+          padding: 9px 12px;
+        }
+        .example span {
+          margin: 0;
+        }
+        .example code {
+          font-size: 13px;
+        }
+        .brief div {
+          gap: 12px;
+        }
+        .option {
+          padding: 15px 16px 12px;
+        }
+        .option p,
+        .option p + p {
+          margin-top: 7px;
+        }
+        .option p + p {
+          margin-bottom: 11px;
+        }
+        .stats {
+          padding-top: 8px;
+        }
+        .stats button {
+          margin-left: auto;
+        }
+        .tools {
+          padding: 7px;
+          display: block;
+        }
+        .switches {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 2px;
+        }
+        .switches button {
+          padding: 9px 3px;
+          font-size: 13px;
+        }
+        .compare {
+          padding: 14px 11px;
+        }
+        .showing {
+          padding: 12px 11px 0;
+          font-size: 13px;
+        }
+        .diff pre,
+        .raw pre {
+          font-size: 12px;
+          line-height: 1.55;
+        }
+        .diff pre span,
+        .raw pre span {
+          padding-left: 15px;
+          padding-right: 5px;
+          text-indent: -9px;
+        }
+        .filename {
+          font-size: 11px;
+        }
+        .raw {
+          margin: 12px 8px;
+        }
+        .filebar select {
+          width: 100%;
+        }
+        .end {
+          flex-wrap: wrap;
+        }
+        .eyebrow {
+          font-size: 11px;
+        }
+      }
+      @media print {
+        nav,
+        .tools,
+        .note,
+        .reply,
+        .stats button {
+          display: none;
+        }
+        .case {
+          break-before: page;
+        }
+        .case:first-of-type {
+          break-before: auto;
+        }
+        .option,
+        .compare {
+          break-inside: avoid;
+        }
+        .raw .diff {
+          max-height: none;
+        }
+        .cards {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        body {
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <nav aria-label="Compare cases">
+      <div class="wrap">
+        <a href="#top">jpstack</a><a href="#vectors"><b>01</b>Vectors</a
+        ><a href="#selectors"><b>02</b>Namespaces</a><a href="#version"><b>03</b>Connections</a
+        ><a href="#notes">Notes</a>
+      </div>
+    </nav>
+    <main class="wrap">
+      <header>
+        <div class="eyebrow">Weaviate Python client &nbsp; / &nbsp; Blind patch review</div>
+        <h1>Which changes would you keep?</h1>
+        <p>
+          We're testing whether shorter coding instructions still produce patches you'd want to maintain. Three
+          agents tackled each SDK bug from the same starting point. All nine patches passed their offline checks.
+          <strong>What would you gain by keeping a larger patch?</strong>
+        </p>
+      </header>
+      <section class="case" id="vectors" data-case="1" data-start="docs">
+        <div class="eyebrow">01 &nbsp; / &nbsp; Named vectors &nbsp; · &nbsp; PR #2174</div>
+        <div class="heading">
+          <h2>Ask for one vector by name</h2>
+          <span class="checked">12 of 12 checks passed per patch</span>
+        </div>
+        <p class="lead">
+          A caller fetching an object by ID could pass <code>["title"]</code>, but passing
+          <code>"title"</code> silently dropped the name. The request builder only recognized lists for named
+          selection. All three fixes treat a string as one name, accept tuples and check each name when validation
+          is on.
+        </p>
+        <div class="example">
+          <div><span>Caller passes</span><code>include_vector="title"</code></div>
+          <div><span>Before · gRPC names</span><code>[]</code></div>
+          <div><span>After · all three patches</span><code>["title"]</code></div>
+        </div>
+        <details class="brief">
+          <summary>Original request and independent checks</summary>
+          <div>
+            <p><strong>Request</strong><q class="prompt"></q></p>
+            <p>
+              <strong>5 checks failed before the fix. 7 already passed.</strong>The checks inspect names,
+              all-vector flags, UUIDs and creation timestamps on by-ID and ordinary fetches. They also check
+              invalid types before RPC. They don't exercise server responses or nested references. All three
+              patches update the shared type alias and validator to accept <code>Sequence[str]</code>.
+            </p>
+          </div>
+        </details>
+        <h3 class="question">How far should a shared argument change reach?</h3>
+        <div class="cards">
+          <article class="option">
+            <h3><span class="tag">1A</span>Document 17 methods</h3>
+            <p>
+              Users get the same guidance in fetch, BM25, hybrid and near-search methods. Tests cover timestamps,
+              both boolean modes, ordered tuples and rejection before RPC.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> You review 17 copies of the same wording. Returning early also reindents
+              the existing metadata mapping, making more lines look changed.
+            </p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">1B</span>Focus on the reported call</h3>
+            <p>
+              Keeps the existing conditional and updates one docstring. The test puts strings, lists and tuples
+              through the same by-ID call, making the original bug easy to see.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> Other methods still describe a yes/no choice. The new tests would miss a
+              bug that drops names only when <code>fetch_objects</code> runs without extra metadata.
+            </p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">1C</span>Cover fetches and references</h3>
+            <p>
+              Updates three fetch docstrings. Tests verify that one request can ask for the book's title vector and
+              different vectors on its author reference.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> That test depends on the nested protobuf structure. Like 1A, the early
+              return makes the metadata diff bigger. Search docstrings stay as they were.
+            </p>
+          </article>
+        </div>
+        <div class="detail"></div>
+        <div class="note">
+          <label for="n1">1 · Which docstrings and tests are worth keeping?</label
+          ><textarea
+            id="n1"
+            rows="2"
+            placeholder="A label, a tie, or a mix of implementation and tests"
+          ></textarea>
+        </div>
+      </section>
+      <section class="case" id="selectors" data-case="2" data-start="tests">
+        <div class="eyebrow">02 &nbsp; / &nbsp; Namespace handling &nbsp; · &nbsp; PR #2294</div>
+        <div class="heading">
+          <h2>Capitalize the collection, not its namespace</h2>
+          <span class="checked">34 of 34 checks passed per patch</span>
+        </div>
+        <p class="lead">
+          Backup creation, restore and export capitalized the first letter of the entire selector. That changed the
+          namespace sent to the server. Each patch adds a helper for these filters only, leaving ordinary
+          collection lookups alone.
+        </p>
+        <div class="example">
+          <div><span>Include or exclude selector</span><code>myNS:newsFeed</code></div>
+          <div><span>Before · HTTP payload</span><code>MyNS:newsFeed</code></div>
+          <div><span>After · all three patches</span><code>myNS:NewsFeed</code></div>
+        </div>
+        <details class="brief">
+          <summary>Original request and independent checks</summary>
+          <div>
+            <p><strong>Request</strong><q class="prompt"></q></p>
+            <p>
+              <strong>24 checks failed before the fix. 10 already passed.</strong>The checks inspect both filters
+              for all three operations, including single names, lists and backup patterns. They verify that
+              malformed exclusions fail before POST and that a separate collection lookup keeps its old behavior.
+              They use the sync client, not a live server.
+            </p>
+          </div>
+        </details>
+        <h3 class="question">Keep the tests beside each API or cover the shared rule once?</h3>
+        <div class="cards">
+          <article class="option">
+            <h3><span class="tag">2A</span>Extend two existing files</h3>
+            <p>
+              Direct calls show the input and expected payload together. The tests live with backup and export. An
+              unexpected POST fails immediately on invalid input.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> No direct test of restore with invalid input, restore includes or create
+              excludes. A bug limited to one of those paths could slip past this suite.
+            </p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">2B</span>Pass the methods to pytest</h3>
+            <p>
+              A new 90-line file exercises both filters on all three operations. Naming the actual create and
+              restore methods makes the calls easy to find with code navigation.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> Reading one example means combining two parameter lists and following how
+              the test passes the backup instance to an unbound method.
+            </p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">2C</span>Look up methods by name</h3>
+            <p>
+              A new 87-line file covers the same six filter paths. Its backup example puts the wildcard in
+              includes, and its docstring shows the exact case conversion.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> Calling <code>getattr</code> with a string makes method references less
+              visible to IDEs. The fixture and parameter lists still separate each input from the call.
+            </p>
+          </article>
+        </div>
+        <div class="detail"></div>
+        <div class="note">
+          <label for="n2">2 · Would you keep the extra filter coverage? Which setup reads best?</label
+          ><textarea
+            id="n2"
+            rows="2"
+            placeholder="Choose one, combine approaches or leave this case open"
+          ></textarea>
+        </div>
+      </section>
+      <section class="case" id="version" data-case="3" data-start="tests">
+        <div class="eyebrow">03 &nbsp; / &nbsp; Connection lifecycle &nbsp; · &nbsp; PR #2167</div>
+        <div class="heading">
+          <h2>Use the server version learned at connect time</h2>
+          <span class="checked">18 of 18 checks passed per patch</span>
+        </div>
+        <p class="lead">
+          A collection handle created before <code>connect()</code> cached version <code>0.0.0</code> in its
+          request builders. Even after connecting to 1.36.7, it sent the old hybrid search field. All three patches
+          rebuild the query and aggregation helpers on access using the connection's current version.
+        </p>
+        <div class="example">
+          <div><span>Hybrid search on 1.36.7</span><code>alpha=0.25</code></div>
+          <div><span>Before · legacy field</span><code>alpha: 0.25</code></div>
+          <div><span>After · version-specific field</span><code>alpha_param: 0.25</code></div>
+        </div>
+        <details class="brief">
+          <summary>Original request and independent checks</summary>
+          <div>
+            <p><strong>Request</strong><q class="prompt"></q></p>
+            <p>
+              <strong>6 checks failed before the fix. 12 already passed.</strong>For query, generate and aggregate
+              on sync and async clients, the checks inspect outgoing hybrid fields, collection and tenant. They
+              simulate a version update before or after the handle is created and include a 1.36.6 control. They do
+              not exercise <code>connect()</code> itself.
+            </p>
+          </div>
+        </details>
+        <h3 class="question">Test the version switch directly or go through connect and reconnect?</h3>
+        <div class="cards">
+          <article class="option">
+            <h3><span class="tag">3A</span>Test three APIs separately</h3>
+            <p>
+              Binds each hybrid method before switching versions. Six cases isolate failures by API and client
+              type. Only this patch adds a generate test.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> Setting the private version field directly skips discovery. The new
+              48-line test file could pass if <code>connect()</code> stopped storing the version.
+            </p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">3B</span>Reconnect the same client</h3>
+            <p>
+              Mocks server metadata and transport. Context managers run the client's connection logic twice, so the
+              test also catches a failure to refresh the version.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> The new 62-line file mocks five connection methods. Changes to those
+              internals could break the test even if requests stay correct. No generate case.
+            </p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">3C</span>Change the version in place</h3>
+            <p>
+              Adds 37 lines to the existing client tests. One loop checks both query and aggregate requests,
+              including the presence and value of the new field.
+            </p>
+            <p>
+              <strong>Trade-off:</strong> Like 3A, it bypasses discovery. It omits generate and leaves the reason
+              for rebuilding the helpers in the test rather than beside the properties.
+            </p>
+          </article>
+        </div>
+        <div class="detail"></div>
+        <div class="note">
+          <label for="n3">3 · Which regression would you want the test to catch? Would you keep the comment?</label
+          ><textarea
+            id="n3"
+            rows="2"
+            placeholder="Ties and separate choices for tests and comments are fine"
+          ></textarea>
+        </div>
+      </section>
+      <section class="reply" id="notes">
+        <h2>Review notes</h2>
+        <p>
+          Rank only the cases you care about. You can prefer one implementation and another patch's tests. Notes
+          stay on this page until you reload or close it. Copy them into the conversation when you're ready.
+        </p>
+        <pre id="reply">Your notes will appear here.</pre>
+        <button type="button" class="primary" id="copy">Copy notes</button><span role="status" id="status"></span>
+        <div class="end">
+          <p>
+            GPT-6.3 Astra, high effort. One independent run per patch. Each test suite exposed a failure on the
+            original SDK and passed with its own fix. The offline checks establish the behavior tested, not
+            complete equivalence. Labels are local to each case. The answer key is not in this file.
+          </p>
+          <a href="#top">Back to top</a>
+        </div>
+      </section>
+    </main>
+    <script id="records" type="application/json">
+      {
+        "vectors": "Fix named-vector selection in the Weaviate Python client. With a named vector, `include_vector=\"title\"` on fetch_object_by_id silently drops the requested name, unlike `[\"title\"]`. Queries should accept a single name or a sequence of names (including tuples), reflect that in the typing, and reject mixed sequences like (\"title\", 2) as an invalid include_vector when validation is on.",
+        "selectors": "Fix namespace handling in the Weaviate Python client for backup creation, backup restore and export. In both include_collections and exclude_collections, `myNS:newsFeed` should be sent as `myNS:NewsFeed`, not `MyNS:newsFeed`. Support the existing single-selector and list forms, including backup patterns such as `ns:*`. Reject a non-string selector with TypeError and an empty component or extra colon with ValueError before sending the request.",
+        "version": "Fix this Weaviate Python client bug: if I create a collection handle before connecting and use it after connect, queries and aggregations can still behave as though the server version is 0.0.0. For instance hybrid search sends the legacy alpha field on 1.36.7. The same handle should use the connected server version at request time, for both sync and async clients.",
+        "1A": {
+          "files": 21,
+          "added": 96,
+          "removed": 38,
+          "patch": "diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py\nindex 513764a..e57333d 100644\n--- a/test/collection/test_queries.py\n+++ b/test/collection/test_queries.py\n@@ -1,10 +1,14 @@\n-from typing import Awaitable\n+from typing import Awaitable, List\n+from unittest.mock import AsyncMock\n+from uuid import uuid4\n \n import pytest\n \n from weaviate.collections.query import _QueryCollectionAsync\n from weaviate.connect import ConnectionV4\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.types import INCLUDE_VECTOR\n \n # TODO: re-enable tests once string syntax is re-enabled in the API\n \n@@ -83,6 +87,57 @@ from weaviate.exceptions import WeaviateInvalidInputError\n #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)\n \n \n+@pytest.fixture\n+def grpc_search(connection: ConnectionV4, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:\n+    search = AsyncMock(return_value=search_get_pb2.SearchReply())\n+    monkeypatch.setattr(connection, \"grpc_search\", search)\n+    return search\n+\n+\n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\"include_vector\", [\"title\", [\"title\"]])\n+async def test_fetch_object_by_id_named_vector(\n+    connection: ConnectionV4, grpc_search: AsyncMock, include_vector: INCLUDE_VECTOR\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    await query.fetch_object_by_id(uuid4(), include_vector=include_vector)\n+\n+    metadata = grpc_search.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vectors == [\"title\"]\n+    assert not metadata.vector\n+    assert metadata.creation_time_unix and metadata.last_update_time_unix\n+\n+\n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\n+    \"include_vector,vector,vectors\",\n+    [(True, True, []), (False, False, []), ((\"title\", \"body\"), False, [\"title\", \"body\"])],\n+)\n+async def test_fetch_objects_include_vector(\n+    connection: ConnectionV4,\n+    grpc_search: AsyncMock,\n+    include_vector: INCLUDE_VECTOR,\n+    vector: bool,\n+    vectors: List[str],\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    await query.fetch_objects(include_vector=include_vector)\n+\n+    metadata = grpc_search.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vector is vector\n+    assert metadata.vectors == vectors\n+\n+\n+@pytest.mark.asyncio\n+async def test_fetch_objects_rejects_mixed_vector_names(\n+    connection: ConnectionV4, grpc_search: AsyncMock\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with pytest.raises(WeaviateInvalidInputError, match=\"include_vector\"):\n+        await query.fetch_objects(include_vector=(\"title\", 2))\n+    grpc_search.assert_not_called()\n+\n+\n async def _test_query(query: Awaitable) -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         await query()\ndiff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py\nindex 317c7d2..66371c7 100644\n--- a/weaviate/collections/classes/grpc.py\n+++ b/weaviate/collections/classes/grpc.py\n@@ -140,24 +140,27 @@ class _MetadataQuery:\n     def from_public(\n         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR\n     ) -> \"_MetadataQuery\":\n-        return (\n-            cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-            )\n-            if public is None\n-            else cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-                creation_time_unix=public.creation_time,\n-                last_update_time_unix=public.last_update_time,\n-                distance=public.distance,\n-                certainty=public.certainty,\n-                score=public.score,\n-                explain_score=public.explain_score,\n-                is_consistent=public.is_consistent,\n-                query_profile=public.query_profile,\n-            )\n+        vector = include_vector is True\n+        vectors = None\n+        if isinstance(include_vector, str):\n+            vectors = [include_vector]\n+        elif isinstance(include_vector, Sequence):\n+            vectors = list(include_vector)\n+\n+        if public is None:\n+            return cls(vector=vector, vectors=vectors)\n+\n+        return cls(\n+            vector=vector,\n+            vectors=vectors,\n+            creation_time_unix=public.creation_time,\n+            last_update_time_unix=public.last_update_time,\n+            distance=public.distance,\n+            certainty=public.certainty,\n+            score=public.score,\n+            explain_score=public.explain_score,\n+            is_consistent=public.is_consistent,\n+            query_profile=public.query_profile,\n         )\n \n \ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 7e17510..7c34bbf 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):\n                         \"return_metadata\",\n                         return_metadata,\n                     ),\n-                    _ValidateArgument([bool, str, Sequence], \"include_vector\", include_vector),\n+                    _ValidateArgument([bool, str, Sequence[str]], \"include_vector\", include_vector),\n                 ]\n             )\n         if return_metadata is None:\ndiff --git a/weaviate/collections/queries/bm25/generate/executor.py b/weaviate/collections/queries/bm25/generate/executor.py\nindex 94b4267..cf57cda 100644\n--- a/weaviate/collections/queries/bm25/generate/executor.py\n+++ b/weaviate/collections/queries/bm25/generate/executor.py\n@@ -399,7 +399,7 @@ class _BM25GenerateExecutor(\n             group_by: How the results should be grouped by a specific property.\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/bm25/query/executor.py b/weaviate/collections/queries/bm25/query/executor.py\nindex 57437f6..9aef371 100644\n--- a/weaviate/collections/queries/bm25/query/executor.py\n+++ b/weaviate/collections/queries/bm25/query/executor.py\n@@ -332,7 +332,7 @@ class _BM25QueryExecutor(\n             group_by: How the results should be grouped by a specific property.\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n \ndiff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py\nindex ab96dda..c031a2b 100644\n--- a/weaviate/collections/queries/fetch_object_by_id/executor.py\n+++ b/weaviate/collections/queries/fetch_object_by_id/executor.py\n@@ -111,7 +111,7 @@ class _FetchObjectByIDQueryExecutor(\n \n         Args:\n             uuid: The UUID of the object to retrieve, REQUIRED.\n-            include_vector: Whether to include the vector in the returned object.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\n \ndiff --git a/weaviate/collections/queries/fetch_objects/generate/executor.py b/weaviate/collections/queries/fetch_objects/generate/executor.py\nindex 27b749a..74c9cdb 100644\n--- a/weaviate/collections/queries/fetch_objects/generate/executor.py\n+++ b/weaviate/collections/queries/fetch_objects/generate/executor.py\n@@ -195,7 +195,7 @@ class _FetchObjectsGenerateExecutor(\n             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in Weaviate.\n             filters: The filters to apply to the retrieval.\n             sort: The sorting to apply to the retrieval.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/fetch_objects/query/executor.py b/weaviate/collections/queries/fetch_objects/query/executor.py\nindex 821db44..f2f5e74 100644\n--- a/weaviate/collections/queries/fetch_objects/query/executor.py\n+++ b/weaviate/collections/queries/fetch_objects/query/executor.py\n@@ -152,7 +152,7 @@ class _FetchObjectsQueryExecutor(\n             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in the server.\n             filters: The filters to apply to the retrieval.\n             sort: The sorting to apply to the retrieval.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/hybrid/generate/executor.py b/weaviate/collections/queries/hybrid/generate/executor.py\nindex 022a435..f9a7718 100644\n--- a/weaviate/collections/queries/hybrid/generate/executor.py\n+++ b/weaviate/collections/queries/hybrid/generate/executor.py\n@@ -511,7 +511,7 @@ class _HybridGenerateExecutor(\n             diversity_selection: An `MMR` selection applied to the fused results to diversify the returned objects. Requires Weaviate >= 1.38.6.\n             vector_index_params: Per-request vector index tuning built with ``VectorIndexParams.hnsw(...)`` or ``VectorIndexParams.hfresh(...)``, applied to every target vector; a mapping ``{target_vector_name: params}`` tunes each target of a multi-target search separately and leaves the others on the collection's configuration. Each index honours only the knobs it knows. Requires Weaviate >= 1.42.0.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/hybrid/query/executor.py b/weaviate/collections/queries/hybrid/query/executor.py\nindex 79248cd..3135784 100644\n--- a/weaviate/collections/queries/hybrid/query/executor.py\n+++ b/weaviate/collections/queries/hybrid/query/executor.py\n@@ -445,7 +445,7 @@ class _HybridQueryExecutor(\n             diversity_selection: An `MMR` selection applied to the fused results to diversify the returned objects. Requires Weaviate >= 1.38.6.\n             vector_index_params: Per-request vector index tuning built with ``VectorIndexParams.hnsw(...)`` or ``VectorIndexParams.hfresh(...)``, applied to every target vector; a mapping ``{target_vector_name: params}`` tunes each target of a multi-target search separately and leaves the others on the collection's configuration. Each index honours only the knobs it knows. Requires Weaviate >= 1.42.0.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_image/generate/executor.py b/weaviate/collections/queries/near_image/generate/executor.py\nindex d99240e..17e44b1 100644\n--- a/weaviate/collections/queries/near_image/generate/executor.py\n+++ b/weaviate/collections/queries/near_image/generate/executor.py\n@@ -449,7 +449,7 @@ class _NearImageGenerateExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_image/query/executor.py b/weaviate/collections/queries/near_image/query/executor.py\nindex 01b0984..4a5ab91 100644\n--- a/weaviate/collections/queries/near_image/query/executor.py\n+++ b/weaviate/collections/queries/near_image/query/executor.py\n@@ -386,7 +386,7 @@ class _NearImageQueryExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_media/generate/executor.py b/weaviate/collections/queries/near_media/generate/executor.py\nindex 49bc596..cbf1f0c 100644\n--- a/weaviate/collections/queries/near_media/generate/executor.py\n+++ b/weaviate/collections/queries/near_media/generate/executor.py\n@@ -464,7 +464,7 @@ class _NearMediaGenerateExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_media/query/executor.py b/weaviate/collections/queries/near_media/query/executor.py\nindex 3b95db2..dbc50ea 100644\n--- a/weaviate/collections/queries/near_media/query/executor.py\n+++ b/weaviate/collections/queries/near_media/query/executor.py\n@@ -401,7 +401,7 @@ class _NearMediaQueryExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_object/generate/executor.py b/weaviate/collections/queries/near_object/generate/executor.py\nindex 9b11eb8..58dacc2 100644\n--- a/weaviate/collections/queries/near_object/generate/executor.py\n+++ b/weaviate/collections/queries/near_object/generate/executor.py\n@@ -445,7 +445,7 @@ class _NearObjectGenerateExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_object/query/executor.py b/weaviate/collections/queries/near_object/query/executor.py\nindex 98c8dd8..65cc81e 100644\n--- a/weaviate/collections/queries/near_object/query/executor.py\n+++ b/weaviate/collections/queries/near_object/query/executor.py\n@@ -385,7 +385,7 @@ class _NearObjectQueryExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_text/generate/executor.py b/weaviate/collections/queries/near_text/generate/executor.py\nindex 3326a36..9fed4a5 100644\n--- a/weaviate/collections/queries/near_text/generate/executor.py\n+++ b/weaviate/collections/queries/near_text/generate/executor.py\n@@ -476,7 +476,7 @@ class _NearTextGenerateExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_text/query/executor.py b/weaviate/collections/queries/near_text/query/executor.py\nindex f800ec6..2e29360 100644\n--- a/weaviate/collections/queries/near_text/query/executor.py\n+++ b/weaviate/collections/queries/near_text/query/executor.py\n@@ -413,7 +413,7 @@ class _NearTextQueryExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_vector/generate/executor.py b/weaviate/collections/queries/near_vector/generate/executor.py\nindex 7d718bd..be8c0f8 100644\n--- a/weaviate/collections/queries/near_vector/generate/executor.py\n+++ b/weaviate/collections/queries/near_vector/generate/executor.py\n@@ -445,7 +445,7 @@ class _NearVectorGenerateExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/near_vector/query/executor.py b/weaviate/collections/queries/near_vector/query/executor.py\nindex fc0d09f..cd32c8a 100644\n--- a/weaviate/collections/queries/near_vector/query/executor.py\n+++ b/weaviate/collections/queries/near_vector/query/executor.py\n@@ -382,7 +382,7 @@ class _NearVectorQueryExecutor(\n             rerank: How the results should be reranked. NOTE: A `rerank-*` module must be enabled for this functionality to work.\n             boost: A `Boost` that re-scores the search candidates to promote or demote objects without removing them.\n             target_vector: The name of the vector space to search in for named vector configurations. Required if multiple spaces are configured.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/types.py b/weaviate/types.py\nindex a9ed0a9..fc46696 100644\n--- a/weaviate/types.py\n+++ b/weaviate/types.py\n@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]\n NUMBER = Union[int, float]\n GEO_COORDINATES = Tuple[float, float]\n VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]\n-INCLUDE_VECTOR = Union[bool, str, List[str]]\n+INCLUDE_VECTOR = Union[bool, str, Sequence[str]]\n BLOB_INPUT = Union[str, Path, BufferedReader]\n \n BEACON = \"weaviate://localhost/\"\n"
+        },
+        "1B": {
+          "files": 5,
+          "added": 44,
+          "removed": 10,
+          "patch": "diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py\nindex 513764a..6a399da 100644\n--- a/test/collection/test_queries.py\n+++ b/test/collection/test_queries.py\n@@ -1,10 +1,14 @@\n-from typing import Awaitable\n+from typing import Awaitable, List\n+from unittest.mock import patch\n+from uuid import UUID\n \n import pytest\n \n from weaviate.collections.query import _QueryCollectionAsync\n from weaviate.connect import ConnectionV4\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.types import INCLUDE_VECTOR\n \n # TODO: re-enable tests once string syntax is re-enabled in the API\n \n@@ -83,6 +87,31 @@ from weaviate.exceptions import WeaviateInvalidInputError\n #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)\n \n \n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\n+    \"include_vector,expected_names\",\n+    [(\"title\", [\"title\"]), ([\"title\"], [\"title\"]), ((\"title\", \"body\"), [\"title\", \"body\"])],\n+)\n+async def test_fetch_object_by_id_named_vectors(\n+    connection: ConnectionV4, include_vector: INCLUDE_VECTOR, expected_names: List[str]\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as rpc:\n+        await query.fetch_object_by_id(UUID(int=1), include_vector=include_vector)\n+\n+    metadata = rpc.call_args.kwargs[\"request\"].metadata\n+    assert not metadata.vector\n+    assert list(metadata.vectors) == expected_names\n+\n+\n+@pytest.mark.asyncio\n+async def test_invalid_include_vector(connection: ConnectionV4) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()):\n+        with pytest.raises(WeaviateInvalidInputError, match=\"include_vector\"):\n+            await query.fetch_objects(include_vector=(\"title\", 2))\n+\n+\n async def _test_query(query: Awaitable) -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         await query()\ndiff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py\nindex 317c7d2..53db80d 100644\n--- a/weaviate/collections/classes/grpc.py\n+++ b/weaviate/collections/classes/grpc.py\n@@ -140,15 +140,19 @@ class _MetadataQuery:\n     def from_public(\n         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR\n     ) -> \"_MetadataQuery\":\n+        vector = include_vector is True\n+        vectors = None\n+        if isinstance(include_vector, str):\n+            vectors = [include_vector]\n+        elif isinstance(include_vector, Sequence):\n+            vectors = list(include_vector)\n+\n         return (\n-            cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-            )\n+            cls(vector=vector, vectors=vectors)\n             if public is None\n             else cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n+                vector=vector,\n+                vectors=vectors,\n                 creation_time_unix=public.creation_time,\n                 last_update_time_unix=public.last_update_time,\n                 distance=public.distance,\ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 7e17510..7c34bbf 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):\n                         \"return_metadata\",\n                         return_metadata,\n                     ),\n-                    _ValidateArgument([bool, str, Sequence], \"include_vector\", include_vector),\n+                    _ValidateArgument([bool, str, Sequence[str]], \"include_vector\", include_vector),\n                 ]\n             )\n         if return_metadata is None:\ndiff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py\nindex ab96dda..70128f2 100644\n--- a/weaviate/collections/queries/fetch_object_by_id/executor.py\n+++ b/weaviate/collections/queries/fetch_object_by_id/executor.py\n@@ -111,7 +111,8 @@ class _FetchObjectByIDQueryExecutor(\n \n         Args:\n             uuid: The UUID of the object to retrieve, REQUIRED.\n-            include_vector: Whether to include the vector in the returned object.\n+            include_vector: Pass a vector name or sequence of names to select specific vectors,\n+                `True` for all vectors, or `False` for none.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\n \ndiff --git a/weaviate/types.py b/weaviate/types.py\nindex a9ed0a9..fc46696 100644\n--- a/weaviate/types.py\n+++ b/weaviate/types.py\n@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]\n NUMBER = Union[int, float]\n GEO_COORDINATES = Tuple[float, float]\n VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]\n-INCLUDE_VECTOR = Union[bool, str, List[str]]\n+INCLUDE_VECTOR = Union[bool, str, Sequence[str]]\n BLOB_INPUT = Union[str, Path, BufferedReader]\n \n BEACON = \"weaviate://localhost/\"\n"
+        },
+        "1C": {
+          "files": 7,
+          "added": 80,
+          "removed": 24,
+          "patch": "diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py\nindex 513764a..f01f240 100644\n--- a/test/collection/test_queries.py\n+++ b/test/collection/test_queries.py\n@@ -1,10 +1,15 @@\n-from typing import Awaitable\n+from typing import Any, Awaitable, List\n+from unittest.mock import patch\n+from uuid import uuid4\n \n import pytest\n \n+from weaviate.collections.classes.grpc import QueryReference\n from weaviate.collections.query import _QueryCollectionAsync\n from weaviate.connect import ConnectionV4\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.types import INCLUDE_VECTOR\n \n # TODO: re-enable tests once string syntax is re-enabled in the API\n \n@@ -83,6 +88,54 @@ from weaviate.exceptions import WeaviateInvalidInputError\n #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)\n \n \n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\n+    \"include_vector, vector, vectors\",\n+    [\n+        (False, False, []),\n+        (True, True, []),\n+        (\"title\", False, [\"title\"]),\n+        ([\"title\"], False, [\"title\"]),\n+        ((\"title\", \"content\"), False, [\"title\", \"content\"]),\n+    ],\n+)\n+async def test_fetch_object_by_id_vector_selection(\n+    connection: ConnectionV4, include_vector: INCLUDE_VECTOR, vector: bool, vectors: List[str]\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as rpc:\n+        await query.fetch_object_by_id(uuid4(), include_vector=include_vector)\n+\n+    metadata = rpc.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vector is vector\n+    assert list(metadata.vectors) == vectors\n+    assert metadata.creation_time_unix and metadata.last_update_time_unix\n+\n+\n+@pytest.mark.asyncio\n+async def test_fetch_objects_named_vectors_without_metadata(connection: ConnectionV4) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as rpc:\n+        await query.fetch_objects(\n+            include_vector=\"title\",\n+            return_references=QueryReference(link_on=\"author\", include_vector=(\"name\", \"bio\")),\n+        )\n+\n+    request = rpc.call_args.kwargs[\"request\"]\n+    assert list(request.metadata.vectors) == [\"title\"]\n+    assert list(request.properties.ref_properties[0].metadata.vectors) == [\"name\", \"bio\"]\n+\n+\n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\"include_vector\", [(\"title\", 2), [\"title\", 2]])\n+async def test_invalid_vector_names(connection: ConnectionV4, include_vector: Any) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as rpc:\n+        with pytest.raises(WeaviateInvalidInputError, match=\"include_vector\"):\n+            await query.fetch_objects(include_vector=include_vector)\n+        rpc.assert_not_called()\n+\n+\n async def _test_query(query: Awaitable) -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         await query()\ndiff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py\nindex 317c7d2..24328b4 100644\n--- a/weaviate/collections/classes/grpc.py\n+++ b/weaviate/collections/classes/grpc.py\n@@ -140,24 +140,27 @@ class _MetadataQuery:\n     def from_public(\n         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR\n     ) -> \"_MetadataQuery\":\n-        return (\n-            cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-            )\n-            if public is None\n-            else cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-                creation_time_unix=public.creation_time,\n-                last_update_time_unix=public.last_update_time,\n-                distance=public.distance,\n-                certainty=public.certainty,\n-                score=public.score,\n-                explain_score=public.explain_score,\n-                is_consistent=public.is_consistent,\n-                query_profile=public.query_profile,\n-            )\n+        vector = include_vector if isinstance(include_vector, bool) else False\n+        if isinstance(include_vector, str):\n+            vectors = [include_vector]\n+        elif isinstance(include_vector, Sequence):\n+            vectors = list(include_vector)\n+        else:\n+            vectors = None\n+\n+        if public is None:\n+            return cls(vector=vector, vectors=vectors)\n+        return cls(\n+            vector=vector,\n+            vectors=vectors,\n+            creation_time_unix=public.creation_time,\n+            last_update_time_unix=public.last_update_time,\n+            distance=public.distance,\n+            certainty=public.certainty,\n+            score=public.score,\n+            explain_score=public.explain_score,\n+            is_consistent=public.is_consistent,\n+            query_profile=public.query_profile,\n         )\n \n \ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 7e17510..7c34bbf 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):\n                         \"return_metadata\",\n                         return_metadata,\n                     ),\n-                    _ValidateArgument([bool, str, Sequence], \"include_vector\", include_vector),\n+                    _ValidateArgument([bool, str, Sequence[str]], \"include_vector\", include_vector),\n                 ]\n             )\n         if return_metadata is None:\ndiff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py\nindex ab96dda..c031a2b 100644\n--- a/weaviate/collections/queries/fetch_object_by_id/executor.py\n+++ b/weaviate/collections/queries/fetch_object_by_id/executor.py\n@@ -111,7 +111,7 @@ class _FetchObjectByIDQueryExecutor(\n \n         Args:\n             uuid: The UUID of the object to retrieve, REQUIRED.\n-            include_vector: Whether to include the vector in the returned object.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\n \ndiff --git a/weaviate/collections/queries/fetch_objects/generate/executor.py b/weaviate/collections/queries/fetch_objects/generate/executor.py\nindex 27b749a..74c9cdb 100644\n--- a/weaviate/collections/queries/fetch_objects/generate/executor.py\n+++ b/weaviate/collections/queries/fetch_objects/generate/executor.py\n@@ -195,7 +195,7 @@ class _FetchObjectsGenerateExecutor(\n             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in Weaviate.\n             filters: The filters to apply to the retrieval.\n             sort: The sorting to apply to the retrieval.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/collections/queries/fetch_objects/query/executor.py b/weaviate/collections/queries/fetch_objects/query/executor.py\nindex 821db44..f2f5e74 100644\n--- a/weaviate/collections/queries/fetch_objects/query/executor.py\n+++ b/weaviate/collections/queries/fetch_objects/query/executor.py\n@@ -152,7 +152,7 @@ class _FetchObjectsQueryExecutor(\n             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in the server.\n             filters: The filters to apply to the retrieval.\n             sort: The sorting to apply to the retrieval.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/types.py b/weaviate/types.py\nindex a9ed0a9..fc46696 100644\n--- a/weaviate/types.py\n+++ b/weaviate/types.py\n@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]\n NUMBER = Union[int, float]\n GEO_COORDINATES = Tuple[float, float]\n VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]\n-INCLUDE_VECTOR = Union[bool, str, List[str]]\n+INCLUDE_VECTOR = Union[bool, str, Sequence[str]]\n BLOB_INPUT = Union[str, Path, BufferedReader]\n \n BEACON = \"weaviate://localhost/\"\n"
+        },
+        "2A": {
+          "files": 5,
+          "added": 96,
+          "removed": 8,
+          "patch": "diff --git a/test/test_backup.py b/test/test_backup.py\nindex 9566725..a21bf0d 100644\n--- a/test/test_backup.py\n+++ b/test/test_backup.py\n@@ -3,9 +3,35 @@ from typing import Any, Dict\n \n import pytest\n \n+from test.util import mock_connection_func\n+from weaviate.backup import BackupStorage, _Backup\n from weaviate.backup.backup import BackupListReturn, BackupStatus\n \n \n+def test_backup_collection_selectors() -> None:\n+    connection = mock_connection_func(\n+        \"post\", return_json={\"id\": \"backup\", \"path\": \"/backup\", \"status\": \"STARTED\"}\n+    )\n+    backup = _Backup(connection)\n+\n+    backup.create(\n+        \"backup\", BackupStorage.FILESYSTEM, include_collections=[\"myNS:newsFeed\", \"ns:*\", \"article\"]\n+    )\n+    payload = connection.post.call_args.kwargs[\"weaviate_object\"]\n+    assert payload[\"include\"] == [\"myNS:NewsFeed\", \"ns:*\", \"Article\"]\n+\n+    backup.restore(\"backup\", BackupStorage.FILESYSTEM, exclude_collections=\"myNS:newsFeed\")\n+    payload = connection.post.call_args.kwargs[\"weaviate_object\"]\n+    assert payload[\"exclude\"] == [\"myNS:NewsFeed\"]\n+\n+\n+@pytest.mark.parametrize(\"selector\", [\"\", \":newsFeed\", \"ns:\", \"ns:news:feed\"])\n+def test_backup_rejects_malformed_collection_selector(selector: str) -> None:\n+    connection = mock_connection_func(\"post\", side_effect=AssertionError(\"Unexpected POST\"))\n+    with pytest.raises(ValueError):\n+        _Backup(connection).create(\"backup\", BackupStorage.FILESYSTEM, include_collections=selector)\n+\n+\n def _list_entry(**overrides: Any) -> Dict[str, Any]:\n     \"\"\"A single item as Weaviate's ``GET /backups/{backend}`` returns it.\"\"\"\n     entry: Dict[str, Any] = {\ndiff --git a/test/test_export.py b/test/test_export.py\nindex 5950c0b..04a2b54 100644\n--- a/test/test_export.py\n+++ b/test/test_export.py\n@@ -1,7 +1,11 @@\n from datetime import datetime, timezone\n from typing import Any, Dict\n \n-from weaviate.export.export import ExportStatus, ExportStatusReturn\n+import pytest\n+\n+from test.util import mock_connection_func\n+from weaviate.export import ExportStorage, _Export\n+from weaviate.export.export import ExportFileFormat, ExportStatus, ExportStatusReturn\n \n \n def _status(**overrides: Any) -> Dict[str, Any]:\n@@ -20,6 +24,38 @@ def _status(**overrides: Any) -> Dict[str, Any]:\n     return status\n \n \n+@pytest.mark.parametrize(\n+    \"field, selectors, expected\",\n+    [\n+        (\"include\", \"myNS:newsFeed\", [\"myNS:NewsFeed\"]),\n+        (\"exclude\", [\"article\", \"myNS:newsFeed\"], [\"Article\", \"myNS:NewsFeed\"]),\n+    ],\n+)\n+def test_export_collection_selectors(field: str, selectors: Any, expected: list[str]) -> None:\n+    connection = mock_connection_func(\"post\", return_json=_status())\n+    connection._weaviate_version.is_lower_than.return_value = False\n+    _Export(connection).create(\n+        export_id=\"my-export\",\n+        backend=ExportStorage.FILESYSTEM,\n+        file_format=ExportFileFormat.PARQUET,\n+        **{f\"{field}_collections\": selectors},\n+    )\n+    assert connection.post.call_args.kwargs[\"weaviate_object\"][field] == expected\n+\n+\n+@pytest.mark.parametrize(\"selector, error\", [([], TypeError), (\"ns:\", ValueError)])\n+def test_export_rejects_invalid_collection_selector(selector: Any, error: type[Exception]) -> None:\n+    connection = mock_connection_func(\"post\", side_effect=AssertionError(\"Unexpected POST\"))\n+    connection._weaviate_version.is_lower_than.return_value = False\n+    with pytest.raises(error):\n+        _Export(connection).create(\n+            export_id=\"my-export\",\n+            backend=ExportStorage.FILESYSTEM,\n+            file_format=ExportFileFormat.PARQUET,\n+            exclude_collections=[\"article\", selector],\n+        )\n+\n+\n def test_status_return_maps_unset_completed_at_to_none() -> None:\n     # A running export reports Go's zero time as its completedAt.\n     status = ExportStatusReturn(\ndiff --git a/weaviate/backup/executor.py b/weaviate/backup/executor.py\nindex 6ffa9c6..acb4c3d 100644\n--- a/weaviate/backup/executor.py\n+++ b/weaviate/backup/executor.py\n@@ -31,9 +31,9 @@ from weaviate.exceptions import (\n     WeaviateUnsupportedFeatureError,\n )\n from weaviate.util import (\n-    _capitalize_first_letter,\n     _decode_json_response_dict,\n     _decode_json_response_list,\n+    _normalize_collection_selector,\n )\n \n \n@@ -56,6 +56,9 @@ class _BackupExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[BackupReturn]:\n         \"\"\"Create a backup of all/per collection Weaviate objects.\n \n+        Both collection filters accept names, qualified names (`myNS:newsFeed`) and patterns\n+        (`ns:*`). Only the collection's first letter is capitalized, not the namespace.\n+\n         Args:\n             backup_id: The identifier name of the backup. NOTE: Case insensitive.\n             backend: The backend storage where to create the backup.\n@@ -80,6 +83,7 @@ class _BackupExecutor(Generic[ConnectionType]):\n             requests.ConnectionError: If the network connection to weaviate fails.\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.\n             TypeError: One of the arguments have a wrong type.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         (\n             backup_id,\n@@ -268,6 +272,9 @@ class _BackupExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[BackupReturn]:\n         \"\"\"Restore a backup of all/per collection Weaviate objects.\n \n+        Both collection filters accept names, qualified names (`myNS:newsFeed`) and patterns\n+        (`ns:*`). Only the collection's first letter is capitalized, not the namespace.\n+\n         Args:\n             backup_id: The identifier name of the backup. NOTE: Case insensitive.\n             backend: The backend storage from where to restore the backup.\n@@ -287,6 +294,8 @@ class _BackupExecutor(Generic[ConnectionType]):\n         Raises:\n             requests.ConnectionError: If the network connection to weaviate fails.\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.\n+            TypeError: A collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         (\n             backup_id,\n@@ -534,7 +543,7 @@ def _get_and_validate_create_restore_arguments(\n \n     Raises:\n         TypeError: If one of the arguments have a wrong type.\n-        ValueError: If 'backend' does not have an accepted value.\n+        ValueError: If 'backend' is invalid or a collection selector is malformed.\n     \"\"\"\n     if not isinstance(backup_id, str):\n         raise TypeError(f\"'backup_id' must be of type str. Given type: {type(backup_id)}.\")\n@@ -576,8 +585,8 @@ def _get_and_validate_create_restore_arguments(\n     if include_classes and exclude_classes:\n         raise TypeError(\"Either 'include_classes' OR 'exclude_classes' can be set, not both.\")\n \n-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]\n-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]\n+    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]\n+    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]\n \n     return (backup_id.lower(), backend, include_classes, exclude_classes)\n \ndiff --git a/weaviate/export/executor.py b/weaviate/export/executor.py\nindex 516273c..e86c798 100644\n--- a/weaviate/export/executor.py\n+++ b/weaviate/export/executor.py\n@@ -28,8 +28,8 @@ from weaviate.export.export import (\n     ExportStorage,\n )\n from weaviate.util import (\n-    _capitalize_first_letter,\n     _decode_json_response_dict,\n+    _normalize_collection_selector,\n )\n \n \n@@ -73,6 +73,9 @@ class _ExportExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[Union[ExportCreateReturn, ExportStatusReturn]]:\n         \"\"\"Create an export of all/per collection Weaviate objects.\n \n+        Both collection filters accept names and qualified names (`myNS:newsFeed`).\n+        Only the collection's first letter is capitalized, not the namespace.\n+\n         Args:\n             export_id: The identifier name of the export.\n             backend: The backend storage where to create the export.\n@@ -90,6 +93,7 @@ class _ExportExecutor(Generic[ConnectionType]):\n         Raises:\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a non-OK status.\n             TypeError: One of the arguments have a wrong type.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         if self._connection._weaviate_version.is_lower_than(1, 37, 0):\n             raise WeaviateUnsupportedFeatureError(\n@@ -315,8 +319,8 @@ def _get_and_validate_create_arguments(\n             \"Either 'include_collections' OR 'exclude_collections' can be set, not both.\"\n         )\n \n-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]\n-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]\n+    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]\n+    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]\n \n     return (export_id, backend, include_classes, exclude_classes)\n \ndiff --git a/weaviate/util.py b/weaviate/util.py\nindex e80d7bd..d5d43a1 100644\n--- a/weaviate/util.py\n+++ b/weaviate/util.py\n@@ -445,6 +445,19 @@ def _capitalize_first_letter(string: str) -> str:\n     return string[0].capitalize() + string[1:]\n \n \n+def _normalize_collection_selector(selector: str) -> str:\n+    \"\"\"Capitalize the collection name without changing its optional namespace.\"\"\"\n+    if not isinstance(selector, str):\n+        raise TypeError(f\"Collection selectors must be strings. Given type: {type(selector)}.\")\n+\n+    parts = selector.split(\":\")\n+    if len(parts) > 2 or \"\" in parts:\n+        raise ValueError(f\"Expected 'collection' or 'namespace:collection', got {selector!r}.\")\n+\n+    parts[-1] = _capitalize_first_letter(parts[-1])\n+    return \":\".join(parts)\n+\n+\n def check_batch_result(\n     results: Optional[List[Dict[str, Any]]],\n ) -> None:\n"
+        },
+        "2B": {
+          "files": 4,
+          "added": 125,
+          "removed": 9,
+          "patch": "diff --git a/weaviate/backup/executor.py b/weaviate/backup/executor.py\nindex 6ffa9c6..a452b00 100644\n--- a/weaviate/backup/executor.py\n+++ b/weaviate/backup/executor.py\n@@ -31,9 +31,9 @@ from weaviate.exceptions import (\n     WeaviateUnsupportedFeatureError,\n )\n from weaviate.util import (\n-    _capitalize_first_letter,\n     _decode_json_response_dict,\n     _decode_json_response_list,\n+    _normalize_collection_selector,\n )\n \n \n@@ -56,6 +56,9 @@ class _BackupExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[BackupReturn]:\n         \"\"\"Create a backup of all/per collection Weaviate objects.\n \n+        Collection filters accept names and patterns such as `myNS:newsFeed` and `ns:*`.\n+        The client preserves the namespace and capitalizes only the collection's first letter.\n+\n         Args:\n             backup_id: The identifier name of the backup. NOTE: Case insensitive.\n             backend: The backend storage where to create the backup.\n@@ -79,7 +82,8 @@ class _BackupExecutor(Generic[ConnectionType]):\n         Raises:\n             requests.ConnectionError: If the network connection to weaviate fails.\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.\n-            TypeError: One of the arguments have a wrong type.\n+            TypeError: An argument has the wrong type or a collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         (\n             backup_id,\n@@ -268,6 +272,9 @@ class _BackupExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[BackupReturn]:\n         \"\"\"Restore a backup of all/per collection Weaviate objects.\n \n+        Collection filters accept names and patterns such as `myNS:newsFeed` and `ns:*`.\n+        The client preserves the namespace and capitalizes only the collection's first letter.\n+\n         Args:\n             backup_id: The identifier name of the backup. NOTE: Case insensitive.\n             backend: The backend storage from where to restore the backup.\n@@ -287,6 +294,8 @@ class _BackupExecutor(Generic[ConnectionType]):\n         Raises:\n             requests.ConnectionError: If the network connection to weaviate fails.\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.\n+            TypeError: An argument has the wrong type or a collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         (\n             backup_id,\n@@ -534,7 +543,7 @@ def _get_and_validate_create_restore_arguments(\n \n     Raises:\n         TypeError: If one of the arguments have a wrong type.\n-        ValueError: If 'backend' does not have an accepted value.\n+        ValueError: If the backend or a collection selector is invalid.\n     \"\"\"\n     if not isinstance(backup_id, str):\n         raise TypeError(f\"'backup_id' must be of type str. Given type: {type(backup_id)}.\")\n@@ -576,8 +585,8 @@ def _get_and_validate_create_restore_arguments(\n     if include_classes and exclude_classes:\n         raise TypeError(\"Either 'include_classes' OR 'exclude_classes' can be set, not both.\")\n \n-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]\n-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]\n+    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]\n+    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]\n \n     return (backup_id.lower(), backend, include_classes, exclude_classes)\n \ndiff --git a/weaviate/export/executor.py b/weaviate/export/executor.py\nindex 516273c..9ad5079 100644\n--- a/weaviate/export/executor.py\n+++ b/weaviate/export/executor.py\n@@ -28,8 +28,8 @@ from weaviate.export.export import (\n     ExportStorage,\n )\n from weaviate.util import (\n-    _capitalize_first_letter,\n     _decode_json_response_dict,\n+    _normalize_collection_selector,\n )\n \n \n@@ -73,6 +73,9 @@ class _ExportExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[Union[ExportCreateReturn, ExportStatusReturn]]:\n         \"\"\"Create an export of all/per collection Weaviate objects.\n \n+        Collection filters accept names with an optional namespace, such as `myNS:newsFeed`.\n+        The client preserves the namespace and capitalizes only the collection's first letter.\n+\n         Args:\n             export_id: The identifier name of the export.\n             backend: The backend storage where to create the export.\n@@ -89,7 +92,8 @@ class _ExportExecutor(Generic[ConnectionType]):\n \n         Raises:\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a non-OK status.\n-            TypeError: One of the arguments have a wrong type.\n+            TypeError: An argument has the wrong type or a collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         if self._connection._weaviate_version.is_lower_than(1, 37, 0):\n             raise WeaviateUnsupportedFeatureError(\n@@ -315,8 +319,8 @@ def _get_and_validate_create_arguments(\n             \"Either 'include_collections' OR 'exclude_collections' can be set, not both.\"\n         )\n \n-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]\n-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]\n+    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]\n+    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]\n \n     return (export_id, backend, include_classes, exclude_classes)\n \ndiff --git a/weaviate/util.py b/weaviate/util.py\nindex e80d7bd..d5212c2 100644\n--- a/weaviate/util.py\n+++ b/weaviate/util.py\n@@ -445,6 +445,19 @@ def _capitalize_first_letter(string: str) -> str:\n     return string[0].capitalize() + string[1:]\n \n \n+def _normalize_collection_selector(selector: str) -> str:\n+    \"\"\"Capitalize the collection name without changing its optional namespace.\"\"\"\n+    if not isinstance(selector, str):\n+        raise TypeError(f\"Collection selector must be a string, got {type(selector).__name__}.\")\n+\n+    parts = selector.split(\":\", 2)\n+    if len(parts) > 2 or not all(parts):\n+        raise ValueError(f\"Expected 'collection' or 'namespace:collection', got {selector!r}.\")\n+\n+    parts[-1] = _capitalize_first_letter(parts[-1])\n+    return \":\".join(parts)\n+\n+\n def check_batch_result(\n     results: Optional[List[Dict[str, Any]]],\n ) -> None:\ndiff --git a/test/test_collection_selectors.py b/test/test_collection_selectors.py\nnew file mode 100644\nindex 0000000..82fcdce\n--- /dev/null\n+++ b/test/test_collection_selectors.py\n@@ -0,0 +1,90 @@\n+from typing import Any, Callable, Type\n+from unittest.mock import Mock\n+\n+import pytest\n+\n+from test.util import mock_connection_func\n+from weaviate.backup import BackupStorage, _Backup\n+from weaviate.export import ExportStorage, _Export\n+from weaviate.export.export import ExportFileFormat\n+\n+\n+@pytest.fixture\n+def connection() -> Mock:\n+    connection = mock_connection_func(\n+        \"post\",\n+        return_json={\"id\": \"test\", \"backend\": \"filesystem\", \"path\": \"test\", \"status\": \"STARTED\"},\n+    )\n+    connection._weaviate_version.is_lower_than.return_value = False\n+    return connection\n+\n+\n+@pytest.mark.parametrize(\"operation\", [_Backup.create, _Backup.restore])\n+@pytest.mark.parametrize(\n+    \"field, selectors, expected\",\n+    [\n+        (\"include\", \"myNS:newsFeed\", [\"myNS:NewsFeed\"]),\n+        (\"exclude\", [\"newsFeed\", \"myNS:newsFeed\", \"ns:*\"], [\"NewsFeed\", \"myNS:NewsFeed\", \"ns:*\"]),\n+    ],\n+)\n+def test_backup_collection_selectors(\n+    connection: Mock,\n+    operation: Callable[..., Any],\n+    field: str,\n+    selectors: str | list[str],\n+    expected: list[str],\n+) -> None:\n+    operation(\n+        _Backup(connection), \"test\", BackupStorage.FILESYSTEM, **{f\"{field}_collections\": selectors}\n+    )\n+\n+    assert connection.post.call_args.kwargs[\"weaviate_object\"][field] == expected\n+\n+\n+@pytest.mark.parametrize(\n+    \"field, selectors, expected\",\n+    [\n+        (\"include\", [\"newsFeed\", \"myNS:newsFeed\"], [\"NewsFeed\", \"myNS:NewsFeed\"]),\n+        (\"exclude\", \"myNS:newsFeed\", [\"myNS:NewsFeed\"]),\n+    ],\n+)\n+def test_export_collection_selectors(\n+    connection: Mock, field: str, selectors: Any, expected: list[str]\n+) -> None:\n+    _Export(connection).create(\n+        export_id=\"test\",\n+        backend=ExportStorage.FILESYSTEM,\n+        file_format=ExportFileFormat.PARQUET,\n+        **{f\"{field}_collections\": selectors},\n+    )\n+\n+    assert connection.post.call_args.kwargs[\"weaviate_object\"][field] == expected\n+\n+\n+@pytest.mark.parametrize(\n+    \"selectors, error\",\n+    [\n+        (42, TypeError),\n+        ([\"Article\", b\"newsFeed\"], TypeError),\n+        (\"\", ValueError),\n+        (\":newsFeed\", ValueError),\n+        (\"myNS:\", ValueError),\n+        ([\"Article\", \"myNS:other:newsFeed\"], ValueError),\n+    ],\n+)\n+def test_invalid_collection_selectors_do_not_post(\n+    connection: Mock, selectors: Any, error: Type[Exception]\n+) -> None:\n+    with pytest.raises(error):\n+        _Backup(connection).create(\"test\", BackupStorage.FILESYSTEM, include_collections=selectors)\n+    with pytest.raises(error):\n+        _Backup(connection).restore(\"test\", BackupStorage.FILESYSTEM, exclude_collections=selectors)\n+    with pytest.raises(error):\n+        _Export(connection).create(\n+            export_id=\"test\",\n+            backend=ExportStorage.FILESYSTEM,\n+            file_format=ExportFileFormat.PARQUET,\n+            include_collections=selectors,\n+        )\n+\n+    connection.post.assert_not_called()\n"
+        },
+        "2C": {
+          "files": 4,
+          "added": 121,
+          "removed": 12,
+          "patch": "diff --git a/weaviate/backup/executor.py b/weaviate/backup/executor.py\nindex 6ffa9c6..f3c6fc8 100644\n--- a/weaviate/backup/executor.py\n+++ b/weaviate/backup/executor.py\n@@ -31,9 +31,9 @@ from weaviate.exceptions import (\n     WeaviateUnsupportedFeatureError,\n )\n from weaviate.util import (\n-    _capitalize_first_letter,\n     _decode_json_response_dict,\n     _decode_json_response_list,\n+    _normalize_collection_selector,\n )\n \n \n@@ -56,6 +56,9 @@ class _BackupExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[BackupReturn]:\n         \"\"\"Create a backup of all/per collection Weaviate objects.\n \n+        Both collection filters accept a selector or a list of selectors. The client\n+        preserves namespace case: `myNS:newsFeed` becomes `myNS:NewsFeed`, and `ns:*` stays `ns:*`.\n+\n         Args:\n             backup_id: The identifier name of the backup. NOTE: Case insensitive.\n             backend: The backend storage where to create the backup.\n@@ -79,7 +82,8 @@ class _BackupExecutor(Generic[ConnectionType]):\n         Raises:\n             requests.ConnectionError: If the network connection to weaviate fails.\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.\n-            TypeError: One of the arguments have a wrong type.\n+            TypeError: An argument has the wrong type or a collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         (\n             backup_id,\n@@ -268,6 +272,9 @@ class _BackupExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[BackupReturn]:\n         \"\"\"Restore a backup of all/per collection Weaviate objects.\n \n+        Both collection filters accept a selector or a list of selectors. The client\n+        preserves namespace case: `myNS:newsFeed` becomes `myNS:NewsFeed`, and `ns:*` stays `ns:*`.\n+\n         Args:\n             backup_id: The identifier name of the backup. NOTE: Case insensitive.\n             backend: The backend storage from where to restore the backup.\n@@ -287,6 +294,8 @@ class _BackupExecutor(Generic[ConnectionType]):\n         Raises:\n             requests.ConnectionError: If the network connection to weaviate fails.\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.\n+            TypeError: An argument has the wrong type or a collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         (\n             backup_id,\n@@ -534,7 +543,7 @@ def _get_and_validate_create_restore_arguments(\n \n     Raises:\n         TypeError: If one of the arguments have a wrong type.\n-        ValueError: If 'backend' does not have an accepted value.\n+        ValueError: If the backend or a collection selector is invalid.\n     \"\"\"\n     if not isinstance(backup_id, str):\n         raise TypeError(f\"'backup_id' must be of type str. Given type: {type(backup_id)}.\")\n@@ -576,8 +585,8 @@ def _get_and_validate_create_restore_arguments(\n     if include_classes and exclude_classes:\n         raise TypeError(\"Either 'include_classes' OR 'exclude_classes' can be set, not both.\")\n \n-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]\n-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]\n+    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]\n+    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]\n \n     return (backup_id.lower(), backend, include_classes, exclude_classes)\n \ndiff --git a/weaviate/export/executor.py b/weaviate/export/executor.py\nindex 516273c..aeda726 100644\n--- a/weaviate/export/executor.py\n+++ b/weaviate/export/executor.py\n@@ -27,10 +27,7 @@ from weaviate.export.export import (\n     ExportStatusReturn,\n     ExportStorage,\n )\n-from weaviate.util import (\n-    _capitalize_first_letter,\n-    _decode_json_response_dict,\n-)\n+from weaviate.util import _decode_json_response_dict, _normalize_collection_selector\n \n \n class _ExportExecutor(Generic[ConnectionType]):\n@@ -73,6 +70,9 @@ class _ExportExecutor(Generic[ConnectionType]):\n     ) -> executor.Result[Union[ExportCreateReturn, ExportStatusReturn]]:\n         \"\"\"Create an export of all/per collection Weaviate objects.\n \n+        Both collection filters accept a selector or a list of selectors. The client\n+        preserves namespace case: `myNS:newsFeed` becomes `myNS:NewsFeed`.\n+\n         Args:\n             export_id: The identifier name of the export.\n             backend: The backend storage where to create the export.\n@@ -89,7 +89,8 @@ class _ExportExecutor(Generic[ConnectionType]):\n \n         Raises:\n             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a non-OK status.\n-            TypeError: One of the arguments have a wrong type.\n+            TypeError: An argument has the wrong type or a collection selector is not a string.\n+            ValueError: A collection selector has an empty component or more than one colon.\n         \"\"\"\n         if self._connection._weaviate_version.is_lower_than(1, 37, 0):\n             raise WeaviateUnsupportedFeatureError(\n@@ -315,8 +316,8 @@ def _get_and_validate_create_arguments(\n             \"Either 'include_collections' OR 'exclude_collections' can be set, not both.\"\n         )\n \n-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]\n-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]\n+    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]\n+    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]\n \n     return (export_id, backend, include_classes, exclude_classes)\n \ndiff --git a/weaviate/util.py b/weaviate/util.py\nindex e80d7bd..5b623bd 100644\n--- a/weaviate/util.py\n+++ b/weaviate/util.py\n@@ -445,6 +445,18 @@ def _capitalize_first_letter(string: str) -> str:\n     return string[0].capitalize() + string[1:]\n \n \n+def _normalize_collection_selector(selector: str) -> str:\n+    \"\"\"Capitalize the collection name or pattern without changing its optional namespace.\"\"\"\n+    if not isinstance(selector, str):\n+        raise TypeError(f\"Collection selector must be a string. Given type: {type(selector)}.\")\n+\n+    parts = selector.split(\":\", 2)\n+    if len(parts) > 2 or \"\" in parts:\n+        raise ValueError(f\"Expected 'collection' or 'namespace:collection', got {selector!r}.\")\n+    parts[-1] = _capitalize_first_letter(parts[-1])\n+    return \":\".join(parts)\n+\n+\n def check_batch_result(\n     results: Optional[List[Dict[str, Any]]],\n ) -> None:\ndiff --git a/test/test_collection_selectors.py b/test/test_collection_selectors.py\nnew file mode 100644\nindex 0000000..23bc266\n--- /dev/null\n+++ b/test/test_collection_selectors.py\n@@ -0,0 +1,87 @@\n+from typing import Any\n+from unittest.mock import Mock\n+\n+import pytest\n+\n+from test.util import mock_connection_func\n+from weaviate.backup.backup import BackupStorage\n+from weaviate.backup.sync import _Backup\n+from weaviate.export.export import ExportFileFormat, ExportStorage\n+from weaviate.export.sync import _Export\n+\n+\n+@pytest.fixture\n+def connection() -> Mock:\n+    connection = mock_connection_func(\n+        \"post\",\n+        return_json={\"id\": \"job\", \"backend\": \"filesystem\", \"path\": \"/job\", \"status\": \"STARTED\"},\n+    )\n+    connection._weaviate_version.is_lower_than.return_value = False\n+    return connection\n+\n+\n+@pytest.mark.parametrize(\"operation\", [\"create\", \"restore\"])\n+@pytest.mark.parametrize(\n+    \"field, selectors, expected\",\n+    [\n+        (\"include\", [\"article\", \"myNS:newsFeed\", \"ns:*\"], [\"Article\", \"myNS:NewsFeed\", \"ns:*\"]),\n+        (\"exclude\", \"myNS:newsFeed\", [\"myNS:NewsFeed\"]),\n+    ],\n+)\n+def test_backup_collection_selectors(\n+    connection: Mock, operation: str, field: str, selectors: Any, expected: list[str]\n+) -> None:\n+    backup = _Backup(connection)\n+    getattr(backup, operation)(\n+        backup_id=\"job\", backend=BackupStorage.FILESYSTEM, **{f\"{field}_collections\": selectors}\n+    )\n+\n+    assert connection.post.call_args.kwargs[\"weaviate_object\"][field] == expected\n+\n+\n+@pytest.mark.parametrize(\n+    \"field, selectors, expected\",\n+    [\n+        (\"include\", \"myNS:newsFeed\", [\"myNS:NewsFeed\"]),\n+        (\"exclude\", [\"myNS:newsFeed\", \"article\"], [\"myNS:NewsFeed\", \"Article\"]),\n+    ],\n+)\n+def test_export_collection_selectors(\n+    connection: Mock, field: str, selectors: Any, expected: list[str]\n+) -> None:\n+    _Export(connection).create(\n+        export_id=\"job\",\n+        backend=ExportStorage.FILESYSTEM,\n+        file_format=ExportFileFormat.PARQUET,\n+        **{f\"{field}_collections\": selectors},\n+    )\n+\n+    assert connection.post.call_args.kwargs[\"weaviate_object\"][field] == expected\n+\n+\n+@pytest.mark.parametrize(\n+    \"selectors, error\",\n+    [\n+        (\"\", ValueError),\n+        (\":newsFeed\", ValueError),\n+        (\"myNS:\", ValueError),\n+        ([\"article\", \"myNS:news:feed\"], ValueError),\n+        ([\"article\", b\"newsFeed\"], TypeError),\n+        (42, TypeError),\n+    ],\n+)\n+def test_invalid_collection_selectors_fail_before_post(\n+    connection: Mock, selectors: Any, error: type[Exception]\n+) -> None:\n+    with pytest.raises(error):\n+        _Backup(connection).create(\"job\", BackupStorage.FILESYSTEM, include_collections=selectors)\n+    with pytest.raises(error):\n+        _Backup(connection).restore(\"job\", BackupStorage.FILESYSTEM, exclude_collections=selectors)\n+    with pytest.raises(error):\n+        _Export(connection).create(\n+            export_id=\"job\",\n+            backend=ExportStorage.FILESYSTEM,\n+            file_format=ExportFileFormat.PARQUET,\n+            exclude_collections=selectors,\n+        )\n+    connection.post.assert_not_called()\n"
+        },
+        "3A": {
+          "files": 3,
+          "added": 64,
+          "removed": 8,
+          "patch": "diff --git a/weaviate/collections/aggregations/base_executor.py b/weaviate/collections/aggregations/base_executor.py\nindex e4e2069..b7f9d61 100644\n--- a/weaviate/collections/aggregations/base_executor.py\n+++ b/weaviate/collections/aggregations/base_executor.py\n@@ -40,12 +40,17 @@ class _BaseExecutor(Generic[ConnectionType]):\n         self._name = name\n         self._tenant = tenant\n         self._consistency_level = consistency_level\n-        self._grpc = _AggregateGRPC(\n-            weaviate_version=connection._weaviate_version,\n-            name=name,\n-            tenant=tenant,\n-            consistency_level=consistency_level,\n-            validate_arguments=validate_arguments,\n+        self._validate_arguments = validate_arguments\n+\n+    @property\n+    def _grpc(self) -> _AggregateGRPC:\n+        # A collection can be created before connect() discovers the server version.\n+        return _AggregateGRPC(\n+            weaviate_version=self._connection._weaviate_version,\n+            name=self._name,\n+            tenant=self._tenant,\n+            consistency_level=self._consistency_level,\n+            validate_arguments=self._validate_arguments,\n         )\n \n     def _to_result(\ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 5c568ee..98b9b90 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -86,8 +86,11 @@ class _BaseExecutor(Generic[ConnectionType]):\n         self._references = references\n         self._validate_arguments = validate_arguments\n \n-        self._query = _QueryGRPC(\n-            connection._weaviate_version,\n+    @property\n+    def _query(self) -> _QueryGRPC:\n+        # A collection can be created before connect() discovers the server version.\n+        return _QueryGRPC(\n+            self._connection._weaviate_version,\n             self._name,\n             self.__tenant,\n             self.__consistency_level,\ndiff --git a/test/collection/test_hybrid_server_version.py b/test/collection/test_hybrid_server_version.py\nnew file mode 100644\nindex 0000000..54ee15c\n--- /dev/null\n+++ b/test/collection/test_hybrid_server_version.py\n@@ -0,0 +1,48 @@\n+from unittest.mock import patch\n+\n+import pytest\n+\n+from weaviate import WeaviateAsyncClient, WeaviateClient\n+from weaviate.connect import ConnectionParams\n+from weaviate.proto.v1 import aggregate_pb2, search_get_pb2\n+from weaviate.util import _ServerVersion\n+\n+\n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\"async_client\", [False, True], ids=[\"sync\", \"async\"])\n+@pytest.mark.parametrize(\"namespace\", [\"query\", \"generate\", \"aggregate\"])\n+async def test_hybrid_uses_current_server_version(async_client: bool, namespace: str) -> None:\n+    params = ConnectionParams.from_url(\"http://localhost:8080\", 50051)\n+    client = WeaviateAsyncClient(params) if async_client else WeaviateClient(params)\n+    collection = client.collections.use(\"Articles\")\n+    hybrid = getattr(collection, namespace).hybrid\n+\n+    with (\n+        patch.object(\n+            client._connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()\n+        ) as search,\n+        patch.object(\n+            client._connection, \"grpc_aggregate\", return_value=aggregate_pb2.AggregateReply()\n+        ) as aggregate,\n+    ):\n+        # connect() replaces the version after reading the server metadata.\n+        for version in (\"1.36.6\", \"1.36.7\"):\n+            client._connection._weaviate_version = _ServerVersion.from_string(version)\n+            if async_client:\n+                await hybrid(\"test\", alpha=0.25)\n+            else:\n+                hybrid(\"test\", alpha=0.25)\n+\n+            request = (\n+                aggregate.call_args.kwargs[\"request\"].hybrid\n+                if namespace == \"aggregate\"\n+                else search.call_args.kwargs[\"request\"].hybrid_search\n+            )\n+            if version == \"1.36.6\":\n+                assert not request.use_alpha_param\n+                assert not request.HasField(\"alpha_param\")\n+                assert request.alpha == 0.25\n+            else:\n+                assert request.use_alpha_param\n+                assert request.alpha_param == 0.25\n+                assert request.alpha == 0.0\n"
+        },
+        "3B": {
+          "files": 3,
+          "added": 78,
+          "removed": 8,
+          "patch": "diff --git a/weaviate/collections/aggregations/base_executor.py b/weaviate/collections/aggregations/base_executor.py\nindex e4e2069..7bdf161 100644\n--- a/weaviate/collections/aggregations/base_executor.py\n+++ b/weaviate/collections/aggregations/base_executor.py\n@@ -40,12 +40,17 @@ class _BaseExecutor(Generic[ConnectionType]):\n         self._name = name\n         self._tenant = tenant\n         self._consistency_level = consistency_level\n-        self._grpc = _AggregateGRPC(\n-            weaviate_version=connection._weaviate_version,\n-            name=name,\n-            tenant=tenant,\n-            consistency_level=consistency_level,\n-            validate_arguments=validate_arguments,\n+        self._validate_arguments = validate_arguments\n+\n+    @property\n+    def _grpc(self) -> _AggregateGRPC:\n+        \"\"\"Use the current server version even if the collection predates connect().\"\"\"\n+        return _AggregateGRPC(\n+            weaviate_version=self._connection._weaviate_version,\n+            name=self._name,\n+            tenant=self._tenant,\n+            consistency_level=self._consistency_level,\n+            validate_arguments=self._validate_arguments,\n         )\n \n     def _to_result(\ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 5c568ee..e9aad72 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -86,8 +86,11 @@ class _BaseExecutor(Generic[ConnectionType]):\n         self._references = references\n         self._validate_arguments = validate_arguments\n \n-        self._query = _QueryGRPC(\n-            connection._weaviate_version,\n+    @property\n+    def _query(self) -> _QueryGRPC:\n+        \"\"\"Use the current server version even if the collection predates connect().\"\"\"\n+        return _QueryGRPC(\n+            self._connection._weaviate_version,\n             self._name,\n             self.__tenant,\n             self.__consistency_level,\ndiff --git a/test/collection/test_request_version.py b/test/collection/test_request_version.py\nnew file mode 100644\nindex 0000000..b9d409d\n--- /dev/null\n+++ b/test/collection/test_request_version.py\n@@ -0,0 +1,62 @@\n+from unittest.mock import AsyncMock, Mock\n+\n+import pytest\n+\n+from weaviate import WeaviateAsyncClient, WeaviateClient\n+from weaviate.connect import ConnectionParams\n+from weaviate.connect.v4 import Connection, ConnectionAsync\n+from weaviate.proto.v1 import aggregate_pb2, base_search_pb2, search_get_pb2\n+\n+\n+def _mock_transport(\n+    connection: Connection, monkeypatch: pytest.MonkeyPatch, version: str\n+) -> tuple[Mock, Mock]:\n+    mock = AsyncMock if isinstance(connection, ConnectionAsync) else Mock\n+    monkeypatch.setattr(connection, \"_open_connections_rest\", mock(return_value=None))\n+    monkeypatch.setattr(connection, \"open_connection_grpc\", Mock())\n+    monkeypatch.setattr(connection, \"get_meta\", mock(return_value={\"version\": version}))\n+    search = mock(return_value=search_get_pb2.SearchReply())\n+    aggregate = mock(return_value=aggregate_pb2.AggregateReply())\n+    monkeypatch.setattr(connection, \"grpc_search\", search)\n+    monkeypatch.setattr(connection, \"grpc_aggregate\", aggregate)\n+    return search, aggregate\n+\n+\n+def _assert_hybrid_alpha(hybrid: base_search_pb2.Hybrid, use_alpha_param: bool) -> None:\n+    assert hybrid.use_alpha_param is use_alpha_param\n+    assert hybrid.HasField(\"alpha_param\") is use_alpha_param\n+    assert hybrid.alpha_param == (0.25 if use_alpha_param else 0.0)\n+    assert hybrid.alpha == (0.0 if use_alpha_param else 0.25)\n+\n+\n+def test_collection_uses_connected_version(monkeypatch: pytest.MonkeyPatch) -> None:\n+    client = WeaviateClient(\n+        ConnectionParams.from_url(\"http://localhost:8080\", 50051), skip_init_checks=True\n+    )\n+    collection = client.collections.use(\"Articles\")\n+\n+    for version, use_alpha_param in [(\"1.36.7\", True), (\"1.36.6\", False)]:\n+        search, aggregate = _mock_transport(client._connection, monkeypatch, version)\n+        with client:\n+            collection.query.hybrid(\"cats\", alpha=0.25)\n+            _assert_hybrid_alpha(search.call_args.kwargs[\"request\"].hybrid_search, use_alpha_param)\n+\n+            collection.aggregate.hybrid(\"cats\", alpha=0.25, object_limit=5)\n+            _assert_hybrid_alpha(aggregate.call_args.kwargs[\"request\"].hybrid, use_alpha_param)\n+\n+\n+@pytest.mark.asyncio\n+async def test_async_collection_uses_connected_version(monkeypatch: pytest.MonkeyPatch) -> None:\n+    client = WeaviateAsyncClient(\n+        ConnectionParams.from_url(\"http://localhost:8080\", 50051), skip_init_checks=True\n+    )\n+    collection = client.collections.use(\"Articles\")\n+\n+    for version, use_alpha_param in [(\"1.36.7\", True), (\"1.36.6\", False)]:\n+        search, aggregate = _mock_transport(client._connection, monkeypatch, version)\n+        async with client:\n+            await collection.query.hybrid(\"cats\", alpha=0.25)\n+            _assert_hybrid_alpha(search.call_args.kwargs[\"request\"].hybrid_search, use_alpha_param)\n+\n+            await collection.aggregate.hybrid(\"cats\", alpha=0.25, object_limit=5)\n+            _assert_hybrid_alpha(aggregate.call_args.kwargs[\"request\"].hybrid, use_alpha_param)\n"
+        },
+        "3C": {
+          "files": 3,
+          "added": 51,
+          "removed": 8,
+          "patch": "diff --git a/test/collection/test_client.py b/test/collection/test_client.py\nindex 15b86f6..80ae9ad 100644\n--- a/test/collection/test_client.py\n+++ b/test/collection/test_client.py\n@@ -1,7 +1,11 @@\n+from unittest.mock import patch\n+\n import pytest\n \n import weaviate\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import aggregate_pb2, search_get_pb2\n+from weaviate.util import _ServerVersion\n \n \n def test_client_no_connection_params_nor_embedded_options() -> None:\n@@ -32,3 +36,36 @@ def test_client_bad_embedded_options() -> None:\n def test_connect_to_wcs_failes_with_null_cluster_url() -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         weaviate.connect_to_wcs(None, None)  # type: ignore\n+\n+\n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\"client_type\", [weaviate.WeaviateClient, weaviate.WeaviateAsyncClient])\n+async def test_preconnect_collection_uses_current_version_for_hybrid(client_type) -> None:\n+    client = client_type(weaviate.connect.ConnectionParams.from_url(\"http://localhost:8080\", 50051))\n+    collection = client.collections.use(\"Article\")\n+    connection = client._connection\n+\n+    with (\n+        patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as search,\n+        patch.object(\n+            connection, \"grpc_aggregate\", return_value=aggregate_pb2.AggregateReply()\n+        ) as aggregate,\n+    ):\n+        for version, use_alpha_param in [(\"1.36.6\", False), (\"1.36.7\", True)]:\n+            # connect() replaces the version after reading server metadata.\n+            connection._weaviate_version = _ServerVersion.from_string(version)\n+            if isinstance(client, weaviate.WeaviateAsyncClient):\n+                await collection.query.hybrid(\"test\", alpha=0.25)\n+                await collection.aggregate.hybrid(\"test\", alpha=0.25)\n+            else:\n+                collection.query.hybrid(\"test\", alpha=0.25)\n+                collection.aggregate.hybrid(\"test\", alpha=0.25)\n+\n+            for hybrid in (\n+                search.call_args.kwargs[\"request\"].hybrid_search,\n+                aggregate.call_args.kwargs[\"request\"].hybrid,\n+            ):\n+                assert hybrid.use_alpha_param is use_alpha_param\n+                assert hybrid.HasField(\"alpha_param\") is use_alpha_param\n+                assert hybrid.alpha_param == (0.25 if use_alpha_param else 0.0)\n+                assert hybrid.alpha == (0.0 if use_alpha_param else 0.25)\ndiff --git a/weaviate/collections/aggregations/base_executor.py b/weaviate/collections/aggregations/base_executor.py\nindex e4e2069..c8e1992 100644\n--- a/weaviate/collections/aggregations/base_executor.py\n+++ b/weaviate/collections/aggregations/base_executor.py\n@@ -40,12 +40,16 @@ class _BaseExecutor(Generic[ConnectionType]):\n         self._name = name\n         self._tenant = tenant\n         self._consistency_level = consistency_level\n-        self._grpc = _AggregateGRPC(\n-            weaviate_version=connection._weaviate_version,\n-            name=name,\n-            tenant=tenant,\n-            consistency_level=consistency_level,\n-            validate_arguments=validate_arguments,\n+        self._validate_arguments = validate_arguments\n+\n+    @property\n+    def _grpc(self) -> _AggregateGRPC:\n+        return _AggregateGRPC(\n+            weaviate_version=self._connection._weaviate_version,\n+            name=self._name,\n+            tenant=self._tenant,\n+            consistency_level=self._consistency_level,\n+            validate_arguments=self._validate_arguments,\n         )\n \n     def _to_result(\ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 5c568ee..94d150e 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -86,8 +86,10 @@ class _BaseExecutor(Generic[ConnectionType]):\n         self._references = references\n         self._validate_arguments = validate_arguments\n \n-        self._query = _QueryGRPC(\n-            connection._weaviate_version,\n+    @property\n+    def _query(self) -> _QueryGRPC:\n+        return _QueryGRPC(\n+            self._connection._weaviate_version,\n             self._name,\n             self.__tenant,\n             self.__consistency_level,\n"
+        }
+      }
+    </script>
+    <script>
+      "use strict";
+      const data = JSON.parse(document.querySelector("#records").textContent);
+      const topics = { tests: "Key tests", docs: "Docstrings", code: "Implementation", full: "Full patches" };
+      // Excerpts refer to inclusive, one-based lines in the embedded unified diffs.
+      const focus = {
+        "1A": {
+          docs: [
+            "Repeat a common argument description",
+            "The same replacement text appears in 17 places. Here is the change on a BM25 generate call, outside the reported fetch path.",
+            [150, 151],
+          ],
+          tests: [
+            "Protect both metadata branches",
+            "The by-ID test checks vector names alongside timestamps. Ordinary fetch also checks True, False and a tuple. Invalid input must not reach gRPC.",
+            [37, 43],
+            [58, 63],
+            [70, 73],
+          ],
+          code: [
+            "Return early for ordinary fetches",
+            "The new branch separates the no-metadata case. The remaining metadata fields move left one level without changing their values.",
+            [105, 120],
+          ],
+        },
+        "1B": {
+          docs: [
+            "Update only the by-ID docstring",
+            "The updated method describes named and boolean selection. A caller looking up fetch_objects or hybrid instead will not see this explanation.",
+            [104, 106],
+          ],
+          tests: [
+            "Compare three ways to request names",
+            "Each by-ID call must send exactly the requested names and leave the all-vectors flag off. The invalid tuple test checks the exception but does not explicitly check that no RPC occurred.",
+            [25, 39],
+            [42, 47],
+          ],
+          code: [
+            "Keep the conditional expression",
+            "This avoids moving the timestamp and scoring fields. The two constructors still share the same local vector values.",
+            [61, 81],
+          ],
+        },
+        "1C": {
+          docs: [
+            "Cover three fetch entry points",
+            "The by-ID method and both fetch_objects methods get the same wording. Here is the ordinary fetch change. Other search methods retain their old descriptions.",
+            [174, 175],
+          ],
+          tests: [
+            "Check nested selections independently",
+            "The outer object requests title, while its author reference requests name and bio. A separate test checks both mixed lists and tuples and verifies that no RPC occurred.",
+            [50, 61],
+            [64, 71],
+          ],
+          code: [
+            "Keep the explicit boolean check",
+            "The original boolean expression stays intact. Unsupported input falls through to no names, and an early return handles the no-metadata case.",
+            [103, 118],
+          ],
+        },
+        "2A": {
+          docs: [
+            "Describe the rule in words",
+            "The backup docstring distinguishes collection names, qualified names and patterns. Export describes names without mentioning backup patterns.",
+            [116, 117],
+            [187, 188],
+          ],
+          tests: [
+            "Read the calls in sequence",
+            "Create sends an include list; restore sends one exclusion. The invalid example sets a trap for an unexpected POST. The export tests live in a separate file.",
+            [20, 28],
+            [31, 35],
+          ],
+          code: [
+            "Split all components",
+            "Reject an empty component or more than two parts. The backup and export executors both replace their use of the general helper.",
+            [220, 230],
+            [162, 165],
+          ],
+        },
+        "2B": {
+          docs: [
+            "Explain casing and exception types",
+            "The backup example pairs a name with a pattern. The Raises section distinguishes a non-string selector from a malformed string.",
+            [20, 21],
+            [30, 32],
+          ],
+          tests: [
+            "Call each method with a backup instance",
+            "Pytest runs create and restore with each filter, including a wildcard in the exclude list. A separate test checks all three operations reject invalid selectors without posting.",
+            [171, 190],
+          ],
+          code: [
+            "Stop after the second colon",
+            "A third part is enough to reject the input. The truth test rejects an empty string anywhere in the parts.",
+            [128, 138],
+            [68, 71],
+          ],
+        },
+        "2C": {
+          docs: [
+            "Show input and output together",
+            "The backup example shows what changes and what stays unchanged. The export example omits the wildcard.",
+            [20, 21],
+            [95, 96],
+          ],
+          tests: [
+            "Get the bound method from its name",
+            "The same four backup combinations are tested with different examples. The invalid tests use export exclusions rather than the inclusions in 2B.",
+            [173, 189],
+          ],
+          code: [
+            "Look for an empty string explicitly",
+            "Like 2B, this stops splitting after the second colon. The malformed input check names the disallowed value directly.",
+            [130, 139],
+            [68, 71],
+          ],
+        },
+        "3A": {
+          docs: [
+            "Explain why the property is lazy",
+            "Both properties carry this implementation comment. It points to the ordering that would make caching the builder unsafe.",
+            [39, 43],
+          ],
+          tests: [
+            "Capture the method before the version changes",
+            "The same bound method runs with each version. For 1.36.6 it checks the absence of alpha_param; for 1.36.7 it checks the new value and the legacy default.",
+            [64, 70],
+            [80, 86],
+            [93, 100],
+          ],
+          code: [
+            "Query property with an inline comment",
+            "All three patches read the current version when building a request. The helper is constructed on access, rather than once in the executor constructor.",
+            [37, 46],
+          ],
+        },
+        "3B": {
+          docs: [
+            "Describe the property contract",
+            "The docstring states what the helper guarantees. It appears on both properties rather than as a comment in the implementation.",
+            [39, 43],
+          ],
+          tests: [
+            "Mock discovery, then reconnect",
+            "The handle exists before the first connection. Entering the context twice loads two different versions through get_meta. The async test mirrors this sync example.",
+            [66, 74],
+            [77, 81],
+            [88, 97],
+          ],
+          code: [
+            "Query property with a docstring",
+            "The code that constructs the builder is the same as in 3A and 3C. Both properties explain the pre-connect case in a docstring.",
+            [37, 46],
+          ],
+        },
+        "3C": {
+          docs: [
+            "Leave the explanation in the test",
+            "No comment or docstring accompanies either property. The test records why the version is assigned directly.",
+            [91, 94],
+            [36, 38],
+          ],
+          tests: [
+            "Check both requests in one loop",
+            "The example changes the version directly, calls query and aggregate for each client type, and checks both field values plus optional-field presence.",
+            [36, 53],
+          ],
+          code: [
+            "Query property without added prose",
+            "This is the same executable change. The full patch also shows the aggregation builder, which now reads validation settings from the executor.",
+            [89, 97],
+          ],
+        },
+      };
+      function el(tag, cls, text) {
+        const x = document.createElement(tag);
+        if (cls) x.className = cls;
+        if (text !== undefined) x.textContent = text;
+        return x;
+      }
+      function lineClass(line) {
+        if (line.startsWith("diff --git ")) return "file";
+        if (line.startsWith("@@") || line.startsWith("--- ") || line.startsWith("+++ ")) return "hunk";
+        if (line.startsWith("+")) return "add";
+        return line.startsWith("-") ? "del" : "";
+      }
+      function diff(lines) {
+        const pre = el("pre");
+        for (const line of lines) pre.append(el("span", lineClass(line), line));
+        return pre;
+      }
+      function showExcerpts(panel, labels, topic) {
+        panel.append(
+          el(
+            "p",
+            "showing",
+            "Excerpts from each patch against the same original SDK. Separate blocks omit intervening lines.",
+          ),
+        );
+        for (const label of labels) {
+          const [title, description, ...ranges] = focus[label][topic];
+          const row = el("article", "compare");
+          const intro = el("div");
+          const heading = el("h3");
+          heading.append(el("span", "tag", label), title);
+          intro.append(heading, el("p", "", description));
+          const group = el("div", "codegroup");
+          const lines = data[label].patch.split("\n");
+          for (const [first, last] of ranges) {
+            const path = lines
+              .slice(0, first)
+              .findLast((l) => l.startsWith("+++ b/"))
+              .slice(6);
+            const part = el("figure", "diff");
+            part.append(el("figcaption", "filename", path), diff(lines.slice(first - 1, last)));
+            group.append(part);
+          }
+          row.append(intro, group);
+          panel.append(row);
+        }
+      }
+      function showAll(panel, labels, chosen) {
+        panel.append(
+          el(
+            "p",
+            "showing",
+            "Complete unified diffs, including new test files. Choose a file to jump to it, or save the original patch.",
+          ),
+        );
+        for (const label of labels) {
+          const { patch, files } = data[label];
+          const lines = patch.split("\n");
+          if (lines.at(-1) === "") lines.pop();
+          const details = el("details", "raw");
+          details.id = "patch-" + label;
+          details.open = label === chosen;
+          const title = el("summary", "", label + " · " + files + " changed files");
+          const box = el("div", "diff");
+          const toolbar = el("div", "filebar");
+          const picker = el("select");
+          picker.setAttribute("aria-label", "Jump to a file in " + label);
+          picker.add(new Option("Jump to file…", ""));
+          const body = diff(lines);
+          lines.forEach((line, n) => {
+            if (line.startsWith("diff --git ")) picker.add(new Option(line.split(" b/")[1], String(n)));
+          });
+          picker.addEventListener("change", () => {
+            if (picker.value === "") return;
+            box.scrollTop = 0;
+            box.scrollTop =
+              body.children[+picker.value].getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom;
+            picker.value = "";
+          });
+          const save = el("a", "", "Save " + label + ".patch");
+          save.download = label + ".patch";
+          save.href = "data:text/plain;charset=utf-8," + encodeURIComponent(patch);
+          toolbar.append(picker, save);
+          box.append(toolbar, body);
+          details.append(title, box);
+          panel.append(details);
+        }
+      }
+      for (const section of document.querySelectorAll(".case")) {
+        const labels = Array.from("ABC", (l) => section.dataset.case + l);
+        const holder = section.querySelector(".detail");
+        section.querySelector(".prompt").textContent = data[section.id];
+        const bar = el("div", "tools");
+        bar.append(el("strong", "", "Compare the diffs"));
+        const switches = el("div", "switches");
+        switches.setAttribute("role", "group");
+        switches.setAttribute("aria-label", "Show diffs for case " + section.dataset.case);
+        const panel = el("div");
+        panel.id = "diffs-" + section.id;
+        function choose(topic, selected) {
+          for (const button of switches.children)
+            button.setAttribute("aria-pressed", String(button.dataset.topic === topic));
+          panel.replaceChildren();
+          if (topic === "full") showAll(panel, labels, selected || labels[0]);
+          else showExcerpts(panel, labels, topic);
+        }
+        for (const [id, name] of Object.entries(topics)) {
+          const b = el("button", "", id === "docs" && section.id === "version" ? "Comments" : name);
+          b.dataset.topic = id;
+          b.setAttribute("aria-controls", panel.id);
+          b.addEventListener("click", () => choose(id));
+          switches.append(b);
+        }
+        bar.append(switches);
+        holder.append(bar, panel);
+        choose(section.dataset.start);
+        section.querySelectorAll(".option").forEach((option, i) => {
+          const label = labels[i];
+          const { files, added, removed } = data[label];
+          const stats = el("div", "stats");
+          const open = el("button", "", "Full " + label + " diff");
+          open.addEventListener("click", () => {
+            choose("full", label);
+            holder.scrollIntoView({ block: "start" });
+            document.querySelector("#patch-" + label + " summary").focus({ preventScroll: true });
+          });
+          stats.append(
+            files + " files",
+            el("span", "mono pos", "+" + added),
+            el("span", "mono neg", "−" + removed),
+            open,
+          );
+          option.append(stats);
+        });
+      }
+      const notes = [...document.querySelectorAll("textarea")];
+      const reply = document.querySelector("#reply");
+      const statusText = document.querySelector("#status");
+      function update() {
+        const text = notes
+          .map((n, i) => (n.value.trim() ? `${i + 1}. ${n.value.trim()}` : ""))
+          .filter(Boolean)
+          .join("\n\n");
+        reply.textContent = text || "Your notes will appear here.";
+        statusText.textContent = "";
+        return text;
+      }
+      notes.forEach((n) => n.addEventListener("input", update));
+      update();
+      document.querySelector("#copy").addEventListener("click", async () => {
+        const text = update();
+        if (!text) {
+          statusText.textContent = "Enter a note under any case first.";
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          statusText.textContent = "Copied.";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(reply);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          statusText.textContent = "Notes selected. Use your copy shortcut.";
+        }
+      });
+      const navLinks = [...document.querySelectorAll("nav a")].slice(1);
+      function markSection() {
+        const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        const here = bottom
+          ? navLinks.at(-1)
+          : navLinks.filter((a) => document.querySelector(a.hash).getBoundingClientRect().top <= 110).at(-1) ||
+            navLinks[0];
+        for (const link of navLinks) {
+          if (link === here) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      }
+      addEventListener("scroll", markSection, { passive: true });
+      markSection();
+    </script>
+  </body>
+</html>
