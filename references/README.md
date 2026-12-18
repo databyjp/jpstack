@@ -6,6 +6,7 @@ This directory stores background reading, case studies, and provenance notes tha
 
 | File | Topic |
 | --- | --- |
+| [jpstack-audit.md](jpstack-audit.md) | Which instructions, skills, prompts and extensions to review after a model, workflow or environment change. |
 | [loops-you-can-trust.md](loops-you-can-trust.md) | Lauren Tan (`@poteto`) on treating agent engineering as leverage, bottlenecks, and closed verification loops. |
 | [the-complete-guide-to-pstack-pt-1.md](the-complete-guide-to-pstack-pt-1.md) | Verification-first engineering with `pstack`, agent-friendly verification CLIs, and Feature Maps. |
 | [the-complete-guide-to-pstack-pt-2.md](the-complete-guide-to-pstack-pt-2.md) | Context priming (`/teach`, `/how`, `/why`, `/recall`), prototyping in code, and `/architect`. |

@@ -1,5 +1,9 @@
 ## Response length
 
+**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.
+
+**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.
+
 Default to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.
 
 - Answer direct questions in a few sentences where possible.
