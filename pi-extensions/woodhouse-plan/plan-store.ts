@@ -13,6 +13,7 @@ export const PLANS_REL_DIR = join(".pi", "woodhouse", "plans");
 export interface PlanDraft {
 	title: string;
 	goal: string;
+	projects: string[];
 	scopeExclusions: string[];
 	steps: string[];
 	stoppingCondition: string;
@@ -20,6 +21,7 @@ export interface PlanDraft {
 
 export interface PlanMetadata {
 	title: string;
+	projects: string[];
 	parkedCount: number;
 }
 
@@ -71,6 +73,10 @@ export function renderPlanMarkdown(draft: PlanDraft): string {
 		"",
 		goal,
 		"",
+		"## Projects",
+		"",
+		...cleanLines(draft.projects).map((name) => `- ${name}`),
+		"",
 		"## Out of scope",
 		"",
 		...(exclusions.length > 0
@@ -109,22 +115,21 @@ export function parsePlanMetadata(
 		}
 	}
 
-	let inParked = false;
+	const projects: string[] = [];
+	let section = "";
 	let parkedCount = 0;
 	for (const line of lines) {
-		if (/^##\s+Parked\s*$/i.test(line)) {
-			inParked = true;
+		if (/^#{1,2}\s/.test(line)) {
+			section = line.trim().replace(/^##\s+/, "").toLowerCase();
 			continue;
 		}
-		if (inParked && /^#{1,2}\s+/.test(line)) {
-			break;
-		}
-		if (inParked && /^\s*[-*]\s+\S/.test(line)) {
-			parkedCount += 1;
-		}
+		const item = /^\s*[-*]\s+(\S.*)/.exec(line);
+		if (!item) continue;
+		if (section === "projects") projects.push(item[1]!.trim());
+		if (section === "parked") parkedCount++;
 	}
 
-	return { title, parkedCount };
+	return { title, projects, parkedCount };
 }
 
 export function getPlansDir(cwd: string): string {

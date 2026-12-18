@@ -9,10 +9,10 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 export interface NotionLogInput {
 	dataSourceId: string;
 	title: string;
-	project: string;
+	projects: readonly string[];
 	sessionId: string;
 	sessionFile?: string;
-	planPath: string;
+	planPath?: string;
 }
 
 export interface CommandResult {
@@ -39,7 +39,7 @@ function truncate(value: string, maxLength: number): string {
 
 function sanitizeSelectName(value: string): string {
 	const cleaned = value.replace(/,/g, " ").replace(/\s+/g, " ").trim();
-	return truncate(cleaned || "unknown", 100);
+	return truncate(cleaned, 100);
 }
 
 export function loadNotionDataSourceId(
@@ -96,8 +96,9 @@ export function buildNotionPagePayload(
 				],
 			},
 			Project: {
-				type: "select",
-				select: { name: sanitizeSelectName(input.project) },
+				type: "multi_select",
+				multi_select: [...new Set(input.projects.map(sanitizeSelectName).filter(Boolean))]
+					.map((name) => ({ name })),
 			},
 			"Session ID": {
 				type: "rich_text",
@@ -170,6 +171,63 @@ export function runProcessWithStdin(
 		});
 		child.stdin.end(stdin);
 	});
+}
+
+/** Read only the Project option names from the work log schema. An unavailable schema supplies no suggestions. */
+export async function fetchNotionProjectTags(
+	dataSourceId: string | undefined,
+	runner: CommandRunner = runProcessWithStdin,
+): Promise<string[]> {
+	if (!dataSourceId) return [];
+
+	try {
+		const result = await runner("ntn", ["api", "-X", "GET", `v1/data_sources/${encodeURIComponent(dataSourceId)}`], "", 2_000);
+		if (result.error || result.code !== 0) return [];
+
+		const project = JSON.parse(result.stdout)?.properties?.Project;
+		const options = project?.multi_select?.options;
+		if (project?.type !== "multi_select" || !Array.isArray(options)) return [];
+		return options.flatMap((option) =>
+			typeof option?.name === "string" && option.name.trim() ? [option.name] : [],
+		);
+	} catch {
+		return [];
+	}
+}
+
+export interface WorkLogRow {
+	title: string;
+	url: string;
+}
+
+/** Read titles and links for this session only. A failed lookup must not be mistaken for an empty log. */
+export async function listSessionWorkLogRows(
+	dataSourceId: string,
+	sessionId: string,
+	runner: CommandRunner = runProcessWithStdin,
+): Promise<WorkLogRow[]> {
+	const rows: WorkLogRow[] = [];
+	const filter = { property: "Session ID", rich_text: { equals: sessionId } };
+	let cursor: string | undefined;
+	do {
+		const result = await runner(
+			"ntn", ["api", "-X", "POST", `v1/data_sources/${encodeURIComponent(dataSourceId)}/query`, "--data", "@-"],
+			JSON.stringify({ filter, start_cursor: cursor }), DEFAULT_TIMEOUT_MS,
+		);
+		if (result.error || result.code !== 0) {
+			throw new Error(`Could not check this session's Notion rows: ${result.error || result.stderr.trim() || result.code}`);
+		}
+		const page = JSON.parse(result.stdout);
+		for (const row of page.results) {
+			const title = row.properties.Plan.title.map((part: { plain_text: string }) => part.plain_text).join("");
+			if (typeof row.url !== "string" || !row.url) throw new Error("Notion returned a row without a link.");
+			rows.push({ title, url: row.url });
+		}
+		if (!page.has_more) break;
+		if (!page.next_cursor || page.next_cursor === cursor) throw new Error("Incomplete Notion query result.");
+		cursor = page.next_cursor;
+	} while (cursor);
+	return rows;
 }
 
 export async function logPlanToNotion(

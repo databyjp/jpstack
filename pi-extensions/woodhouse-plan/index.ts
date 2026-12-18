@@ -5,7 +5,7 @@ import type {
 	ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { Key } from "@earendil-works/pi-tui";
+import { type AutocompleteItem, Key } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import {
 	formatModelRef,
@@ -15,57 +15,65 @@ import {
 	type ThinkingLevel,
 } from "./models.ts";
 import {
+	fetchNotionProjectTags,
+	listSessionWorkLogRows,
 	loadNotionDataSourceId,
 	logPlanToNotion,
-	type NotionLogResult,
 } from "./notion.ts";
 import {
 	appendParkedItem,
 	listPlanFiles,
 	type PlanDraft,
 	readPlanFile,
-	renderPlanMarkdown,
 	resolvePlanPath,
 	writePlanFile,
 } from "./plan-store.ts";
-import {
-	type PlanApprovalDecision,
-	type PlanApprovalInput,
-	type PlanOverlayInput,
-	promptPlanApproval,
-	showPlanOverlay,
-} from "./ui.ts";
+import { type PlanOverlayInput, showPlanOverlay } from "./ui.ts";
+import { registerWorkLogCommand, type WorkLogDeps } from "./work-log.ts";
 
 const ENTRY_TYPE = "woodhouse-plan";
 const WIDGET_ID = "woodhouse-plan-active";
 const PROPOSE_TOOL_NAME = "woodhouse_propose_plan";
 const PARK_TOOL_NAME = "woodhouse_park";
 
+const PLAN_SUBCOMMANDS: readonly AutocompleteItem[] = [
+	{
+		value: "approve",
+		label: "approve",
+		description: "Approve the draft on disk and start execution",
+	},
+	{
+		value: "cancel",
+		label: "cancel",
+		description: "Exit planning mode without executing; keep any draft file",
+	},
+	{
+		value: "clear",
+		label: "clear",
+		description: "Detach the active plan from session context",
+	},
+];
+
 type WoodhousePlanEntryData =
+	| { kind: "set-draft"; planPath: string }
+	| { kind: "cancel-draft" }
 	| { kind: "set-active"; planPath: string; title: string }
 	| { kind: "clear-active" };
 
-export interface WoodhousePlanDeps {
-	getAgentDir: () => string;
-	logPlanToNotion: (
-		input: Parameters<typeof logPlanToNotion>[0],
-	) => Promise<NotionLogResult>;
+export interface WoodhousePlanDeps extends WorkLogDeps {
 	showPlanOverlay: (
 		ctx: ExtensionContext,
 		input: PlanOverlayInput,
 	) => Promise<void>;
-	promptPlanApproval: (
-		ctx: ExtensionContext,
-		input: PlanApprovalInput,
-	) => Promise<PlanApprovalDecision>;
 	now: () => Date;
 }
 
 const DEFAULT_DEPS: WoodhousePlanDeps = {
 	getAgentDir,
+	fetchNotionProjectTags,
+	listSessionWorkLogRows,
 	logPlanToNotion,
 	showPlanOverlay,
-	promptPlanApproval,
 	now: () => new Date(),
 };
 
@@ -90,6 +98,8 @@ function setToolActive(
 function buildPlanningSystemPrompt(
 	ctx: ExtensionContext,
 	currentThinking: ThinkingLevel,
+	draftPath: string | undefined,
+	knownProjectTags: readonly string[],
 ): string {
 	const currentModelRef = formatModelRef(ctx.model);
 	const candidates = formatScopedCandidates(ctx.scopedModels);
@@ -99,8 +109,14 @@ function buildPlanningSystemPrompt(
 		"Help the user plan the next unit of work through conversation before changing repository files.",
 		"- Inspect the codebase as needed and ask clarifying questions when scope, constraints, or stopping conditions are unclear.",
 		"- Keep the plan concise: goal, explicit scope exclusions, ordered steps, and a clear stopping condition.",
-		"- Once the scope is clear, call `woodhouse_propose_plan` directly instead of writing out a full plan in prose and waiting; calling `woodhouse_propose_plan` opens the approval dialog for the user.",
-		"- Do not call `woodhouse_propose_plan` while you are still asking open clarifying questions.",
+		...(knownProjectTags.length ? [
+			"- For each project the plan concerns, reuse a matching Notion tag exactly. Propose a new name if none fits that project.",
+			`Known project tags (names only): ${JSON.stringify(knownProjectTags)}`,
+		] : []),
+		"- Do not implement any steps in planning mode. Only the user's /woodhouse-plan approve command starts execution.",
+		draftPath
+			? `- The unapproved draft is at ${draftPath}. For revisions, read the file first, edit only the requested parts in place, then stop for review.`
+			: "- Once the scope is clear, call woodhouse_propose_plan alone as your final action to save a draft. Do not call it while clarifying questions remain.",
 		"",
 		`Current session model: ${currentModelRef} (thinking: ${currentThinking})`,
 		"Allowed coordinator candidates (from session scoped models):",
@@ -139,6 +155,8 @@ export function createWoodhousePlanExtension(
 
 	return function woodhousePlanExtension(pi: ExtensionAPI): void {
 		let planningActive = false;
+		let projectTagLookup: Promise<string[]>;
+		let draftPath: string | undefined;
 		let activePlanPath: string | undefined;
 		let activePlanTitle: string | undefined;
 		let activeParkedCount = 0;
@@ -156,6 +174,14 @@ export function createWoodhousePlanExtension(
 			const styleTag = (text: string) =>
 				ctx.mode === "tui" ? ctx.ui.theme.fg("dim", text) : text;
 
+			if (planningActive) {
+				const line = draftPath
+					? `Plan (draft): ${draftPath}  ${styleTag("[start: /woodhouse-plan approve] [/woodhouse-plan cancel]")}`
+					: `Plan (planning): chat to refine · ${styleTag("/woodhouse-plan cancel")}`;
+				ctx.ui.setWidget(WIDGET_ID, [line], { placement: "aboveEditor" });
+				return;
+			}
+
 			if (activePlanPath) {
 				const titleText = activePlanTitle ?? basename(activePlanPath);
 				if (activePlanMissing) {
@@ -171,20 +197,6 @@ export function createWoodhousePlanExtension(
 					return;
 				}
 
-				if (planningActive) {
-					const label =
-						ctx.mode === "tui"
-							? ctx.ui.theme.fg("accent", "Plan (planning):")
-							: "Plan (planning):";
-					ctx.ui.setWidget(
-						WIDGET_ID,
-						[
-							`${label} ${titleText}  ${styleTag("[Alt+P view] [/woodhouse-plan approve] [/woodhouse-plan cancel]")}`,
-						],
-						{ placement: "aboveEditor" },
-					);
-					return;
-				}
 
 				const label =
 					ctx.mode === "tui"
@@ -194,30 +206,23 @@ export function createWoodhousePlanExtension(
 				if (activeParkedCount > 0) {
 					tags.push(`[${activeParkedCount} parked]`);
 				}
-				tags.push("[/park]", "[/woodhouse-plan clear]");
+				tags.push("[/woodhouse-plan-park]", "[/woodhouse-plan clear]");
 				ctx.ui.setWidget(
 					WIDGET_ID,
 					[`${label} ${titleText}  ${styleTag(tags.join(" "))}`],
 					{ placement: "aboveEditor" },
 				);
-				return;
 			}
+		}
 
-			const label =
-				ctx.mode === "tui"
-					? ctx.ui.theme.fg("accent", "Plan (planning):")
-					: "Plan (planning):";
-			ctx.ui.setWidget(
-				WIDGET_ID,
-				[
-					`${label} chat to refine · ${styleTag("/woodhouse-plan approve · /woodhouse-plan cancel")}`,
-				],
-				{ placement: "aboveEditor" },
-			);
+		function startPlanning(): void {
+			if (planningActive) return;
+			planningActive = true;
+			projectTagLookup = deps.fetchNotionProjectTags(loadNotionDataSourceId(deps.getAgentDir()));
 		}
 
 		function syncTools(): void {
-			setToolActive(pi, PROPOSE_TOOL_NAME, planningActive);
+			setToolActive(pi, PROPOSE_TOOL_NAME, planningActive && !draftPath);
 			setToolActive(pi, PARK_TOOL_NAME, activePlanPath !== undefined);
 		}
 
@@ -245,6 +250,7 @@ export function createWoodhousePlanExtension(
 			activeParkedCount = parkedCount;
 			activePlanMissing = false;
 			planningActive = false;
+			draftPath = undefined;
 
 			pi.appendEntry<WoodhousePlanEntryData>(ENTRY_TYPE, {
 				kind: "set-active",
@@ -257,13 +263,14 @@ export function createWoodhousePlanExtension(
 		}
 
 		function restoreState(ctx: ExtensionContext): void {
+			draftPath = undefined;
 			planningActive = false;
 			activePlanPath = undefined;
 			activePlanTitle = undefined;
 			activeParkedCount = 0;
 			activePlanMissing = false;
 
-			for (const entry of ctx.sessionManager.getEntries()) {
+			for (const entry of ctx.sessionManager.getBranch()) {
 				if (entry.type !== "custom" || entry.customType !== ENTRY_TYPE) {
 					continue;
 				}
@@ -276,12 +283,18 @@ export function createWoodhousePlanExtension(
 				) {
 					activePlanPath = data.planPath;
 					activePlanTitle = data.title;
+					draftPath = undefined;
+				} else if (data.kind === "set-draft" && typeof data.planPath === "string") {
+					draftPath = data.planPath;
+				} else if (data.kind === "cancel-draft") {
+					draftPath = undefined;
 				} else if (data.kind === "clear-active") {
 					activePlanPath = undefined;
 					activePlanTitle = undefined;
 				}
 			}
 
+			if (draftPath) startPlanning();
 			if (activePlanPath) {
 				refreshActivePlanFromDisk();
 			}
@@ -293,13 +306,14 @@ export function createWoodhousePlanExtension(
 			ctx: ExtensionContext,
 			title: string,
 			planPath: string,
+			projects: string[],
 		): void {
 			const dataSourceId = loadNotionDataSourceId(deps.getAgentDir());
 			void deps
 				.logPlanToNotion({
 					dataSourceId,
 					title,
-					project: basename(ctx.cwd) || "workspace",
+					projects,
 					sessionId: ctx.sessionManager.getSessionId(),
 					sessionFile: ctx.sessionManager.getSessionFile(),
 					planPath,
@@ -321,12 +335,12 @@ export function createWoodhousePlanExtension(
 
 		pi.registerTool({
 			name: PROPOSE_TOOL_NAME,
-			label: "Propose Woodhouse plan",
-			description:
-				"Present a structured work plan and optional coordinator model recommendation for single-step user approval.",
+			label: "Save Woodhouse draft",
+			description: "Save a plan for review and report the recommended execution settings without starting work.",
+			exposure: "model-only",
 			defaultActive: false,
 			promptSnippet:
-				"Present a finished Woodhouse work plan for user approval",
+				"Save an editable Woodhouse draft and stop for review",
 			promptGuidelines: [
 				"Use woodhouse_propose_plan only once the goal, scope exclusions, steps, and stopping condition are clear enough for the user to approve.",
 			],
@@ -334,6 +348,9 @@ export function createWoodhousePlanExtension(
 				title: Type.String({
 					description:
 						"Short plan title (used for the filename, widget, and Pi session name).",
+				}),
+				projects: Type.Array(Type.String(), {
+					description: "Project names inferred from the conversation and plan objectives, not the working directory. Include each relevant project; use [] if none is identifiable.",
 				}),
 				goal: Type.String({
 					description: "Concise statement of what this plan achieves.",
@@ -378,14 +395,17 @@ export function createWoodhousePlanExtension(
 					};
 				}
 
+				if (draftPath) {
+					throw new Error(`Read and revise the existing draft at ${draftPath}.`);
+				}
 				const draft: PlanDraft = {
 					title: params.title,
+					projects: params.projects,
 					goal: params.goal,
 					scopeExclusions: params.scope_exclusions,
 					steps: params.steps,
 					stoppingCondition: params.stopping_condition,
 				};
-				const markdown = renderPlanMarkdown(draft);
 				const proposal = resolveCoordinatorProposal({
 					scopedModels: ctx.scopedModels,
 					currentModel: ctx.model,
@@ -395,72 +415,29 @@ export function createWoodhousePlanExtension(
 					rationale: params.model_rationale,
 				});
 
-				const decision = await deps.promptPlanApproval(ctx, {
-					title: draft.title.trim() || "Untitled plan",
-					markdown,
-					proposal,
-				});
-
-				if (decision === "continue") {
-					return {
-						content: [
-							{
-								type: "text",
-								text: "The user did not approve the plan yet. Ask what they want to refine or wait for their feedback.",
-							},
-						],
-						details: { approved: false },
-					};
-				}
-
 				const saved = writePlanFile(ctx.cwd, draft, deps.now());
-				activatePlan(
-					ctx,
-					saved.path,
-					saved.metadata.title,
-					saved.metadata.parkedCount,
+				draftPath = saved.path;
+				pi.appendEntry<WoodhousePlanEntryData>(ENTRY_TYPE, {
+					kind: "set-draft",
+					planPath: draftPath,
+				});
+				syncTools();
+				updateWidget(ctx);
+
+				const text = [
+					`Draft saved to ${draftPath}`,
+					`Recommended for execution: ${proposal.proposedLabel}. ${proposal.rationale}`.trimEnd(),
+					proposal.fallbackNote,
+					"Edit the file or ask for revisions. Run /woodhouse-plan approve to start with your chosen settings.",
+				].filter(Boolean).join("\n");
+				pi.sendMessage(
+					{ customType: "woodhouse-plan-draft", content: text, display: true },
+					{ triggerTurn: false },
 				);
-
-				let coordinatorSummary = proposal.currentLabel;
-				if (decision === "accept-switch" && proposal.targetModel) {
-					const modelDiffers =
-						!ctx.model ||
-						ctx.model.provider !== proposal.targetModel.provider ||
-						ctx.model.id !== proposal.targetModel.id;
-
-					let modelReady = true;
-					if (modelDiffers) {
-						modelReady = await pi.setModel(proposal.targetModel);
-						if (!modelReady && ctx.hasUI) {
-							ctx.ui.notify(
-								`Plan saved; could not switch to ${formatModelRef(proposal.targetModel)} (missing auth)`,
-								"warning",
-							);
-						}
-					}
-
-					if (modelReady) {
-						// Apply thinking level after setModel because setModel resets thinking to the model's default.
-						pi.setThinkingLevel(proposal.targetThinkingLevel);
-						coordinatorSummary = proposal.proposedLabel;
-					}
-				}
-
-				triggerNotionLog(ctx, saved.metadata.title, saved.path);
-
 				return {
-					content: [
-						{
-							type: "text",
-							text: `Plan approved and saved to ${saved.path}. Coordinator: ${coordinatorSummary}. Proceed with the plan.`,
-						},
-					],
-					details: {
-						approved: true,
-						planPath: saved.path,
-						title: saved.metadata.title,
-						coordinator: coordinatorSummary,
-					},
+					content: [{ type: "text", text }],
+					details: { approved: false, planPath: draftPath },
+					terminate: true,
 				};
 			},
 		});
@@ -519,9 +496,30 @@ export function createWoodhousePlanExtension(
 			restoreState(ctx);
 		});
 
-		pi.on("before_agent_start", (event, ctx) => {
+		pi.on("session_tree", (_event, ctx) => restoreState(ctx));
+
+		// Pi stops after a tool batch only if every result terminates. Reserve a proposal's batch for the draft save.
+		const draftSiblingCalls = new Set<string>();
+		pi.on("message_end", ({ message }) => {
+			if (message.role !== "assistant") return;
+			draftSiblingCalls.clear();
+			if (!planningActive || draftPath) return;
+			const calls = message.content.filter((block) => block.type === "toolCall");
+			const proposal = calls.find((call) => call.name === PROPOSE_TOOL_NAME);
+			if (proposal) {
+				for (const call of calls) if (call !== proposal) draftSiblingCalls.add(call.id);
+			}
+		});
+		pi.on("tool_call", ({ toolCallId }) => {
+			if (draftSiblingCalls.delete(toolCallId)) {
+				return { block: true, terminate: true, reason: "The draft save ends this turn for user review." };
+			}
+		});
+
+		pi.on("before_agent_start", async (event, ctx) => {
+			const tags = planningActive ? await projectTagLookup : [];
 			if (planningActive) {
-				const guidance = buildPlanningSystemPrompt(ctx, pi.getThinkingLevel());
+				const guidance = buildPlanningSystemPrompt(ctx, pi.getThinkingLevel(), draftPath, tags);
 				return {
 					systemPrompt: `${event.systemPrompt}\n\n${guidance}`,
 				};
@@ -538,9 +536,19 @@ export function createWoodhousePlanExtension(
 			};
 		});
 
+		registerWorkLogCommand(pi, deps);
+
 		pi.registerCommand("woodhouse-plan", {
 			description:
-				"Start work planning ('approve' opens approval; 'cancel' exits; 'clear' detaches active plan)",
+				"Start work planning ('approve' starts the saved draft; 'cancel' exits; 'clear' detaches active plan)",
+			getArgumentCompletions: (argumentPrefix) => {
+				if (/\s/.test(argumentPrefix)) return null;
+				const prefix = argumentPrefix.toLowerCase();
+				const matches = PLAN_SUBCOMMANDS.filter((item) =>
+					item.value.startsWith(prefix),
+				);
+				return matches.length > 0 ? matches : null;
+			},
 			handler: async (args, ctx) => {
 				const trimmed = args.trim();
 				const subcommand = trimmed.toLowerCase();
@@ -552,13 +560,23 @@ export function createWoodhousePlanExtension(
 						);
 						return;
 					}
-					const prompt =
-						"Call woodhouse_propose_plan now with the plan we discussed so I can review and approve it.";
-					if (ctx.isIdle()) {
-						pi.sendUserMessage(prompt);
-					} else {
-						pi.sendUserMessage(prompt, { deliverAs: "followUp" });
+					if (!draftPath) {
+						ctx.ui.notify("No draft saved yet. Ask Pi to draft the plan first.", "warning");
+						return;
 					}
+					if (!ctx.isIdle()) {
+						ctx.ui.notify("Wait for Pi to finish before approving the draft.", "warning");
+						return;
+					}
+					const path = draftPath;
+					const saved = readPlanFile(path);
+					if (!saved?.markdown.trim()) {
+						ctx.ui.notify(`Draft missing or empty: ${path}`, "error");
+						return;
+					}
+					activatePlan(ctx, path, saved.metadata.title, saved.metadata.parkedCount);
+					triggerNotionLog(ctx, saved.metadata.title, path, saved.metadata.projects);
+					pi.sendUserMessage(`Execute the approved Woodhouse plan at ${path}.`);
 					return;
 				}
 
@@ -568,6 +586,10 @@ export function createWoodhousePlanExtension(
 						return;
 					}
 					planningActive = false;
+					if (draftPath) {
+						draftPath = undefined;
+						pi.appendEntry<WoodhousePlanEntryData>(ENTRY_TYPE, { kind: "cancel-draft" });
+					}
 					syncTools();
 					updateWidget(ctx);
 					ctx.ui.notify("Woodhouse planning cancelled", "info");
@@ -595,7 +617,7 @@ export function createWoodhousePlanExtension(
 					return;
 				}
 
-				planningActive = true;
+				startPlanning();
 				syncTools();
 				updateWidget(ctx);
 
@@ -607,7 +629,7 @@ export function createWoodhousePlanExtension(
 					}
 				} else {
 					ctx.ui.notify(
-						"Planning mode active. Chat to refine the plan, then run /woodhouse-plan approve (or /woodhouse-plan cancel).",
+						"Planning mode active. Chat to draft or revise the plan. /woodhouse-plan approve starts the saved draft.",
 						"info",
 					);
 				}
@@ -645,6 +667,10 @@ export function createWoodhousePlanExtension(
 				}
 
 				if (!targetPath) return;
+				if (targetPath === draftPath) {
+					ctx.ui.notify("This draft is awaiting review. Use /woodhouse-plan approve to start it.", "info");
+					return;
+				}
 
 				const loaded = readPlanFile(targetPath);
 				if (!loaded) {
@@ -665,7 +691,7 @@ export function createWoodhousePlanExtension(
 			},
 		});
 
-		pi.registerCommand("park", {
+		pi.registerCommand("woodhouse-plan-park", {
 			description: "Append a tangent to the active Woodhouse plan's Parked list",
 			handler: async (args, ctx) => {
 				if (!activePlanPath) {
@@ -679,7 +705,10 @@ export function createWoodhousePlanExtension(
 				let text = args.trim();
 				if (!text) {
 					if (!ctx.hasUI) {
-						ctx.ui.notify("Use /park <text> outside interactive mode", "error");
+						ctx.ui.notify(
+							"Use /woodhouse-plan-park <text> outside interactive mode",
+							"error",
+						);
 						return;
 					}
 					const response = await ctx.ui.input(

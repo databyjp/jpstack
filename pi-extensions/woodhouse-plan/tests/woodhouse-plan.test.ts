@@ -19,6 +19,7 @@ import {
 } from "../models.ts";
 import {
 	buildNotionPagePayload,
+	fetchNotionProjectTags,
 	loadNotionDataSourceId,
 	logPlanToNotion,
 	NOTION_DATA_SOURCE_ENV,
@@ -56,6 +57,7 @@ test("writePlanFile persists Markdown under .pi/woodhouse/plans and deduplicates
 		const draft = {
 			title: "Diagnose intermittent connection failures",
 			goal: "Reproduce idle pool drops and identify the root cause.",
+			projects: ["weaviate"],
 			scopeExclusions: ["Do not rewrite the retry layer"],
 			steps: ["Capture pool logs", "Reproduce after idle timeout"],
 			stoppingCondition: "Failing test reproduces the stale connection.",
@@ -97,6 +99,7 @@ test("appendParkedItem inserts bullets under Parked even with following sections
 			{
 				title: "Pool cleanup",
 				goal: "Clean up stale connections.",
+				projects: [],
 				scopeExclusions: [],
 				steps: ["Inspect close path"],
 				stoppingCondition: "Tests pass.",
@@ -128,6 +131,7 @@ test("appendParkedItem inserts bullets under Parked even with following sections
 		assert.equal(third.metadata.parkedCount, 1);
 		assert.deepEqual(parsePlanMetadata(third.markdown, "manual.md"), {
 			title: "Manual plan",
+			projects: [],
 			parkedCount: 1,
 		});
 	} finally {
@@ -143,6 +147,7 @@ test("listPlanFiles orders newest-first and resolvePlanPath handles relative, ba
 			{
 				title: "Older plan",
 				goal: "A",
+				projects: [],
 				scopeExclusions: [],
 				steps: ["One"],
 				stoppingCondition: "Done",
@@ -154,6 +159,7 @@ test("listPlanFiles orders newest-first and resolvePlanPath handles relative, ba
 			{
 				title: "Newer plan",
 				goal: "B",
+				projects: [],
 				scopeExclusions: [],
 				steps: ["One"],
 				stoppingCondition: "Done",
@@ -260,7 +266,7 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 		const payload = buildNotionPagePayload({
 			dataSourceId: "ds-1",
 			title: "Fix connection pool",
-			project: "weaviate, core",
+			projects: ["weaviate, core", "jpstack", " ", "jpstack"],
 			sessionId: "sess-123",
 			sessionFile: undefined,
 			planPath: "/repo/.pi/woodhouse/plans/plan.md",
@@ -273,8 +279,8 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 			data_source_id: "ds-1",
 		});
 		assert.deepEqual(payload.properties.Project, {
-			type: "select",
-			select: { name: "weaviate core" },
+			type: "multi_select",
+			multi_select: [{ name: "weaviate core" }, { name: "jpstack" }],
 		});
 		assert.deepEqual(payload.properties["Session File"], {
 			type: "rich_text",
@@ -284,7 +290,7 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 		const skipped = await logPlanToNotion({
 			dataSourceId: undefined,
 			title: "T",
-			project: "p",
+			projects: [],
 			sessionId: "s",
 			planPath: "/p.md",
 		});
@@ -295,7 +301,7 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 			{
 				dataSourceId: "ds-1",
 				title: "T",
-				project: "p",
+				projects: ["p"],
 				sessionId: "s",
 				planPath: "/p.md",
 			},
@@ -307,7 +313,7 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 			{
 				dataSourceId: "ds-1",
 				title: "T",
-				project: "p",
+				projects: [],
 				sessionId: "s",
 				planPath: "/p.md",
 			},
@@ -315,6 +321,7 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 				assert.equal(cmd, "ntn");
 				assert.deepEqual(args, ["api", "-X", "POST", "v1/pages", "--data", "@-"]);
 				assert.equal(JSON.parse(stdin).parent.data_source_id, "ds-1");
+				assert.deepEqual(JSON.parse(stdin).properties.Project.multi_select, []);
 				return {
 					code: 0,
 					stdout: JSON.stringify({ url: "https://app.notion.com/p/row-1" }),
@@ -331,10 +338,31 @@ test("Notion config loading, payload formatting, and non-blocking error handling
 	}
 });
 
+test("project suggestions read only the Notion schema and tolerate an unavailable work log", async () => {
+	const schema = { properties: {
+		Project: { type: "multi_select", multi_select: { options: [{ name: "Weaviate" }, { name: "JP Stack" }] } },
+		Other: { type: "multi_select", multi_select: { options: [{ name: "Unrelated" }] } },
+	} };
+	const requests: unknown[] = [];
+	const runner = async (command: string, args: readonly string[], stdin: string, timeoutMs: number) => {
+		requests.push({ command, args, stdin, timeoutMs });
+		return { code: 0, stdout: JSON.stringify(schema), stderr: "" };
+	};
+	assert.deepEqual(await fetchNotionProjectTags(undefined, runner), []);
+	assert.deepEqual(await fetchNotionProjectTags("ds-1", runner), ["Weaviate", "JP Stack"]);
+	assert.deepEqual(requests, [{ command: "ntn", args: ["api", "-X", "GET", "v1/data_sources/ds-1"], stdin: "", timeoutMs: 2_000 }]);
+	assert.deepEqual(await fetchNotionProjectTags("ds-1", async () => ({
+		code: null, stdout: "", stderr: "", error: "ntn timed out",
+	})), []);
+	assert.deepEqual(await fetchNotionProjectTags("ds-1", async () => ({
+		code: 0, stdout: "not JSON", stderr: "",
+	})), []);
+});
+
 const piNodeModules = findPiNodeModules();
 
 if (piNodeModules) {
-	test("extension end-to-end flow: plan, approve+switch order, park, load into fresh session, and resume", async () => {
+	test("extension flow: save and review draft, approve disk edits, park, load, and resume", async () => {
 		const piPkgRoot = join(piNodeModules, "@earendil-works", "pi-coding-agent");
 		const piRequire = createRequire(join(piPkgRoot, "package.json"));
 		const { loadExtensions } = (await import(
@@ -352,7 +380,7 @@ if (piNodeModules) {
 		assert.deepEqual(loadedByPi.errors, []);
 		assert.deepEqual(
 			[...loadedByPi.extensions[0]!.commands.keys()].sort(),
-			["park", "woodhouse-plan", "woodhouse-plan-load"],
+			["woodhouse-log-to-notion", "woodhouse-plan", "woodhouse-plan-load", "woodhouse-plan-park"],
 		);
 		assert.deepEqual(
 			[...loadedByPi.extensions[0]!.tools.keys()].sort(),
@@ -404,6 +432,10 @@ if (piNodeModules) {
 			};
 
 			const commands = new Map<string, (args: string, ctx: unknown) => Promise<void>>();
+			const commandCompletions = new Map<
+				string,
+				((prefix: string) => Array<{ value: string }> | null) | undefined
+			>();
 			const tools = new Map<
 				string,
 				(
@@ -412,7 +444,7 @@ if (piNodeModules) {
 					signal: unknown,
 					onUpdate: unknown,
 					ctx: unknown,
-				) => Promise<{ content: Array<{ text: string }> }>
+				) => Promise<{ content: Array<{ text: string }>; terminate?: boolean }>
 			>();
 			const handlers = new Map<string, Array<(event: unknown, ctx: unknown) => unknown>>();
 			const shortcuts = new Map<string, (ctx: unknown) => Promise<void>>();
@@ -430,6 +462,7 @@ if (piNodeModules) {
 				string,
 				{ content: string[] | undefined; options?: unknown }
 			>();
+			const tagLookups: string[] = [];
 			const notionCalls: Array<Record<string, unknown>> = [];
 			const overlayCalls: Array<Record<string, unknown>> = [];
 
@@ -437,8 +470,15 @@ if (piNodeModules) {
 				registerTool(def: { name: string; execute: typeof tools extends Map<string, infer V> ? V : never }) {
 					tools.set(def.name, def.execute);
 				},
-				registerCommand(name: string, def: { handler: (args: string, ctx: unknown) => Promise<void> }) {
+				registerCommand(
+					name: string,
+					def: {
+						handler: (args: string, ctx: unknown) => Promise<void>;
+						getArgumentCompletions?: (prefix: string) => Array<{ value: string }> | null;
+					},
+				) {
 					commands.set(name, def.handler);
+					commandCompletions.set(name, def.getArgumentCompletions);
 				},
 				registerShortcut(key: string, def: { handler: (ctx: unknown) => Promise<void> }) {
 					shortcuts.set(key, def.handler);
@@ -478,15 +518,17 @@ if (piNodeModules) {
 				},
 			};
 
-			let nextApproval: "accept-switch" | "accept-keep" | "continue" = "accept-switch";
 			const extension = mod.createWoodhousePlanExtension({
 				getAgentDir: () => agentDir,
+				fetchNotionProjectTags: async (dataSourceId: string) => {
+					tagLookups.push(dataSourceId);
+					return ["weaviate", "jpstack"];
+				},
 				now: () => new Date(2026, 2, 10, 14, 15),
 				logPlanToNotion: async (input: Record<string, unknown>) => {
 					notionCalls.push(input);
 					return { ok: true, url: "https://app.notion.com/p/created" };
 				},
-				promptPlanApproval: async () => nextApproval,
 				showPlanOverlay: async (_ctx: unknown, input: Record<string, unknown>) => {
 					overlayCalls.push(input);
 				},
@@ -506,7 +548,7 @@ if (piNodeModules) {
 				],
 				isIdle: () => true,
 				sessionManager: {
-					getEntries: () => entries,
+					getBranch: () => entries,
 					getSessionId: () => "session-abc",
 					getSessionFile: () => "/tmp/session-abc.jsonl",
 				},
@@ -528,7 +570,18 @@ if (piNodeModules) {
 
 			const ctx = makeCtx();
 
-			// 1. Start planning via /woodhouse-plan <objective>.
+			// 1. Subcommand completions and starting planning via /woodhouse-plan <objective>.
+			const completePlan = commandCompletions.get("woodhouse-plan")!;
+			assert.deepEqual(
+				completePlan("")?.map((item) => item.value),
+				["approve", "cancel", "clear"],
+			);
+			assert.deepEqual(
+				completePlan("c")?.map((item) => item.value),
+				["cancel", "clear"],
+			);
+			assert.equal(completePlan("Fix timeout"), null);
+
 			await commands.get("woodhouse-plan")!("approve", ctx);
 			assert.equal(sentUserMessages.length, 0);
 
@@ -537,26 +590,41 @@ if (piNodeModules) {
 			assert.ok(activeTools.includes("woodhouse_propose_plan"));
 			assert.match(
 				widgets.get("woodhouse-plan-active")!.content![0]!,
-				/Plan \(planning\): chat to refine · \/woodhouse-plan approve · \/woodhouse-plan cancel/,
+				/Plan \(planning\): chat to refine · \/woodhouse-plan cancel/,
 			);
 
 			await commands.get("woodhouse-plan")!("approve", ctx);
-			assert.match(sentUserMessages[1]!, /Call woodhouse_propose_plan now/);
+			assert.equal(sentUserMessages.length, 1);
+			assert.match(notifications.at(-1)!.message, /No draft saved/);
 
-			// before_agent_start injects scoped model candidates into systemPrompt.
-			const beforeStartResult = handlers.get("before_agent_start")![0]!(
+			// Both turns see the same known names, including the first turn driven by the objective.
+			const beforeStartResult = await handlers.get("before_agent_start")![0]!(
 				{ messageType: "user", systemPrompt: "BASE" },
 				ctx,
 			) as { systemPrompt: string };
 			assert.match(beforeStartResult.systemPrompt, /openai\/gpt-6\.2-sol \(pinned thinking: high\)/);
 
-			// 2. Continue planning does not save, switch model, or log to Notion.
-			nextApproval = "continue";
+			assert.ok(beforeStartResult.systemPrompt.includes('["weaviate","jpstack"]'));
+			assert.deepEqual(await handlers.get("before_agent_start")![0]!({ messageType: "user", systemPrompt: "BASE" }, ctx), beforeStartResult);
+			assert.deepEqual(tagLookups, ["ds-e2e"]);
+
+			// 2. Saving the draft ends the turn without approving, executing, or switching.
+			const proposalCall = { type: "toolCall", name: "woodhouse_propose_plan", id: "tc-1" };
+			const siblingWrite = { type: "toolCall", name: "write", id: "tc-write" };
+			handlers.get("message_end")![0]!({
+				message: { role: "assistant", content: [siblingWrite, proposalCall] },
+			}, ctx);
+			const preflight = handlers.get("tool_call")![0]!;
+			const blocked = preflight({ toolCallId: siblingWrite.id }, ctx) as { block: boolean; terminate: boolean };
+			assert.equal(blocked.block, true);
+			assert.equal(blocked.terminate, true);
+			assert.equal(preflight({ toolCallId: proposalCall.id }, ctx), undefined);
 			const propose = tools.get("woodhouse_propose_plan")!;
-			await propose(
+			const result = await propose(
 				"tc-1",
 				{
-					title: "Tighten timeout handling",
+					title: "Timeout draft",
+					projects: ["weaviate"],
 					goal: "Ensure request timeouts propagate.",
 					scope_exclusions: ["No retry redesign"],
 					steps: ["Audit client", "Add test"],
@@ -569,36 +637,36 @@ if (piNodeModules) {
 				undefined,
 				ctx,
 			);
-			assert.equal(listPlanFiles(cwd).length, 0);
+			assert.equal(result.terminate, true);
+			assert.equal(listPlanFiles(cwd).length, 1);
+			const draftPath = listPlanFiles(cwd)[0]!.path;
+			assert.deepEqual(sentCustomMessages.at(-1), {
+				message: { customType: "woodhouse-plan-draft", content: result.content[0]!.text, display: true },
+				options: { triggerTurn: false },
+			});
+			assert.ok(result.content[0]!.text.includes(draftPath));
+			assert.match(result.content[0]!.text, /openai\/gpt-6\.2-sol \(high\).*Focused edit suits Sol/);
+			assert.equal(sentUserMessages.length, 1);
 			assert.equal(notionCalls.length, 0);
+			assert.equal(sessionName, undefined);
 			assert.equal(activeModel, currentModel);
+			assert.ok(!activeTools.includes("woodhouse_park"));
 
-			// 3. Approving + switching writes plan, sets model BEFORE thinking level, sets session name, logs once to Notion.
-			nextApproval = "accept-switch";
-			await propose(
-				"tc-2",
-				{
-					title: "Tighten timeout handling",
-					goal: "Ensure request timeouts propagate.",
-					scope_exclusions: ["No retry redesign"],
-					steps: ["Audit client", "Add test"],
-					stopping_condition: "Timeout test passes.",
-					recommended_model: "openai/gpt-6.2-sol",
-					recommended_thinking: "high",
-					model_rationale: "Focused edit suits Sol.",
-				},
-				undefined,
-				undefined,
-				ctx,
-			);
-			// Flush microtask for non-blocking Notion call.
-			await new Promise((resolve) => setTimeout(resolve, 10));
-
-			assert.deepEqual(callOrder, [
-				"setModel:openai/gpt-6.2-sol",
-				"setThinkingLevel:high",
-			]);
-			assert.equal(thinkingLevel, "high");
+			// 3. Approval after a reload uses the human-edited file and tags, without a second proposal.
+			const edited = readFileSync(draftPath, "utf8")
+				.replace("# Timeout draft", "# Tighten timeout handling")
+				.replace("- weaviate", "- weaviate\n- jpstack")
+				.replace("Add test", "Write a deadline regression test");
+			writeFileSync(draftPath, edited);
+			handlers.get("session_start")![0]!({ reason: "reload" }, ctx);
+			assert.match(widgets.get("woodhouse-plan-active")!.content![0]!, /Plan \(draft\)/);
+			await commands.get("woodhouse-plan")!("approve", ctx);
+			await commands.get("woodhouse-plan")!("approve", ctx);
+			assert.deepEqual(sentUserMessages.slice(1), [`Execute the approved Woodhouse plan at ${draftPath}.`]);
+			assert.equal(readFileSync(draftPath, "utf8"), edited);
+			assert.deepEqual(notionCalls[0]!.projects, ["weaviate", "jpstack"]);
+			assert.deepEqual(callOrder, []);
+			assert.equal(thinkingLevel, "xhigh");
 			assert.equal(sessionName, "Tighten timeout handling");
 			assert.ok(!activeTools.includes("woodhouse_propose_plan"));
 			assert.ok(activeTools.includes("woodhouse_park"));
@@ -607,14 +675,14 @@ if (piNodeModules) {
 			assert.equal(notionCalls[0]!.sessionFile, "/tmp/session-abc.jsonl");
 			assert.match(
 				widgets.get("woodhouse-plan-active")!.content![0]!,
-				/Plan \(in context\): Tighten timeout handling  \[Alt\+P view\] \[\/park\] \[\/woodhouse-plan clear\]/,
+				/Plan \(in context\): Tighten timeout handling  \[Alt\+P view\] \[\/woodhouse-plan-park\] \[\/woodhouse-plan clear\]/,
 			);
 			assert.deepEqual(widgets.get("woodhouse-plan-active")!.options, {
 				placement: "aboveEditor",
 			});
 
-			// 4. Parking via /park and woodhouse_park updates file, widget count, and live system prompt.
-			await commands.get("park")!("Audit retry backoff later", ctx);
+			// 4. Parking via /woodhouse-plan-park and woodhouse_park updates file, widget count, and live system prompt.
+			await commands.get("woodhouse-plan-park")!("Audit retry backoff later", ctx);
 			await tools.get("woodhouse_park")!(
 				"tc-3",
 				{ item: "Check gRPC deadline propagation" },
@@ -627,15 +695,17 @@ if (piNodeModules) {
 				/Plan \(in context\): Tighten timeout handling.*\[2 parked\]/,
 			);
 
-			const activePromptUser = handlers.get("before_agent_start")![0]!(
+			const activePromptUser = await handlers.get("before_agent_start")![0]!(
 				{ messageType: "user", systemPrompt: "BASE" },
 				ctx,
 			) as { systemPrompt: string };
 			assert.match(activePromptUser.systemPrompt, /## Active Woodhouse plan/);
+			assert.doesNotMatch(activePromptUser.systemPrompt, /Known project tags/);
+			assert.match(activePromptUser.systemPrompt, /Write a deadline regression test/);
 			assert.match(activePromptUser.systemPrompt, /Check gRPC deadline propagation/);
 
 			// Custom triggers (e.g. async subagent notifications) receive the same active plan prompt.
-			const activePromptCustom = handlers.get("before_agent_start")![0]!(
+			const activePromptCustom = await handlers.get("before_agent_start")![0]!(
 				{ messageType: "custom", systemPrompt: "BASE" },
 				ctx,
 			) as { systemPrompt: string };
@@ -657,12 +727,12 @@ if (piNodeModules) {
 			await commands.get("woodhouse-plan-load")!("", freshCtx);
 			assert.equal(notionCalls.length, 1);
 			assert.equal(callOrder.length, callsBeforeLoad);
-			assert.equal(sentCustomMessages.length, 0);
+			assert.equal(sentCustomMessages.length, 1);
 			assert.match(
 				widgets.get("woodhouse-plan-active")!.content![0]!,
 				/Plan \(in context\): Tighten timeout handling.*\[2 parked\]/,
 			);
-			const freshPrompt = handlers.get("before_agent_start")![0]!(
+			const freshPrompt = await handlers.get("before_agent_start")![0]!(
 				{ messageType: "user", systemPrompt: "BASE" },
 				freshCtx,
 			) as { systemPrompt: string };
@@ -684,7 +754,7 @@ if (piNodeModules) {
 			assert.equal(widgets.get("woodhouse-plan-active")!.content, undefined);
 			assert.ok(!activeTools.includes("woodhouse_park"));
 			assert.equal(
-				handlers.get("before_agent_start")![0]!(
+				await handlers.get("before_agent_start")![0]!(
 					{ messageType: "user", systemPrompt: "BASE" },
 					ctx,
 				),
@@ -697,7 +767,7 @@ if (piNodeModules) {
 			await commands.get("woodhouse-plan-load")!(savedPath, ctx);
 			rmSync(savedPath);
 			assert.equal(
-				handlers.get("before_agent_start")![0]!(
+				await handlers.get("before_agent_start")![0]!(
 					{ messageType: "user", systemPrompt: "BASE" },
 					ctx,
 				),
@@ -721,7 +791,6 @@ if (piNodeModules) {
 			themeMod.initTheme("dark", false);
 			const uiMod = (await jiti.import("../ui.ts")) as {
 				showPlanOverlay: (ctx: unknown, input: unknown) => Promise<void>;
-				promptPlanApproval: (ctx: unknown, input: unknown) => Promise<string>;
 			};
 
 			const fakeTui = { terminal: { rows: 24 }, requestRender() {} };
@@ -758,43 +827,6 @@ if (piNodeModules) {
 				},
 			);
 			assert.equal(overlayClosed, true);
-
-			const pickedDecision = await uiMod.promptPlanApproval(
-				{
-					mode: "tui",
-					hasUI: true,
-					ui: {
-						custom(factory: (...args: unknown[]) => { render(w: number): string[]; handleInput(d: string): void }) {
-							return new Promise((resolve) => {
-								const comp = factory(fakeTui, themeMod.theme, {}, resolve);
-								for (const width of [80, 54]) {
-									for (const line of comp.render(width)) {
-										assert.ok(
-											tuiMod.visibleWidth(line) <= width,
-											`approval line exceeded width ${width}`,
-										);
-									}
-								}
-								comp.handleInput("\x1b[B");
-								comp.handleInput("\r");
-							});
-						},
-					},
-				},
-				{
-					title: "Tighten timeout handling",
-					markdown: loadedDisk!.markdown,
-					proposal: {
-						hasSwitchOption: true,
-						targetModel: solModel,
-						targetThinkingLevel: "high",
-						currentLabel: "openai/gpt-6.3-astra (xhigh)",
-						proposedLabel: "openai/gpt-6.2-sol (high)",
-						rationale: "Focused edit suits Sol.",
-					},
-				},
-			);
-			assert.equal(pickedDecision, "accept-keep");
 		} finally {
 			rmSync(cwd, { recursive: true, force: true });
 			rmSync(agentDir, { recursive: true, force: true });

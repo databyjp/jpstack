@@ -1,6 +1,6 @@
 # Pi work planning extension: discussion handoff
 
-This is a design discussion, not an implementation request. Section 1 records JP's goals and feedback. Section 2 describes the agreed minimal v1 design focused on orientation, followed by features deferred past v1.
+This handoff records the original design discussion. For the implemented draft review, manual model selection, and Notion project tags, see the [Woodhouse plan README](../pi-extensions/woodhouse-plan/README.md).
 
 ## 1. What JP described and asked for
 
@@ -39,13 +39,13 @@ Keep re-orientation lightweight with a static plan file and a parking lot (no ca
 - **Widget:** Render a 1-line widget above the editor showing that the plan is live in session context, along with the overlay shortcut and parked count:
 
 ```text
-Plan (in context): Diagnose intermittent connection failures  [Alt+P] [1 parked]
+Plan (in context): Diagnose intermittent connection failures  [Alt+P view] [1 parked] [/woodhouse-plan-park] [/woodhouse-plan clear]
 ```
 
-- **Live system-prompt context:** While a plan is active, append the current plan Markdown from disk in `before_agent_start` so it survives compaction, resume, `/park` updates, and manual edits without duplicating messages in the transcript. Provide `/woodhouse-plan clear` to detach an active plan from session context.
+- **Live system-prompt context:** While a plan is active, append the current plan Markdown from disk in `before_agent_start` so it survives compaction, resume, `/woodhouse-plan-park` updates, and manual edits without duplicating messages in the transcript. Provide `/woodhouse-plan clear` to detach an active plan from session context.
 - **Overlay:** Bind `Alt+P` to a toggleable, read-only overlay that renders the plan Markdown file directly from disk.
-- **Parking lot:** Provide `/park <text>` (and optionally one small agent tool) to append a bullet under `## Parked` in the plan file without interrupting the flow.
-- **Load an existing plan:** Provide `/woodhouse-plan-load [path]` so any session, including a fresh one, can attach an existing plan file. Without a path, list `.pi/woodhouse/plans/*.md` newest-first in `ctx.ui.select`. Loading stores the plan path in the session entry, updates the session name, and enables the widget, `Alt+P` overlay, `/park`, and live system-prompt injection. Loading does not create a duplicate Notion entry and leaves the current model and thinking level unchanged.
+- **Parking lot:** Provide `/woodhouse-plan-park [text]` (and the `woodhouse_park` agent tool) to append a bullet under `## Parked` in the plan file without interrupting the flow.
+- **Load an existing plan:** Provide `/woodhouse-plan-load [path]` so any session, including a fresh one, can attach an existing plan file. Without a path, list `.pi/woodhouse/plans/*.md` newest-first in `ctx.ui.select`. Loading stores the plan path in the session entry, updates the session name, and enables the widget, `Alt+P` overlay, `/woodhouse-plan-park`, and live system-prompt injection. Loading does not create a duplicate Notion entry and leaves the current model and thinking level unchanged.
 
 ### Log once to Notion
 
