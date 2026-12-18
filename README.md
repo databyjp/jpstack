@@ -41,6 +41,10 @@ Claude Code may write eval output into a linked skill (`skills/<name>/evals/`), 
 
 For terminal Pi, discuss plans in chat. Use [`/explore` and `/woodhouse-implement`](pi-agent/workflows/README.md) to opt in to read-only scouts or a bounded implementation and review loop. Use [`/woodhouse-coordinate`](pi-agent/workflows/README.md#coordinate-a-broad-objective) to investigate an objective with read-only scouts and then run `implement-review.js` for requested changes. To assess one GitHub item without applying fixes, use [`/gh-verify-issue` or `/gh-review-pr`](pi-agent/workflows/README.md#investigate-a-github-issue-or-pr). [Weaviate cross-repo context](skills/weaviate-context/SKILL.md) points to relevant contracts, callers, and tests.
 
+## Compare Pi settings
+
+Run `uv run compare_pi_settings.py` to compare `~/.pi/agent/settings.json` (`-`) with `pi-agent/settings.json` (`+`) without changing either file. Add `--all` to include `deviceId`, `lastChangelogVersion`, and `extensionChangelogVersions`.
+
 ## Instruction file placement
 
 Pi assembles its system prompt in this order: core prompt, then `APPEND_SYSTEM.md` (the `addendum` section), then every discovered AGENTS.md (`project_context`), then skills, then cwd. Both files sit inside the system prompt; they differ in merge behavior:
