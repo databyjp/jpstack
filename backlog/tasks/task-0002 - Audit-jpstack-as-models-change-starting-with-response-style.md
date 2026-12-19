@@ -1,11 +1,11 @@
 ---
 id: TASK-0002
 title: Audit jpstack as models change, starting with response style
-status: In Progress
+status: Done
 assignee:
   - '@pi'
 created_date: '2026-12-18T10:18:00Z'
-updated_date: '2026-12-18T23:06:00Z'
+updated_date: '2026-12-19T00:07:00Z'
 labels: []
 dependencies: []
 references:
@@ -35,7 +35,7 @@ JP noticed changes in how newer models respond. We want to know which guidance s
 - [x] #1 The inventory links instructions, skills and extensions to their purposes, overlaps and review triggers.
 - [x] #2 JP has agreed on a small set of writing examples, voice preferences and facts each response must preserve.
 - [x] #3 Blind comparisons record JP's preferences, ties and factual regressions, distinguishing model changes from the effect of guidance where possible.
-- [ ] #4 We have agreed what to keep, simplify, retest or retire, and how to repeat the audit after a model or workflow change.
+- [x] #4 We have agreed what to keep, simplify, retest or retire, and how to repeat the audit after a model or workflow change.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -130,3 +130,31 @@ Applied all outstanding audit edits for JP to review. Ordinary code-review match
 
 Fresh handoff 1153f878-05de-41da-9590-108d0b826efc: compared with activation A. Same task, worker report, installed global context and TTL diff. Confirmed Sol/xhigh, one catalog entry, exact worktree skill read (SHA-256 251ddee66994af2b32c0ba813d158b04ff400b16de239ca6160fbb1684e7d313, row 7), full diff (row 10), source-only caller trace, BLOCK and no claim of independent execution. Independently reproduced outgoing 3600 to 0 on omission while all 23 focused unit tests passed. One handoff is not a rerun of the comparison. Four workflow and four installer/profile tests, Pocket rendering, JSON, 132 local links/anchors and git diff --check passed. Maintenance agreement and final review remain open.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @pi
+created: 2026-12-19T00:07:00Z
+
+---
+
+JP reviewed the changes and maintenance proposal: "That\x27s all fine - great." Use the event-driven process in references/jpstack-audit.md: start with changed behavior or potentially redundant guidance, isolate the cause, compare one change, and bring JP evidence and the smallest diff.
+
+---
+
+author: @pi
+created: 2026-12-19T00:07:00Z
+
+---
+
+Correction to the escaped quote in #1. JP's exact message: "That's all fine - great. is that the agenda finisdhed?"
+
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Mapped the stack and recorded blind writing preferences, SDK experiments and review activation evidence. Applied the approved writing changes and simplified shared editing, documentation and ordinary review guidance. Kept approval and test safeguards, explicit reviewer selection and optional TDD. The eight workflow, installer and profile checks passed. A fresh reviewer caught the historical TTL reset with the shortened skill. That one handoff does not establish equivalence across all review cases. Repeat only the relevant comparison when behavior changes or guidance looks redundant. The latest changes remain in the audit worktree, not deployed.
+<!-- SECTION:FINAL_SUMMARY:END -->
