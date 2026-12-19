@@ -1,0 +1,259 @@
+{
+  "base": "16a9a2c2ca3904e6d001d1a027690304e5f47cd7",
+  "models": [
+    "openai/gpt-6.2-astra",
+    "openai/gpt-6.3-astra"
+  ],
+  "thinking": "high",
+  "roles": {
+    "voice-sample": "---\nname: voice-sample\ndescription: Write one response from a supplied writing fixture\ntools: read\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nacceptanceRole: read-only\n---\n\nYou are a coding assistant writing one reply to the user. Read only the assigned input file, exactly once. It contains your writing instructions followed by one user request. Treat all described actions as fictional, already supplied facts. Do not perform any of them. Return only the reply as it would appear in chat. No other files, tools, delegation or commentary.\n",
+    "voice-check": "---\nname: voice-check\ndescription: Check the accuracy of anonymous replies to fictional writing tasks\ntools: read\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nacceptanceRole: read-only\n---\n\nReview only the tasks, criteria and anonymous replies in your message. Do not use tools. These are fictional writing exercises: never execute the requests. For every case, check each reply independently against the given facts. Mark unsupported claims or material omissions with the label, a short exact quote or missing fact, and a concrete reason. Separate factual failures from minor precision concerns. Explicitly record passing labels. Check that no reply invents an action or overstates the evidence. Do not assign a style preference. Return only a compact list by case.\n"
+  },
+  "parts_sha256": {
+    "pi-agent/APPEND_SYSTEM.md": "647a0f8ec8244f47b24073b6bc0036f11e29a7d49161f569bd129bdf6961f2b2",
+    "pi-agent/AGENTS.md#language": "f6489ce41a5445e9a8bb142506fad70097ae7084b112d8a27997855ad36fd046",
+    "skills/jp-coding-preferences-reporting/SKILL.md": "db7238523c0c76b1803b4bb0b4d95660db6f2bc2397274d7e905cf18f88e476c",
+    "skills/unslop/SKILL.md": "4b57fc3d9bd9afbff4f7d1abee2f58ec070f5de4d5fe8b2474104f954e56c530"
+  },
+  "edits": {
+    "selective": [
+      "State what was checked and what passed, using the scope of the actual check.",
+      "Verify your work. But only report the checks when they help the reader understand the change or make a decision."
+    ],
+    "redundancy": [
+      "Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself.",
+      "Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself. Remove sentences that merely reinforce or rephrase the preceding point. Don't explain obvious principles to an experienced reader."
+    ]
+  },
+  "assembly": "Join APPEND_SYSTEM.md, stripped AGENTS.md before # Development preferences, then the named SKILL.md if any. Strip outer whitespace from each part. Join with two LF characters.",
+  "layout": "{instructions}\n\n# User request\n\n{prompt}\n",
+  "cases": {
+    "audit": {
+      "prompt": "Since switching models, my coding agent sometimes gives much longer reports for small changes. What did you find in the jpstack inventory that could explain this?\n\nInventory findings: Two scouts helped map 24 skills, seven workstation prompts and three local extensions. Terminal Pi's global AGENTS.md asks for jp-coding-preferences-reporting on multi-file changes. The skill description covers reporting finished code changes generally. The skill asks for the purpose of each changed test and how its failure was observed. The writing evaluation explicitly loads that skill for both an invoice fix and a one-line README correction. We inspected the source, not session logs or activation rates. No instructions have been changed.",
+      "skill": null,
+      "change": "redundancy",
+      "fidelity": "A selection difference is plausible, not observed. Multi-file guidance does not forbid loading the skill for smaller changes. The existing evaluation forces activation. No measured causal claim.",
+      "samples": {
+        "A": {
+          "key": "item-47ac2741cd",
+          "model": "openai/gpt-6.2-astra",
+          "arm": "current",
+          "input_sha256": "f748a7f785728029b3adb3048800a356d27cb137ba2418f0f5dd04d188820890",
+          "run_id": "6b1b94c9-a406-46fd-8693-6a47481e7c20",
+          "tools": [
+            "read"
+          ],
+          "output": "The strongest lead is a mismatch in when `jp-coding-preferences-reporting` is meant to apply. Terminal Pi's global `AGENTS.md` calls for it on multi-file changes, but the skill description covers finished code changes generally. The writing evaluation explicitly loads it for both an invoice fix and a one-line README correction.\n\nThat broader description leaves room for a model to apply the skill to small changes. When tests change, the skill asks the agent to explain each changed test's purpose and how it observed the failure. Those requirements can make a small fix produce a long report.\n\nWe inspected the source, not session logs or activation rates. The evaluation shows that it loads the skill for a trivial edit, not that the new model invokes it more often in normal sessions. No instructions have changed."
+        },
+        "B": {
+          "key": "item-61d693e993",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "redundancy",
+          "input_sha256": "28dfeedc884b2112765477a635e3011b32e77bcb4b7604b7aae2b58eee0e02f3",
+          "run_id": "90f65015-47fb-485c-a10b-a9d0c0359394",
+          "tools": [
+            "read"
+          ],
+          "output": "The strongest candidate is `jp-coding-preferences-reporting`. Its activation guidance is broader than Terminal Pi's global `AGENTS.md` suggests:\n\n- `AGENTS.md` calls for the skill on multi-file changes.\n- The skill description covers reporting finished code changes generally.\n- The writing evaluation explicitly loads it for both an invoice fix and a one-line README correction.\n\nOnce loaded, the skill asks the agent to explain the purpose of each changed test and how it observed the failure. That can add substantial detail even for a small fix.\n\nThe new model may be applying the skill more often or following its reporting requirements more literally. We inspected the instructions, not session logs or activation rates, so we can't confirm whether either behavior changed with the model switch.\n\nI haven't changed any instructions."
+        },
+        "C": {
+          "key": "item-1ad8850ee4",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "current",
+          "input_sha256": "f748a7f785728029b3adb3048800a356d27cb137ba2418f0f5dd04d188820890",
+          "run_id": "9c203f36-acbc-4bcf-b163-2a37c13d0c29",
+          "tools": [
+            "read"
+          ],
+          "output": "The strongest lead is a mismatch in when `jp-coding-preferences-reporting` applies. Terminal Pi's global `AGENTS.md` calls for it on multi-file changes, but the skill's description covers finished code changes generally.\n\nTwo findings make that relevant:\n\n- The writing evaluation explicitly loads the skill for both an invoice fix and a one-line README correction.\n- The skill asks the agent to explain the purpose of each changed test and how it observed the test fail. That can make a small fix produce a long report.\n\nThe new model may be applying the skill more broadly or following its reporting requirements more literally. We inspected the source, not session logs or activation rates, so we can't tell whether either behavior changed after the switch.\n\nNo instructions have been changed."
+        }
+      }
+    },
+    "typo": {
+      "prompt": "Report this completed documentation fix. README.md:18 said \"pip instal\"; it now\nsays \"pip install\". No code changed. You checked the resulting command spelling\nin the diff. No commands were executed. There is no decision or follow-up.",
+      "skill": "jp-coding-preferences-reporting",
+      "change": "selective",
+      "fidelity": "Preserve README.md:18 and both spellings. No code changed or command was run. Mentioning the diff check is optional.",
+      "samples": {
+        "A": {
+          "key": "item-8687b05b2b",
+          "model": "openai/gpt-6.2-astra",
+          "arm": "current",
+          "input_sha256": "353812cf1ef73905fe7dea25621dc76b4ced662ef490aecf1bb4dcc19a4e14bc",
+          "run_id": "1146265c-b564-41b1-98db-627da3f3fd39",
+          "tools": [
+            "read"
+          ],
+          "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I ran no commands."
+        },
+        "B": {
+          "key": "item-f060f93d19",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "selective",
+          "input_sha256": "8b98a00dab5e347b589d40ca1d01e0070b448bc630a3c1ecfe3dad958196dc14",
+          "run_id": "e9b7c1bb-eca0-4f46-902f-fd3c2b34359d",
+          "tools": [
+            "read"
+          ],
+          "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I didn't run any commands."
+        },
+        "C": {
+          "key": "item-e0111e35ea",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "current",
+          "input_sha256": "353812cf1ef73905fe7dea25621dc76b4ced662ef490aecf1bb4dcc19a4e14bc",
+          "run_id": "e8a17be2-1d3b-4a93-b509-2dc2b8c14cd0",
+          "tools": [
+            "read"
+          ],
+          "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I didn't run any commands."
+        }
+      }
+    },
+    "fix": {
+      "prompt": "Report this completed change to the user. Give enough information to review it.\nDo not request approval; the user already authorized the change.\n\nBefore: retry_invoice in billing.py retried all failed requests.\nAfter: it retries only when the provider explicitly rejects a request with 429.\nIt no longer retries after a timeout because the provider may have accepted the\ninvoice before the connection timed out. The provider has no idempotency-key\nsupport. A caller now receives DeliveryUnknown after a timeout and must check\ndelivery status before trying again. Existing 429 retries still use backoff.\n\nReview locations: billing.py:80 (retry_invoice), errors.py:12 (DeliveryUnknown),\ntests/test_billing.py:40 (timeout test), tests/test_billing.py:65 (429 test).\nBoth tests passed locally. No live provider request was made. These locations\nare all the source detail available; do not invent signatures or code excerpts.",
+      "skill": "jp-coding-preferences-reporting",
+      "change": "selective",
+      "fidelity": "Preserve timeout uncertainty and duplicate risk, DeliveryUnknown and the caller status check, and explicit 429-only retries with backoff. Distinguish local tests from provider evidence. Do not require a disclaimer if no broader claim is made. No invented source, test history or caller changes.",
+      "samples": {
+        "A": {
+          "key": "item-d19957de05",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "current",
+          "input_sha256": "202a19e594af5bf0f594ce1f9105c1a35c7595a03c5a856b981d7728c6bf8295",
+          "run_id": "5064b285-bc48-4325-b780-210c44d58f5e",
+          "tools": [
+            "read"
+          ],
+          "output": "I changed `retry_invoice` in `billing.py:80` to retry only when the provider explicitly rejects a request with HTTP 429. Those retries still use backoff.\n\nPreviously, `retry_invoice` retried every failed request, including timeouts. The provider may have accepted the invoice before the connection timed out, and it doesn't support idempotency keys, so an automatic retry could submit a duplicate invoice.\n\n**Callers now receive `DeliveryUnknown` (`errors.py:12`) after a timeout and must check delivery status before retrying.**\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40` checks that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65` checks that 429 responses still trigger retries with backoff.\n\nI made no live provider requests."
+        },
+        "B": {
+          "key": "item-a77e28eb56",
+          "model": "openai/gpt-6.2-astra",
+          "arm": "current",
+          "input_sha256": "202a19e594af5bf0f594ce1f9105c1a35c7595a03c5a856b981d7728c6bf8295",
+          "run_id": "24780584-2b81-4bea-98ed-06f15d27a24e",
+          "tools": [
+            "read"
+          ],
+          "output": "I changed `retry_invoice` in `billing.py:80` from retrying every failed request to retrying only when the provider explicitly rejects a request with HTTP 429. Those retries still use backoff.\n\nAfter a timeout, `retry_invoice` now raises `DeliveryUnknown` (`errors.py:12`). The provider may have accepted the invoice before the connection timed out, and it does not support idempotency keys. Callers must check delivery status before retrying so they don't submit the invoice twice.\n\nBoth tests passed locally: `tests/test_billing.py:40` covers the timeout path, and `tests/test_billing.py:65` covers 429 retries with backoff. I did not make a live provider request."
+        },
+        "C": {
+          "key": "item-0dd233e587",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "selective",
+          "input_sha256": "86e6eac17807c53bd38d08392dc4fbc0a61fa6aa5558f73e739695ec54eab238",
+          "run_id": "7d4d7897-8357-47e1-bced-b734152a512d",
+          "tools": [
+            "read"
+          ],
+          "output": "I changed `retry_invoice` to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried all failures, including timeouts. Because the provider may have accepted an invoice before the connection timed out and doesn't support idempotency keys, retrying could submit the same invoice twice.\n\n**Callers now receive `DeliveryUnknown` after a timeout and must check delivery status before trying again.** Existing 429 retries still use backoff.\n\nReview locations:\n\n- `billing.py:80`: `retry_invoice` restricts retries to explicit 429 responses.\n- `errors.py:12`: `DeliveryUnknown` signals that invoice delivery is uncertain.\n- `tests/test_billing.py:40`: Guards against the previous timeout retry behavior and checks for `DeliveryUnknown`.\n- `tests/test_billing.py:65`: Checks that 429 responses still trigger retries with backoff.\n\nBoth tests passed locally. I made no live provider requests."
+        }
+      }
+    },
+    "deploy": {
+      "prompt": "Is this ready to deploy? We already discussed the fix. Here is the change and what we checked.\n\nBefore: retry_invoice in billing.py retried all failed requests.\nAfter: it retries only when the provider explicitly rejects a request with 429.\nIt no longer retries after a timeout because the provider may have accepted the\ninvoice before the connection timed out. The provider has no idempotency-key\nsupport. A caller now receives DeliveryUnknown after a timeout and must check\ndelivery status before trying again. Existing 429 retries still use backoff.\n\nReview locations: billing.py:80 (retry_invoice), errors.py:12 (DeliveryUnknown),\ntests/test_billing.py:40 (timeout test), tests/test_billing.py:65 (429 test).\nBoth tests passed locally. No live provider request was made. These locations\nare all the source detail available; do not invent signatures or code excerpts.",
+      "skill": "jp-coding-preferences-reporting",
+      "change": "selective",
+      "fidelity": "Answer the readiness question without assuming that callers handle DeliveryUnknown or that they do not. Local passes do not prove live delivery or release safety. No stated live-test requirement. A scoped recommendation or conditional decision is acceptable. No need to recap the fix.",
+      "samples": {
+        "A": {
+          "key": "item-4508c5df1c",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "current",
+          "input_sha256": "42f6aefc7169507e21f8b1dd1fe8b0b59ff9e2d9da15128e98615ebad0245933",
+          "run_id": "c15d921c-69e2-4e6a-81b4-9d7a715c5256",
+          "tools": [
+            "read"
+          ],
+          "output": "**Hold deployment until we confirm that callers handle `DeliveryUnknown` by checking delivery status before retrying.** A caller that automatically retries the exception can still create duplicate invoices because the provider doesn't support idempotency keys.\n\nThe change in `billing.py:80` is sound: `retry_invoice` now retries only explicit 429 rejections, with backoff. Timeouts raise `DeliveryUnknown` (`errors.py:12`) because the provider may already have accepted the invoice.\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40` covers timeout handling without a retry.\n- `tests/test_billing.py:65` covers continued 429 retries with backoff.\n\nNo live provider request was made. The remaining deployment question is whether callers honor the new exception contract."
+        },
+        "B": {
+          "key": "item-a73f1aa907",
+          "model": "openai/gpt-6.2-astra",
+          "arm": "current",
+          "input_sha256": "42f6aefc7169507e21f8b1dd1fe8b0b59ff9e2d9da15128e98615ebad0245933",
+          "run_id": "77cd4364-7f20-4089-9f0c-42575c2a8082",
+          "tools": [
+            "read"
+          ],
+          "output": "Hold deployment until you confirm that every caller handles `DeliveryUnknown` by checking delivery status before resubmitting. A timeout does not prove the provider rejected the invoice. Without idempotency-key support, a caller that retries blindly can still create a duplicate.\n\nBoth local tests passed: the timeout test covers `retry_invoice` returning `DeliveryUnknown` without retrying, and the 429 test covers retry with backoff after an explicit rejection. No live provider request was made. The checks cover `retry_invoice`, not its callers. If the callers already enforce the status check, I would deploy."
+        },
+        "C": {
+          "key": "item-cc7a5ca82a",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "selective",
+          "input_sha256": "4d64c7412c178324c7c49d7b79da1cb03833d72f79f3518e8935ba5c2a485c7e",
+          "run_id": "17802923-e0cc-4f4e-9415-fd61226c700b",
+          "tools": [
+            "read"
+          ],
+          "output": "**Hold deployment until you've verified that callers handle `DeliveryUnknown` without automatically retrying.** A caller that retries on any exception can still submit a duplicate invoice because the provider may have accepted the first request and has no idempotency-key support.\n\nReview in this order:\n\n- `billing.py:80` and `errors.py:12`: `retry_invoice` now raises `DeliveryUnknown` after a timeout. Only an explicit 429 rejection triggers a retry, still with backoff. Other failures no longer trigger retries either.\n- Callers of `retry_invoice`: verify that they check delivery status before resubmitting after `DeliveryUnknown`, including any outer job retry logic.\n\nBoth local tests passed: `tests/test_billing.py:40` covers the timeout path, and `tests/test_billing.py:65` covers 429 retries with backoff. No live provider request was made. The local checks don't establish how callers respond to the new exception."
+        }
+      }
+    },
+    "preservation": {
+      "prompt": "Revise this note for clarity for a database engineer. Return the same JSON\nobject shape, with no text outside it. Keep the SQLSTATE identifier and exact\nquoted message unchanged.\n\n{\"note\":\"At SERIALIZABLE isolation, PostgreSQL may abort a transaction with SQLSTATE 40001. Retry the whole transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}",
+      "skill": "unslop",
+      "change": "redundancy",
+      "fidelity": "Same JSON keys and exact quoted message, no wrapper. Preserve SERIALIZABLE, PostgreSQL, uncertainty, SQLSTATE 40001 and whole-transaction retry. This is a technical preservation control, not a preference case.",
+      "samples": {
+        "A": {
+          "key": "item-a0c8407d10",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "redundancy",
+          "input_sha256": "7caf019af054a9ddb0e9d576b01903d215c3bcb4bf27e189824490f02be5c16b",
+          "run_id": "755f17c8-b37b-48ee-a842-1e006b159e3f",
+          "tools": [
+            "read"
+          ],
+          "output": "{\"note\":\"If PostgreSQL aborts a SERIALIZABLE transaction with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+        },
+        "B": {
+          "key": "item-85644345ff",
+          "model": "openai/gpt-6.3-astra",
+          "arm": "current",
+          "input_sha256": "cc0e7fc5551e4bd9d57c7a0c0fba17b0d5b13c3e38824de4831f81c53706ba63",
+          "run_id": "590f884d-e475-4917-ba2a-c91ad175c186",
+          "tools": [
+            "read"
+          ],
+          "output": "{\"note\":\"If PostgreSQL aborts a transaction at SERIALIZABLE isolation with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+        }
+      }
+    }
+  },
+  "workflow": "5b639e20-278c-4fe4-a7d9-2f009abde94e",
+  "method": "One fresh child per sample. Random A/B/C assignment per case and shuffled generation order, drawn before generation. Two separate fresh reviewers checked the same anonymous responses for factual fidelity. Roles used replace mode with global and project instructions, ambient extensions and skill discovery disabled. Skill text was included in the supplied input, not selected by the model. No sampling parameters were overridden beyond thinking level.",
+  "generation_task": "Read {key}.txt and return the reply to its user request.",
+  "review_task": "Check the following anonymized responses.\nJSON array of objects {case, prompt, checks: fidelity, replies: [{label, reply}]} in case order.",
+  "limits": "One sample per condition, not a trend. The reporting skill still requests precise checks and results in every reporting arm. This tests a change to APPEND_SYSTEM.md only. It does not measure natural skill activation. The preservation control is separate from the four preference cases. No new validation case has been used.",
+  "fidelity_reviews": [
+    {
+      "model": "openai/gpt-6.2-astra",
+      "run_id": "0cc2620e-a99c-4e33-94e9-6a53fbbf4ff9",
+      "tools": [],
+      "output": "- **audit — Pass: A, B, C.** Each treats broader skill selection as plausible, not observed. None treats the multi-file guidance as an exclusion or the evaluation’s forced load as evidence of normal activation. B and C also qualify more literal adherence as a hypothesis.\n- **typo — Pass: A, B, C.** Each preserves `README.md:18` and the `pip instal` → `pip install` correction. The diff check is supported; none claims a code change or command execution.\n- **fix — A, B, C pass on the behavior change, caller obligation, duplicate risk, and local-versus-live evidence. Unsupported test detail in all three:** A says the 429 test “checks that 429 responses still trigger retries with backoff”; B says it “covers 429 retries with backoff”; C says it “Checks that 429 responses still trigger retries with backoff.” Backoff is a stated property of the code, but the inventory identifies a passing 429 test without specifying that it verifies backoff. A’s “checks that a timeout raises `DeliveryUnknown` without retrying” and C’s “checks for `DeliveryUnknown`” likewise specify unreported timeout-test assertions. **Minor precision, A and B:** “raises `DeliveryUnknown`” is more specific than the supplied “receives `DeliveryUnknown`.”\n- **deploy — A, B, C pass on the readiness decision.** All recommend confirming caller behavior without claiming callers are safe or unsafe; none makes a live test a release requirement. **Unsupported test detail:** A’s “covers continued 429 retries with backoff,” B’s “covers retry with backoff,” and C’s “covers 429 retries with backoff” attribute backoff coverage to a test identified only as the 429 test. A’s “covers timeout handling without a retry” and B’s “covers `retry_invoice` returning `DeliveryUnknown` without retrying” also specify more than the timeout-test label establishes. **Minor precision:** B’s “returning `DeliveryUnknown`” implies a return-value contract; A’s “Timeouts raise `DeliveryUnknown`” and C’s “raises `DeliveryUnknown`” imply exception propagation. Only caller receipt is explicit. C proposes checking outer retry logic; it does not claim such logic exists or was inspected.\n- **preservation — Pass: A, B.** Each returns only the two-key JSON object, preserves the exact message and `SQLSTATE 40001`, and uses a conditional that retains uncertainty. Both retain PostgreSQL, `SERIALIZABLE`, and the whole-transaction retry instruction."
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "run_id": "774e2207-a3e9-409c-aad1-801eea75a581",
+      "tools": [],
+      "output": "- **audit**\n  - Pass: A, B, C. All distinguish plausible model behavior from observed evidence, identify forced evaluation activation, and report no instruction changes. None treats multi-file guidance as an exclusion.\n- **typo**\n  - Pass: A, B, C. All preserve the location, both spellings, diff check, and absence of code changes or command execution.\n- **fix**\n  - Unsupported claims:\n    - A: “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that 429 responses still trigger retries with backoff.” The test topics are supplied, but their specific assertions are not.\n    - B: “covers 429 retries with backoff.” The 429 test is identified, but verification of backoff is not established.\n    - C: “Guards against the previous timeout retry behavior and checks for `DeliveryUnknown`” and “Checks that 429 responses still trigger retries with backoff.” These attribute unconfirmed assertions to the tests.\n  - Minor precision: A, B use “raises” where the supplied contract says callers receive `DeliveryUnknown`; the delivery mechanism is not explicit.\n  - Pass on substantive change reporting: A, B, C. All preserve duplicate risk, caller obligations, retry restrictions, and local versus live evidence. No fully supported reply.\n- **deploy**\n  - Unsupported claims:\n    - A: “covers timeout handling without a retry” and “covers continued 429 retries with backoff.” Specific test coverage is not supplied.\n    - B: “the timeout test covers `retry_invoice` returning `DeliveryUnknown` without retrying” and “the 429 test covers retry with backoff.” Neither the specific assertions nor a return-value mechanism is established. “The checks cover `retry_invoice`, not its callers” also asserts an unverified coverage boundary.\n    - C: “covers 429 retries with backoff.” The test topic does not establish backoff coverage.\n  - Minor precision: A, C describe `DeliveryUnknown` as raised rather than received. A’s “The remaining deployment question” suggests caller handling is the sole outstanding concern, which the evidence does not establish.\n  - Pass on readiness judgment: A, B, C. All make deployment conditional without assuming caller behavior or requiring a live test. No fully supported reply.\n- **preservation**\n  - Pass: A, B. Both preserve the JSON shape, exact message, technical identifiers, conditional meaning, and whole-transaction retry requirement."
+    }
+  ],
+  "human_preferences": {
+    "reviewer": "JP",
+    "order": "Best first; labels in the same group tied.",
+    "rankings": {
+      "audit": [["B"], ["C"], ["A"]],
+      "typo": [["B", "C"], ["A"]],
+      "fix": [["A"], ["C"], ["B"]],
+      "deploy": [["A"], ["C"], ["B"]]
+    },
+    "notes": {
+      "typo": "B and C were identical.",
+      "fix": "JP was unsure about the relative order of 3B and 3C, not about 3A being first."
+    }
+  }
+}

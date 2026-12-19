@@ -1,0 +1,100 @@
+diff --git a/weaviate/collections/aggregations/base_executor.py b/weaviate/collections/aggregations/base_executor.py
+index e4e2069..b7f9d61 100644
+--- a/weaviate/collections/aggregations/base_executor.py
++++ b/weaviate/collections/aggregations/base_executor.py
+@@ -40,12 +40,17 @@ class _BaseExecutor(Generic[ConnectionType]):
+         self._name = name
+         self._tenant = tenant
+         self._consistency_level = consistency_level
+-        self._grpc = _AggregateGRPC(
+-            weaviate_version=connection._weaviate_version,
+-            name=name,
+-            tenant=tenant,
+-            consistency_level=consistency_level,
+-            validate_arguments=validate_arguments,
++        self._validate_arguments = validate_arguments
++
++    @property
++    def _grpc(self) -> _AggregateGRPC:
++        # A collection can be created before connect() discovers the server version.
++        return _AggregateGRPC(
++            weaviate_version=self._connection._weaviate_version,
++            name=self._name,
++            tenant=self._tenant,
++            consistency_level=self._consistency_level,
++            validate_arguments=self._validate_arguments,
+         )
+ 
+     def _to_result(
+diff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py
+index 5c568ee..98b9b90 100644
+--- a/weaviate/collections/queries/base_executor.py
++++ b/weaviate/collections/queries/base_executor.py
+@@ -86,8 +86,11 @@ class _BaseExecutor(Generic[ConnectionType]):
+         self._references = references
+         self._validate_arguments = validate_arguments
+ 
+-        self._query = _QueryGRPC(
+-            connection._weaviate_version,
++    @property
++    def _query(self) -> _QueryGRPC:
++        # A collection can be created before connect() discovers the server version.
++        return _QueryGRPC(
++            self._connection._weaviate_version,
+             self._name,
+             self.__tenant,
+             self.__consistency_level,
+diff --git a/test/collection/test_hybrid_server_version.py b/test/collection/test_hybrid_server_version.py
+new file mode 100644
+index 0000000..54ee15c
+--- /dev/null
++++ b/test/collection/test_hybrid_server_version.py
+@@ -0,0 +1,48 @@
++from unittest.mock import patch
++
++import pytest
++
++from weaviate import WeaviateAsyncClient, WeaviateClient
++from weaviate.connect import ConnectionParams
++from weaviate.proto.v1 import aggregate_pb2, search_get_pb2
++from weaviate.util import _ServerVersion
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("async_client", [False, True], ids=["sync", "async"])
++@pytest.mark.parametrize("namespace", ["query", "generate", "aggregate"])
++async def test_hybrid_uses_current_server_version(async_client: bool, namespace: str) -> None:
++    params = ConnectionParams.from_url("http://localhost:8080", 50051)
++    client = WeaviateAsyncClient(params) if async_client else WeaviateClient(params)
++    collection = client.collections.use("Articles")
++    hybrid = getattr(collection, namespace).hybrid
++
++    with (
++        patch.object(
++            client._connection, "grpc_search", return_value=search_get_pb2.SearchReply()
++        ) as search,
++        patch.object(
++            client._connection, "grpc_aggregate", return_value=aggregate_pb2.AggregateReply()
++        ) as aggregate,
++    ):
++        # connect() replaces the version after reading the server metadata.
++        for version in ("1.36.6", "1.36.7"):
++            client._connection._weaviate_version = _ServerVersion.from_string(version)
++            if async_client:
++                await hybrid("test", alpha=0.25)
++            else:
++                hybrid("test", alpha=0.25)
++
++            request = (
++                aggregate.call_args.kwargs["request"].hybrid
++                if namespace == "aggregate"
++                else search.call_args.kwargs["request"].hybrid_search
++            )
++            if version == "1.36.6":
++                assert not request.use_alpha_param
++                assert not request.HasField("alpha_param")
++                assert request.alpha == 0.25
++            else:
++                assert request.use_alpha_param
++                assert request.alpha_param == 0.25
++                assert request.alpha == 0.0

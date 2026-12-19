@@ -2,11 +2,17 @@
 
 Use these cases when changing `pi-agent/APPEND_SYSTEM.md`, the Language section of `pi-agent/AGENTS.md`, `skills/unslop/SKILL.md`, or `skills/jp-coding-preferences-reporting/SKILL.md`. They check whether the instructions reduce reading effort while preserving meaning. They are manual evaluation fixtures, not an automated test suite or evidence that a prompt change improves model output.
 
-The cases address the communication problems discussed in [Zonder Labs' post](https://zonderlabs.com/slop), with additional checks for factual fidelity and overediting. All case text is original. Do not put these cases or the reviewer expectations into the instructions being evaluated.
+The cases address the communication problems discussed in [Zonder Labs' post](https://zonderlabs.com/slop), with additional checks for factual fidelity and overediting. The eight prompts below are original. Do not put these cases or the reviewer expectations into the instructions being evaluated.
 
 The [2026-11-11 subagent pilot](results/2026-11-11/README.md) records an initial comparison, a second instruction revision, and a check on independently authored cases. Its raw record includes frozen instruction text, generated responses, blind labels, and reviewer judgments.
 
 The [preference-guided follow-up](results/2026-11-11-preferences/README.md) compares that PR version with targeted and compact candidates after six human A/B choices. It records the selected compact guidance, all 21 responses, both blind reviews, and remaining questions about code/prose balance.
+
+The [2026-12-18 voice pilot](results/2026-12-18-voice/review-samples.md) compares two models with the same instructions and one targeted wording change per case on the newer model. Choose among the anonymous replies before opening the run record.
+
+The [progressive disclosure follow-up](results/2026-12-18-disclosure/README.md) records JP's preferences, factual regressions and proposed edits across three instruction sets on GPT-6.3 Astra. To compare the replies yourself, open the [blind samples](results/2026-12-18-disclosure/review-samples.md) first.
+
+The [Weaviate blind comparisons](results/2026-12-18-weaviate/review-samples.md) test the proposed edits together on a Python SDK fix, a review of regression tests and a small documentation change. Both configurations received the same PR diffs and supporting evidence.
 
 ## Compare two instruction sets
 

@@ -1,0 +1,59 @@
+diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py
+index 513764a..e45e0e2 100644
+--- a/test/collection/test_queries.py
++++ b/test/collection/test_queries.py
+@@ -1,10 +1,14 @@
++import struct
+ from typing import Awaitable
++from uuid import UUID
+ 
+ import pytest
+ 
+ from weaviate.collections.query import _QueryCollectionAsync
+ from weaviate.connect import ConnectionV4
+ from weaviate.exceptions import WeaviateInvalidInputError
++from weaviate.proto.v1 import base_pb2, search_get_pb2
++from weaviate.types import INCLUDE_VECTOR
+ 
+ # TODO: re-enable tests once string syntax is re-enabled in the API
+ 
+@@ -83,6 +87,39 @@ from weaviate.exceptions import WeaviateInvalidInputError
+ #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)
+ 
+ 
++@pytest.mark.asyncio
++@pytest.mark.parametrize("include_vector", ["title", ["title"]], ids=["string", "list"])
++async def test_fetch_object_by_id_selects_named_vector(
++    connection: ConnectionV4, monkeypatch: pytest.MonkeyPatch, include_vector: INCLUDE_VECTOR
++) -> None:
++    object_id = UUID(int=1)
++    vectors = {"title": [1.0, 0.0], "body": [0.0, 1.0]}
++
++    async def grpc_search(request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++        assert not request.metadata.vector
++        assert list(request.metadata.vectors) == ["title"]
++
++        metadata = search_get_pb2.MetadataResult(
++            id_as_bytes=object_id.bytes,
++            creation_time_unix_present=True,
++            last_update_time_unix_present=True,
++        )
++        for name in request.metadata.vectors:
++            metadata.vectors.add(
++                name=name,
++                type=base_pb2.Vectors.VECTOR_TYPE_SINGLE_FP32,
++                vector_bytes=struct.pack("<2f", *vectors[name]),
++            )
++        return search_get_pb2.SearchReply(results=[search_get_pb2.SearchResult(metadata=metadata)])
++
++    monkeypatch.setattr(connection, "grpc_search", grpc_search)
++    query = _QueryCollectionAsync(connection, "Article", None, None, None, None, True)
++    obj = await query.fetch_object_by_id(object_id, include_vector=include_vector)
++
++    assert obj is not None
++    assert obj.vector == {"title": vectors["title"]}
++
++
+ async def _test_query(query: Awaitable) -> None:
+     with pytest.raises(WeaviateInvalidInputError):
+         await query()

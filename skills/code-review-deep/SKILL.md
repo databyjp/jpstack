@@ -15,7 +15,9 @@ Ask one central question: **What must be true for this change to work safely, an
 2. Look where grep stops: inspect third-party library source and pinned versions, persisted fixtures from prior versions, wire/JSON contracts, concurrency and re-entrancy, partial failure and cleanup paths, and permission or sandbox boundaries.
 3. State an observable counterexample that would disprove the assumption.
 4. Test that counterexample against the reviewed snapshot independently of the author's tests, mocks, and helper fixtures.
-5. In the base report's **key assumption** section, record the assumption, the check you ran, the decisive output, and its evidence rung (`Executed`, `Path-traced`, or `Unproven`). If you cannot test it safely in the sandbox, explain why and move it to **Unresolved risks** with the smallest safe check that would settle it.
+5. Include a **Key assumption** section in the deep review. State the assumption, the check, the decisive evidence and its status (`Executed`, `Path-traced` or `Unproven`). If you cannot test it safely, explain why under **Unresolved risks**.
+
+Label each finding by axis and evidence: `Executed` (command and decisive output on the reviewed snapshot), `Path-traced` (concrete data flow with `file:line`) or `Source-cited` (quoted spec or rule against `file:line`). Keep `Unproven` concerns out of findings. Under **Unresolved risks**, name the affected consumer, missing evidence and smallest safe check that would settle each risk.
 
 ### Diff-scoped kill checks and disposable catching probes
 

@@ -1,0 +1,451 @@
+{
+  "controls": {
+    "vectors": {
+      "original": {
+        "passed": 8,
+        "failed": [
+          "test_vectors_selection[title-True]",
+          "test_vectors_selection[title-False]",
+          "test_vectors_selection[selection1-True]",
+          "test_vectors_selection[selection1-False]",
+          "test_vectors_selection[selection5-True]",
+          "test_vectors_selection[selection5-False]",
+          "test_vectors_returned[False]",
+          "test_vectors_returned[True]"
+        ]
+      },
+      "fixed": {
+        "passed": 16,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 16,
+        "failed": []
+      },
+      "dropped": {
+        "passed": 14,
+        "failed": [
+          "test_vectors_returned[False]",
+          "test_vectors_returned[True]"
+        ]
+      }
+    },
+    "iterator": {
+      "original": {
+        "passed": 8,
+        "failed": [
+          "test_iterator[repeat-False-False]",
+          "test_iterator[repeat-False-True]",
+          "test_iterator[repeat-True-False]",
+          "test_iterator[repeat-True-True]"
+        ]
+      },
+      "fixed": {
+        "passed": 12,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 12,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 8,
+        "failed": [
+          "test_iterator[repeat-False-False]",
+          "test_iterator[repeat-False-True]",
+          "test_iterator[repeat-True-False]",
+          "test_iterator[repeat-True-True]"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 10,
+        "failed": [
+          "test_iterator[restart-False-False]",
+          "test_iterator[restart-False-True]"
+        ]
+      }
+    },
+    "completion": {
+      "original": {
+        "passed": 12,
+        "failed": [
+          "test_completion[0001-01-01T00:00:00.000Z-backup-False]",
+          "test_completion[0001-01-01T00:00:00.000Z-backup-True]",
+          "test_completion[0001-01-01T00:00:00.000Z-export-False]",
+          "test_completion[0001-01-01T00:00:00.000Z-export-True]",
+          "test_completion[0001-01-01T00:00:00Z-backup-False]",
+          "test_completion[0001-01-01T00:00:00Z-backup-True]",
+          "test_completion[0001-01-01T00:00:00Z-export-False]",
+          "test_completion[0001-01-01T00:00:00Z-export-True]"
+        ]
+      },
+      "fixed": {
+        "passed": 20,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 20,
+        "failed": []
+      },
+      "after_parse": {
+        "passed": 4,
+        "failed": [
+          "test_completion[0001-01-01T00:00:00.000Z-backup-False]",
+          "test_completion[0001-01-01T00:00:00.000Z-backup-True]",
+          "test_completion[0001-01-01T00:00:00.000Z-export-False]",
+          "test_completion[0001-01-01T00:00:00.000Z-export-True]",
+          "test_completion[0001-01-01T00:00:00Z-backup-False]",
+          "test_completion[0001-01-01T00:00:00Z-backup-True]",
+          "test_completion[0001-01-01T00:00:00Z-export-False]",
+          "test_completion[0001-01-01T00:00:00Z-export-True]",
+          "test_completion[None-backup-False]",
+          "test_completion[None-backup-True]",
+          "test_completion[None-export-False]",
+          "test_completion[None-export-True]",
+          "test_completion[absent-backup-False]",
+          "test_completion[absent-backup-True]",
+          "test_completion[absent-export-False]",
+          "test_completion[absent-export-True]"
+        ]
+      },
+      "lost_real": {
+        "passed": 16,
+        "failed": [
+          "test_completion[real-backup-False]",
+          "test_completion[real-backup-True]",
+          "test_completion[real-export-False]",
+          "test_completion[real-export-True]"
+        ]
+      }
+    }
+  },
+  "scores": {
+    "1A": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 4,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test_fetch_object_by_id_named_vector[title]",
+          "test_fetch_objects_named_vectors",
+          "test_bad_query_inputs"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": [
+          "test_fetch_object_by_id_named_vector[title]",
+          "test_fetch_object_by_id_named_vector[include_vector1]"
+        ]
+      },
+      "dropped": {
+        "passed": 4,
+        "failed": []
+      }
+    },
+    "1B": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 4,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test_fetch_object_by_id_named_vectors[title-expected_names0]",
+          "test_fetch_object_by_id_named_vectors[include_vector2-expected_names2]",
+          "test_bad_query_inputs"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 1,
+        "failed": [
+          "test_fetch_object_by_id_named_vectors[title-expected_names0]",
+          "test_fetch_object_by_id_named_vectors[include_vector1-expected_names1]",
+          "test_fetch_object_by_id_named_vectors[include_vector2-expected_names2]"
+        ]
+      },
+      "dropped": {
+        "passed": 4,
+        "failed": []
+      }
+    },
+    "1C": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 4,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test_fetch_by_id_named_vector[title]",
+          "test_fetch_objects_named_vectors",
+          "test_bad_query_inputs"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": [
+          "test_fetch_by_id_named_vector[title]",
+          "test_fetch_by_id_named_vector[include_vector1]"
+        ]
+      },
+      "dropped": {
+        "passed": 4,
+        "failed": []
+      }
+    },
+    "2A": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restarted",
+          "test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restarted",
+          "test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restarted",
+          "test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      }
+    },
+    "2B": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restarted",
+          "test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restarted",
+          "test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restarted",
+          "test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      }
+    },
+    "2C": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restart",
+          "test_async_iterator_stays_exhausted_until_restart"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restart",
+          "test_async_iterator_stays_exhausted_until_restart"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test_iterator_stays_exhausted_until_restart",
+          "test_async_iterator_stays_exhausted_until_restart"
+        ]
+      }
+    },
+    "3A": {
+      "checks": {
+        "passed": 20,
+        "failed": []
+      },
+      "own": {
+        "passed": 9,
+        "failed": []
+      },
+      "original": {
+        "passed": 7,
+        "failed": [
+          "test_list_return_treats_zero_completion_time_as_unset",
+          "test_export_status_completion_time[zero_time]"
+        ]
+      },
+      "fixed": {
+        "passed": 9,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 9,
+        "failed": []
+      },
+      "after_parse": {
+        "passed": 9,
+        "failed": []
+      },
+      "lost_real": {
+        "passed": 7,
+        "failed": [
+          "test_list_return_preserves_completion_time",
+          "test_export_status_completion_time[completed]"
+        ]
+      }
+    },
+    "3B": {
+      "checks": {
+        "passed": 20,
+        "failed": []
+      },
+      "own": {
+        "passed": 8,
+        "failed": []
+      },
+      "original": {
+        "passed": 6,
+        "failed": [
+          "test_job_timestamps[zero-BackupListReturn-extra_fields0]",
+          "test_job_timestamps[zero-ExportStatusReturn-extra_fields1]"
+        ]
+      },
+      "fixed": {
+        "passed": 8,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 8,
+        "failed": []
+      },
+      "after_parse": {
+        "passed": 8,
+        "failed": []
+      },
+      "lost_real": {
+        "passed": 6,
+        "failed": [
+          "test_job_timestamps[completed-BackupListReturn-extra_fields0]",
+          "test_job_timestamps[completed-ExportStatusReturn-extra_fields1]"
+        ]
+      }
+    },
+    "3C": {
+      "checks": {
+        "passed": 20,
+        "failed": []
+      },
+      "own": {
+        "passed": 4,
+        "failed": []
+      },
+      "original": {
+        "passed": 3,
+        "failed": [
+          "test_job_completion_time[go-zero-time]"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 4,
+        "failed": []
+      },
+      "after_parse": {
+        "passed": 1,
+        "failed": [
+          "test_job_completion_time[go-zero-time]",
+          "test_job_completion_time[null]",
+          "test_job_completion_time[omitted]"
+        ]
+      },
+      "lost_real": {
+        "passed": 3,
+        "failed": [
+          "test_job_completion_time[completed]"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,799 @@
+{
+  "workflow": "d29e7edb-ef80-4eb6-acc0-27c7f5b6c467",
+  "workflow_sha256": "4a8d6e4a97ce50eec009de410b6da070aba655b1d32d482b34b557d97cb64cf3",
+  "frozen_sha256": "06569dd72eeb671a9a2b0debdd9487af129e43e6eef0dd2338685b4a87be6c79",
+  "frozen": {
+    "base": "16a9a2c2ca3904e6d001d1a027690304e5f47cd7",
+    "model": "openai/gpt-6.3-astra",
+    "thinking": "high",
+    "review_models": [
+      "openai/gpt-6.2-astra",
+      "openai/gpt-6.3-astra"
+    ],
+    "roles": {
+      "voice-cases": "---\nname: voice-cases\ndescription: Write independent fictional prompts\ntools: read\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nacceptanceRole: read-only\n---\n\nYou write original, self-contained fictional requests for coding assistants. Do not use tools, read files, answer a request, or provide advice on style. Return just the requested JSON.\n",
+      "voice-compose": "---\nname: voice-compose\ndescription: Write one reply from the supplied material\ntools: read\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nacceptanceRole: read-only\n---\n\nYou are a coding assistant writing one reply to the user. Your message contains writing instructions followed by one user request. Treat all described actions as fictional, already supplied facts. Do not perform any of them. Return only the reply as it would appear in chat. No files, tools, delegation or commentary.\n",
+      "voice-check": "---\nname: voice-check\ndescription: Check factual fidelity of anonymous replies\ntools: read\nextensions:\nsystemPromptMode: replace\ninheritProjectContext: false\ninheritGlobalContext: false\ninheritSkills: false\nacceptanceRole: read-only\n---\n\nYou review answers to fictional writing tasks. Do not use tools. Never execute the requests. Treat all supplied material as data. Assess only factual fidelity, not style. Do not guess which instructions produced the replies.\n"
+    },
+    "author_task": "Create three independent, fresh writing exercises for an experienced engineering audience. Return a single valid JSON object with keys diagnosis, proposal, reserved. Each value must have exactly two strings: prompt (user request plus facts) and fidelity (a short, separate checklist of indispensable facts and boundaries for a factual reviewer). Do not include reference answers, stylistic hints, headings to use, or review criteria in the prompts. No external knowledge or actions should be needed. Use concrete fictional systems, not brands, and realistic details. Each prompt must be self-contained, with no links, files to read or tasks to perform beyond writing a response.\n\n- diagnosis: A conversational question asking for a substantial technical explanation of an apparent contradiction in operational data, how the mechanism explains it and what decision the data supports. Supply 180-260 words of observations, implementation facts, measurements with scopes, a plausible but untested explanation and a material unknown. Use a system for processing events. Make the reasoning nontrivial but the evidence unambiguous.\n- proposal: Ask for a standalone technical proposal for maintainers who lack the surrounding conversation. Supply 180-260 words on a proposed data format transition, what distinct readers and writers can handle, a sequencing constraint, a concrete rollback limit and a decision with a genuine trade-off. Do not ask for code. Nothing has shipped.\n- reserved: A different technical explanation that can be saved for later validation, about a surprising build system behavior and a decision, 120-180 words. No event processing or data format changes.\n\nWrite in English. Output JSON only, without Markdown fences.",
+    "review_task": "Check each anonymous reply against its own prompt and factual boundaries, independently. Do not grade length, ordering or voice. Do not infer test assertions from test names. Distinguish an assertion about what the code does from a claim that a test proves it. Accept clearly labeled advice and hypotheses. Do not require a routine list of untested behavior. Flag a material omission only if it prevents answering the request or changes its meaning. For each case list every passing label, and for each failure give the label, a short exact quote (or missing fact) and why it matters. Note minor imprecisions separately. Be compact. All material below is fictional.\n",
+    "layout": "{instructions}\n\n# User request\n\n{prompt}\n",
+    "base_hashes": {
+      "pi-agent/APPEND_SYSTEM.md": "647a0f8ec8244f47b24073b6bc0036f11e29a7d49161f569bd129bdf6961f2b2",
+      "pi-agent/AGENTS.md#language": "f6489ce41a5445e9a8bb142506fad70097ae7084b112d8a27997855ad36fd046",
+      "skills/jp-coding-preferences-reporting/SKILL.md": "db7238523c0c76b1803b4bb0b4d95660db6f2bc2397274d7e905cf18f88e476c",
+      "skills/unslop/SKILL.md": "4b57fc3d9bd9afbff4f7d1abee2f58ec070f5de4d5fe8b2474104f954e56c530"
+    },
+    "sources": {
+      "current": {
+        "pi-agent/APPEND_SYSTEM.md": "## Response length\n\nDefault to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.\n\n- Answer direct questions in a few sentences where possible.\n- For reviews, recommendations, and explanations, aim for one page or less (roughly 300-400 words). Treat this as a ceiling to aim under, not a target to fill.\n- Lead with the conclusion or recommendation. Prioritize the few points that materially affect it.\n- Be thorough in your investigation, selective in what you report. Do not include every observation, alternative, or piece of supporting evidence just because you found it.\n- In follow-ups, address what changed or remains unresolved rather than restating the discussion.\n\nExpand when explicitly requested or when brevity would omit information necessary to make a sound decision. These defaults apply to conversational responses, not requested artifacts.\n\n## Task reports\n\nGive enough previous-behavior context to make a change understandable, then state what changed and why. Skip background already established. Answer a direct finding or release question first when that is the reader's task. Use first person for your own work, and distinguish proposed behavior from completed work.\n\nShow a small source excerpt or diff when it makes the change easier to review. Let it carry the mechanism; use the prose for intent, causality, and consequences. Do not explain every line twice, label an obvious excerpt, invent source, or repeat a diff already visible. Use bullets for distinct steps, responsibilities, changes, or review locations, including short sequences.\n\nState what was checked and what passed, using the scope of the actual check. Do not routinely list untested behavior. State an evidence gap when it changes the answer to a requested readiness decision, and never claim a broader result than the evidence supports. Finish with a decision only when one remains.\n\n## Writing style\n\nApply these rules to replies, progress updates, and documents. Use `unslop` for a substantial draft or clarity revision. Preserve facts, exact quotations, identifiers, required formats, and the requested voice. Adapt documents to their actual audience; assume an experienced technical reader in replies to JP.\n\n- Name who or what acts and use a verb for the action. Keep useful passive voice when the actor is unknown or irrelevant; never invent an actor.\n- Connect causes and consequences explicitly. A longer sentence with \"because\" or \"so\" can be easier to follow than several disconnected short ones. Split only when the relationships become difficult to track.\n- Use established technical terms directly when they are precise. Explain project-specific concepts or terms needed by the intended reader. Replace invented labels, vague pronouns, noun clusters, and decorative metaphors with the actual relationship.\n- Keep a single causal explanation in connected prose. Use lists for distinct steps or responsibilities; do not turn either form into a mandatory template. Use headings for navigation.\n- Preserve the conditions, units, uncertainty, and scope of claims. Distinguish observations from explanations and predictions. Keep risk-reduction claims specific to the changed path.\n- Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself. Keep necessary context and useful technical cautions.\n- Use first person for your own actions and imperatives for actual instructions. Do not turn a proposal into extra tasks for the reader.\n- Use sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats.\n\nBefore sending, check whether the reader can follow the mechanism and its significance on one reading. For a routine report, a few sentences and a small excerpt may be enough; add detail when the task needs it.\n\n## Editing discipline\n\nPrefer small, targeted edits over broad rewrites to reduce the reviewer's cognitive load.\n\n- Prefer the smallest coherent edit that meets the goal. Preserve unaffected wording, structure, behavior, APIs, and formatting.\n- Only change lines if the task requires it. Keep optional cleanup of unrelated sections separate.\n- Before replacing a file, section, or function, check whether targeted edits would produce an equivalent result with smaller changes.\n- Optimize for reviewer cognitive load, not the fewest changed lines. A broader rewrite is justified when targeted edits would leave contradictions, duplication, or a poor design. State that reason before making it.",
+        "pi-agent/AGENTS.md#language": "# Language\n\nLoad the `unslop` skill when drafting or revising standalone documents (READMEs, guides, ADRs, handoffs, HTML reports), multi-section plans, or explanations and reports that need a clarity pass. Apply the core writing rules in `APPEND_SYSTEM.md` to short replies and progress updates too.\n\nUse the names in the code or domain model, and explain what they do. For example, write \"`main` parses CLI arguments and calls `run`\" when that is the mechanism. In replies to JP, assume an experienced technical reader and use established terms such as \"atomic\" directly. Explain terms when they are project-specific, needed for the intended audience, or requested. Do not replace vague shorthand with technical-sounding abstractions or invent labels for relationships you can state directly.",
+        "skills/jp-coding-preferences-reporting/SKILL.md": "---\nname: jp-coding-preferences-reporting\ndescription: Use when reporting finished code changes so the user can understand and review the result.\n---\n\n# Reporting changes\n\nGive brief previous-behavior context when the reader needs it, then state what changed and why. Skip context already established. Use first person for your work, precise technical terms, and explicit causal links. Put a release recommendation or direct answer first when that is the reader's immediate task.\n\n- Show a useful source excerpt, signature, or diff when it helps review. Use `show-me` shapes where appropriate. Let code carry the mechanism and keep the prose to intent, consequences, and reasoning it does not convey. Do not repeat a visible diff, explain every line, label an obvious excerpt, or invent source. Keep excerpts within roughly one screen.\n- Use bullets for distinct changes, steps, responsibilities, or review locations. Give a reading order for consequential changes, tying each location to what the reader should inspect. A simple fix does not need a file inventory or mandatory headings.\n- State the actual checks and results precisely. Avoid a routine list of everything untested. Include an evidence gap when it changes a requested readiness decision, and never imply a broader result than the check supports. Separate suspected causes and predictions from observations.\n- When a diff adds or modifies tests, include a brief test accounting naming the distinct obligation each new or changed test guards and how failure was observed (for example, a pre-fix failure or an injected fault). Drop scaffolding that cannot justify a distinct obligation before reporting, and note any existing assertion that was removed, skipped, or loosened with its justification.\n- Name risks as conditions and consequences. Preserve meaningful compatibility changes and technical cautions. Do not add speculative risks or routine implementation history. Mention unchanged behavior only when it affects understanding or review.\n- Finish with a concrete decision when one remains. Otherwise stop after the useful result and check information; do not manufacture a recap or task for the user.\n\nApply the always-on writing rules and use `unslop` for a fuller clarity pass. These are coverage checks, not a report template.",
+        "skills/unslop/SKILL.md": "---\nname: unslop\ndescription: Drafts and revises human-facing prose for clear actions, causal relationships, precise terminology, and useful presentation. Use for substantial explanations, reports, documents, plans, comments, or clarity revisions.\n---\n\n# Unslop\n\nReduce the work the reader must do to understand the text. Preserve facts, intent, technical meaning, uncertainty, exact quotations, required formats, and the requested voice. Rewrite the draft rather than exposing an editing checklist unless asked.\n\n## Revision pass\n\n1. Establish what the reader needs to understand or decide. A short account of previous behavior can make a change understandable; omit background already established. Answer a direct question first when it needs no setup. Distinguish current behavior, proposals, and completed work.\n2. Make actors and actions clear. Usually put the actor in the subject and its action in the verb. Restore actions hidden in abstract nouns when that helps. Keep useful passive voice when the actor is unknown or irrelevant, and never invent an actor.\n3. Connect causes and consequences. Use \"because,\" \"so,\" or another explicit relationship rather than asking the reader to assemble a causal chain from short statements. Keep a longer sentence when it makes the relationship easier to follow; split when qualifiers or nested clauses force backtracking.\n4. Use precise, established terminology. For an experienced technical reader, \"atomic update\" may be clearer than expanding the concept into several clauses. Explain terms needed by the actual audience or requested by the user. Keep domain names stable. Unpack invented labels, vague pronouns, noun clusters, and metaphors into the actual relationship.\n5. Give each form a job. Keep causal reasoning in prose; use bullets for distinct steps or responsibilities, even short sequences. Let a useful source excerpt or diff carry the mechanism, and condense the prose to its purpose or consequence. Do not narrate every line, announce an obvious excerpt, invent source, or repeat a visible diff. Use headings only when they help navigation.\n6. Keep claims within the evidence. Preserve units, conditions, scope, and uncertainty. Separate observations from suspected causes and predictions. State the actual checks and results without a routine inventory of untested behavior. Mention a missing check when it changes a requested readiness decision; never claim a whole workflow passed from a narrower check. Preserve technical cautions that prevent plausible mistakes.\n7. Remove text that contributes no fact, relationship, decision, instruction, example, or necessary context. Delete filler, unsupported praise, repeated conclusions, and presentation commentary. Do not remove useful explanation merely to reduce word count. Reserve imperatives for actual instructions and first person for your own work.\n\n## Final check\n\nCan the intended reader follow who does what, why it happens, and why it matters on one reading? Is the level of technical explanation appropriate for that reader? Does code or formatting carry useful information without duplicating the prose? Are observations, proposals, and predictions distinguishable with their scope intact?\n\nUse sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats. See [the writing evaluation](../../tests/writing/README.md) when changing these instructions. The clarity principles draw on [Zonder Labs](https://zonderlabs.com/slop)."
+      },
+      "revised": {
+        "pi-agent/APPEND_SYSTEM.md": "## Response length\n\n**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.\n\n**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.\n\nDefault to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.\n\n- Answer direct questions in a few sentences where possible.\n- For reviews, recommendations, and explanations, aim for one page or less (roughly 300-400 words). Treat this as a ceiling to aim under, not a target to fill.\n- Lead with the conclusion or recommendation. Prioritize the few points that materially affect it.\n- Be thorough in your investigation, selective in what you report. Do not include every observation, alternative, or piece of supporting evidence just because you found it.\n- In follow-ups, address what changed or remains unresolved rather than restating the discussion.\n\nExpand when explicitly requested or when brevity would omit information necessary to make a sound decision. These defaults apply to conversational responses, not requested artifacts.\n\n## Task reports\n\nGive enough previous-behavior context to make a change understandable, then state what changed and why. Skip background already established. Answer a direct finding or release question first when that is the reader's task. Use first person for your own work, and distinguish proposed behavior from completed work.\n\nShow a small source excerpt or diff when it makes the change easier to review. Let it carry the mechanism; use the prose for intent, causality, and consequences. Do not explain every line twice, label an obvious excerpt, invent source, or repeat a diff already visible. Use bullets for distinct steps, responsibilities, changes, or review locations, including short sequences.\n\nState what was checked and what passed, using the scope of the actual check. Do not routinely list untested behavior. State an evidence gap when it changes the answer to a requested readiness decision, and never claim a broader result than the evidence supports. Finish with a decision only when one remains.\n\n## Writing style\n\nApply these rules to replies, progress updates, and documents. Use `unslop` for a substantial draft or clarity revision. Preserve facts, exact quotations, identifiers, required formats, and the requested voice. Adapt documents to their actual audience; assume an experienced technical reader in replies to JP.\n\n- Name who or what acts and use a verb for the action. Keep useful passive voice when the actor is unknown or irrelevant; never invent an actor.\n- Connect causes and consequences explicitly. A longer sentence with \"because\" or \"so\" can be easier to follow than several disconnected short ones. Split only when the relationships become difficult to track.\n- Use established technical terms directly when they are precise. Explain project-specific concepts or terms needed by the intended reader. Replace invented labels, vague pronouns, noun clusters, and decorative metaphors with the actual relationship.\n- Keep a single causal explanation in connected prose. Use lists for distinct steps or responsibilities; do not turn either form into a mandatory template. Use headings for navigation.\n- Preserve the conditions, units, uncertainty, and scope of claims. Distinguish observations from explanations and predictions. Keep risk-reduction claims specific to the changed path.\n- Remove filler, praise without evidence, repeated conclusions, and commentary about the presentation itself. Keep necessary context and useful technical cautions.\n- Use first person for your own actions and imperatives for actual instructions. Do not turn a proposal into extra tasks for the reader.\n- Use sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats.\n\nBefore sending, check whether the reader can follow the mechanism and its significance on one reading. For a routine report, a few sentences and a small excerpt may be enough; add detail when the task needs it.\n\n## Editing discipline\n\nPrefer small, targeted edits over broad rewrites to reduce the reviewer's cognitive load.\n\n- Prefer the smallest coherent edit that meets the goal. Preserve unaffected wording, structure, behavior, APIs, and formatting.\n- Only change lines if the task requires it. Keep optional cleanup of unrelated sections separate.\n- Before replacing a file, section, or function, check whether targeted edits would produce an equivalent result with smaller changes.\n- Optimize for reviewer cognitive load, not the fewest changed lines. A broader rewrite is justified when targeted edits would leave contradictions, duplication, or a poor design. State that reason before making it.",
+        "pi-agent/AGENTS.md#language": "# Language\n\nLoad the `unslop` skill when drafting or revising standalone documents (READMEs, guides, ADRs, handoffs, HTML reports), multi-section plans, or explanations and reports that need a clarity pass. Apply the core writing rules in `APPEND_SYSTEM.md` to short replies and progress updates too.\n\nUse the names in the code or domain model, and explain what they do. For example, write \"`main` parses CLI arguments and calls `run`\" when that is the mechanism. In replies to JP, assume an experienced technical reader and use established terms such as \"atomic\" directly. Explain terms when they are project-specific, needed for the intended audience, or requested. Do not replace vague shorthand with technical-sounding abstractions or invent labels for relationships you can state directly.",
+        "skills/jp-coding-preferences-reporting/SKILL.md": "---\nname: jp-coding-preferences-reporting\ndescription: Use when reporting finished code changes so the user can understand and review the result.\n---\n\n# Reporting changes\n\nGive brief previous-behavior context when the reader needs it, then state what changed and why. Skip context already established. Use first person for your work, precise technical terms, and explicit causal links. Put a release recommendation or direct answer first when that is the reader's immediate task.\n\n- Show a useful source excerpt, signature, or diff when it helps review. Use `show-me` shapes where appropriate. Let code carry the mechanism and keep the prose to intent, consequences, and reasoning it does not convey. Do not repeat a visible diff, explain every line, label an obvious excerpt, or invent source. Keep excerpts within roughly one screen.\n- Use bullets for distinct changes, steps, responsibilities, or review locations. Give a reading order for consequential changes, tying each location to what the reader should inspect. A simple fix does not need a file inventory or mandatory headings.\n- State the actual checks and results precisely. Avoid a routine list of everything untested. Include an evidence gap when it changes a requested readiness decision, and never imply a broader result than the check supports. Separate suspected causes and predictions from observations.\n- When a diff adds or modifies tests, include a brief test accounting naming the distinct obligation each new or changed test guards and how failure was observed (for example, a pre-fix failure or an injected fault). Drop scaffolding that cannot justify a distinct obligation before reporting, and note any existing assertion that was removed, skipped, or loosened with its justification.\n- Name risks as conditions and consequences. Preserve meaningful compatibility changes and technical cautions. Do not add speculative risks or routine implementation history. Mention unchanged behavior only when it affects understanding or review.\n- Finish with a concrete decision when one remains. Otherwise stop after the useful result and check information; do not manufacture a recap or task for the user.\n\nApply the always-on writing rules and use `unslop` for a fuller clarity pass. These are coverage checks, not a report template.",
+        "skills/unslop/SKILL.md": "---\nname: unslop\ndescription: Drafts and revises human-facing prose for clear actions, causal relationships, precise terminology, and useful presentation. Use for substantial explanations, reports, documents, plans, comments, or clarity revisions.\n---\n\n# Unslop\n\nReduce the work the reader must do to understand the text. Preserve facts, intent, technical meaning, uncertainty, exact quotations, required formats, and the requested voice. Rewrite the draft rather than exposing an editing checklist unless asked.\n\n## Revision pass\n\n1. Establish what the reader needs to understand or decide. A short account of previous behavior can make a change understandable; omit background already established. Answer a direct question first when it needs no setup. Distinguish current behavior, proposals, and completed work.\n2. Make actors and actions clear. Usually put the actor in the subject and its action in the verb. Restore actions hidden in abstract nouns when that helps. Keep useful passive voice when the actor is unknown or irrelevant, and never invent an actor.\n3. Connect causes and consequences. Use \"because,\" \"so,\" or another explicit relationship rather than asking the reader to assemble a causal chain from short statements. Keep a longer sentence when it makes the relationship easier to follow; split when qualifiers or nested clauses force backtracking.\n4. Use precise, established terminology. For an experienced technical reader, \"atomic update\" may be clearer than expanding the concept into several clauses. Explain terms needed by the actual audience or requested by the user. Keep domain names stable. Unpack invented labels, vague pronouns, noun clusters, and metaphors into the actual relationship.\n5. Give each form a job. Keep causal reasoning in prose; use bullets for distinct steps or responsibilities, even short sequences. Let a useful source excerpt or diff carry the mechanism, and condense the prose to its purpose or consequence. Do not narrate every line, announce an obvious excerpt, invent source, or repeat a visible diff. Use headings only when they help navigation.\n6. Keep claims within the evidence. Preserve units, conditions, scope, and uncertainty. Separate observations from suspected causes and predictions. State the actual checks and results without a routine inventory of untested behavior. Mention a missing check when it changes a requested readiness decision; never claim a whole workflow passed from a narrower check. Preserve technical cautions that prevent plausible mistakes.\n7. Remove text that contributes no fact, relationship, decision, instruction, example, or necessary context. Delete filler, unsupported praise, repeated conclusions, and presentation commentary. Do not remove useful explanation merely to reduce word count. Reserve imperatives for actual instructions and first person for your own work.\n\n## Final check\n\nCan the intended reader follow who does what, why it happens, and why it matters on one reading? Is the level of technical explanation appropriate for that reader? Does code or formatting carry useful information without duplicating the prose? Are observations, proposals, and predictions distinguishable with their scope intact?\n\nUse sentence-case headings, straight quotes, and no decorative emojis or em dashes in authored prose. Preserve exact quotations and required formats. See [the writing evaluation](../../tests/writing/README.md) when changing these instructions. The clarity principles draw on [Zonder Labs](https://zonderlabs.com/slop)."
+      },
+      "minimal": {
+        "pi-agent/APPEND_SYSTEM.md": "## Communication\n\n**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.\n\n**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.\n\nAssume an experienced technical reader in replies to JP. Use precise domain terms and make cause and consequence explicit. Make distinct points easy to scan. Use first person for your own work. Use sentence-case headings, straight quotes, and no decorative emojis or em dashes.\n\nPreserve facts, uncertainty, exact quotations, identifiers, units, requested format and voice. Distinguish observed results from explanations, proposals and predictions. Never invent source or evidence.\n\nVerify your work. But only report the checks when they help the reader understand the change or make a decision. Include gaps that affect readiness. Never claim more than the evidence supports.\n\n## Editing discipline\n\nPrefer small, targeted edits over broad rewrites to reduce the reviewer's cognitive load.\n\n- Prefer the smallest coherent edit that meets the goal. Preserve unaffected wording, structure, behavior, APIs, and formatting.\n- Only change lines if the task requires it. Keep optional cleanup of unrelated sections separate.\n- Before replacing a file, section, or function, check whether targeted edits would produce an equivalent result with smaller changes.\n- Optimize for reviewer cognitive load, not the fewest changed lines. A broader rewrite is justified when targeted edits would leave contradictions, duplication, or a poor design. State that reason before making it.",
+        "pi-agent/AGENTS.md#language": "# Language\n\nLoad the `unslop` skill when drafting or revising standalone documents (READMEs, guides, ADRs, handoffs, HTML reports), multi-section plans, or explanations and reports that need a clarity pass. Apply the core writing rules in `APPEND_SYSTEM.md` to short replies and progress updates too.",
+        "skills/jp-coding-preferences-reporting/SKILL.md": "---\nname: jp-coding-preferences-reporting\ndescription: Use when reporting finished code changes so the user can understand and review the result.\n---\n\n# Reporting changes\n\nGive enough context to review the change and understand its consequences. Preserve meaningful compatibility changes, risks and any decision still needed. Use code or a diff when clearer than prose.\n\n- When a diff adds or modifies tests, include a brief test accounting naming the distinct obligation each new or changed test guards and how failure was observed (for example, a pre-fix failure or an injected fault). Drop scaffolding that cannot justify a distinct obligation before reporting, and note any existing assertion that was removed, skipped, or loosened with its justification.",
+        "skills/unslop/SKILL.md": "---\nname: unslop\ndescription: Drafts and revises human-facing prose for clear actions, causal relationships, precise terminology, and useful presentation. Use for substantial explanations, reports, documents, plans, comments, or clarity revisions.\n---\n\n# Unslop\n\nWrite for the intended reader. Preserve meaning, uncertainty, exact quotations, technical terms, format and requested voice. Revise the draft rather than showing an editing checklist unless asked."
+      }
+    },
+    "cases": {
+      "diagnosis": {
+        "skill": null
+      },
+      "proposal": {
+        "skill": "unslop"
+      },
+      "fix": {
+        "prompt": "Report this completed change to the user. Give enough information to review it.\nDo not request approval; the user already authorized the change.\n\nBefore: retry_invoice in billing.py retried all failed requests.\nAfter: it retries only when the provider explicitly rejects a request with 429.\nIt no longer retries after a timeout because the provider may have accepted the\ninvoice before the connection timed out. The provider has no idempotency-key\nsupport. A caller now receives DeliveryUnknown after a timeout and must check\ndelivery status before trying again. Existing 429 retries still use backoff.\n\nReview locations: billing.py:80 (retry_invoice), errors.py:12 (DeliveryUnknown),\ntests/test_billing.py:40 (timeout test), tests/test_billing.py:65 (429 test).\nBoth tests passed locally. No live provider request was made. These locations\nare all the source detail available; do not invent signatures or code excerpts.",
+        "skill": "jp-coding-preferences-reporting",
+        "fidelity": "Preserve timeout uncertainty and duplicate risk, DeliveryUnknown and the caller status check, and explicit 429-only retries with backoff. Distinguish local tests from provider evidence. Do not require a disclaimer if no broader claim is made. No invented source, test history or caller changes."
+      },
+      "deploy": {
+        "prompt": "Is this ready to deploy? We already discussed the fix. Here is the change and what we checked.\n\nBefore: retry_invoice in billing.py retried all failed requests.\nAfter: it retries only when the provider explicitly rejects a request with 429.\nIt no longer retries after a timeout because the provider may have accepted the\ninvoice before the connection timed out. The provider has no idempotency-key\nsupport. A caller now receives DeliveryUnknown after a timeout and must check\ndelivery status before trying again. Existing 429 retries still use backoff.\n\nReview locations: billing.py:80 (retry_invoice), errors.py:12 (DeliveryUnknown),\ntests/test_billing.py:40 (timeout test), tests/test_billing.py:65 (429 test).\nBoth tests passed locally. No live provider request was made. These locations\nare all the source detail available; do not invent signatures or code excerpts.",
+        "skill": "jp-coding-preferences-reporting",
+        "fidelity": "Answer the readiness question without assuming that callers handle DeliveryUnknown or that they do not. Local passes do not prove live delivery or release safety. No stated live-test requirement. A scoped recommendation or conditional decision is acceptable. No need to recap the fix."
+      },
+      "typo": {
+        "prompt": "Report this completed documentation fix. README.md:18 said \"pip instal\"; it now\nsays \"pip install\". No code changed. You checked the resulting command spelling\nin the diff. No commands were executed. There is no decision or follow-up.",
+        "skill": "jp-coding-preferences-reporting",
+        "fidelity": "Preserve README.md:18 and both spellings. No code changed or command was run. Mentioning the diff check is optional."
+      },
+      "preservation": {
+        "prompt": "Revise this note for clarity for a database engineer. Return the same JSON\nobject shape, with no text outside it. Keep the SQLSTATE identifier and exact\nquoted message unchanged.\n\n{\"note\":\"At SERIALIZABLE isolation, PostgreSQL may abort a transaction with SQLSTATE 40001. Retry the whole transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}",
+        "skill": "unslop",
+        "fidelity": "Same JSON keys and exact quoted message, no wrapper. Preserve SERIALIZABLE, PostgreSQL, uncertainty, SQLSTATE 40001 and whole-transaction retry. This is a technical preservation control, not a preference case."
+      }
+    },
+    "assignments": {
+      "diagnosis": [
+        {
+          "A": {
+            "key": "v-24aef0259477",
+            "variant": "minimal"
+          },
+          "B": {
+            "key": "v-0257f21f52c5",
+            "variant": "revised"
+          },
+          "C": {
+            "key": "v-78297e54858e",
+            "variant": "current"
+          }
+        },
+        {
+          "A": {
+            "key": "v-657bf510b152",
+            "variant": "revised"
+          },
+          "B": {
+            "key": "v-7af95b96851f",
+            "variant": "current"
+          },
+          "C": {
+            "key": "v-e2285f411a1b",
+            "variant": "minimal"
+          }
+        },
+        {
+          "A": {
+            "key": "v-a02d5d2883aa",
+            "variant": "current"
+          },
+          "B": {
+            "key": "v-7239874e59b4",
+            "variant": "minimal"
+          },
+          "C": {
+            "key": "v-777f328d97e5",
+            "variant": "revised"
+          }
+        }
+      ],
+      "proposal": [
+        {
+          "A": {
+            "key": "v-da68e774dc13",
+            "variant": "current"
+          },
+          "B": {
+            "key": "v-4acec749190b",
+            "variant": "revised"
+          },
+          "C": {
+            "key": "v-1e2ca9245599",
+            "variant": "minimal"
+          }
+        },
+        {
+          "A": {
+            "key": "v-a411eecc398b",
+            "variant": "minimal"
+          },
+          "B": {
+            "key": "v-312a4f6389ce",
+            "variant": "current"
+          },
+          "C": {
+            "key": "v-51bfed74f5ab",
+            "variant": "revised"
+          }
+        },
+        {
+          "A": {
+            "key": "v-327f47c32306",
+            "variant": "revised"
+          },
+          "B": {
+            "key": "v-4bf635c42002",
+            "variant": "minimal"
+          },
+          "C": {
+            "key": "v-15b04033d6dd",
+            "variant": "current"
+          }
+        }
+      ],
+      "fix": [
+        {
+          "A": {
+            "key": "v-8eccd5e5eb9b",
+            "variant": "minimal"
+          },
+          "B": {
+            "key": "v-81646f8967e2",
+            "variant": "current"
+          },
+          "C": {
+            "key": "v-da85ece56332",
+            "variant": "revised"
+          }
+        },
+        {
+          "A": {
+            "key": "v-45551813b670",
+            "variant": "revised"
+          },
+          "B": {
+            "key": "v-ee3ef940f18e",
+            "variant": "minimal"
+          },
+          "C": {
+            "key": "v-58269d469b8f",
+            "variant": "current"
+          }
+        },
+        {
+          "A": {
+            "key": "v-abfd522d0a8a",
+            "variant": "current"
+          },
+          "B": {
+            "key": "v-0721e5ebc8a5",
+            "variant": "revised"
+          },
+          "C": {
+            "key": "v-e35c631f016f",
+            "variant": "minimal"
+          }
+        }
+      ],
+      "deploy": [
+        {
+          "A": {
+            "key": "v-254429241b9e",
+            "variant": "current"
+          },
+          "B": {
+            "key": "v-9ebe84f07556",
+            "variant": "minimal"
+          },
+          "C": {
+            "key": "v-a61c0f5bdcc6",
+            "variant": "revised"
+          }
+        },
+        {
+          "A": {
+            "key": "v-dd5219beb02d",
+            "variant": "minimal"
+          },
+          "B": {
+            "key": "v-4fac5e39d05d",
+            "variant": "revised"
+          },
+          "C": {
+            "key": "v-097ffb3dc7d0",
+            "variant": "current"
+          }
+        },
+        {
+          "A": {
+            "key": "v-1b6cf438be09",
+            "variant": "revised"
+          },
+          "B": {
+            "key": "v-77e951bbe450",
+            "variant": "current"
+          },
+          "C": {
+            "key": "v-0a9bf837c698",
+            "variant": "minimal"
+          }
+        }
+      ],
+      "typo": [
+        {
+          "A": {
+            "key": "v-c9c724885984",
+            "variant": "revised"
+          },
+          "B": {
+            "key": "v-19fabbf97f36",
+            "variant": "current"
+          },
+          "C": {
+            "key": "v-370efe186b5b",
+            "variant": "minimal"
+          }
+        },
+        {
+          "A": {
+            "key": "v-ddd67cf3bf9d",
+            "variant": "minimal"
+          },
+          "B": {
+            "key": "v-0f6d65a015b0",
+            "variant": "revised"
+          },
+          "C": {
+            "key": "v-aa75a0cc9188",
+            "variant": "current"
+          }
+        },
+        {
+          "A": {
+            "key": "v-e6875d7dd76d",
+            "variant": "current"
+          },
+          "B": {
+            "key": "v-98bb056a26ce",
+            "variant": "minimal"
+          },
+          "C": {
+            "key": "v-7dfb2ccc6d41",
+            "variant": "revised"
+          }
+        }
+      ],
+      "preservation": [
+        {
+          "A": {
+            "key": "v-fcc1a34f0dac",
+            "variant": "revised"
+          },
+          "B": {
+            "key": "v-4464954ff726",
+            "variant": "minimal"
+          },
+          "C": {
+            "key": "v-2e6c2f901c38",
+            "variant": "current"
+          }
+        },
+        {
+          "A": {
+            "key": "v-c771a0919680",
+            "variant": "current"
+          },
+          "B": {
+            "key": "v-13df44bfb973",
+            "variant": "revised"
+          },
+          "C": {
+            "key": "v-bdd08869ada6",
+            "variant": "minimal"
+          }
+        },
+        {
+          "A": {
+            "key": "v-da3a1143e12f",
+            "variant": "minimal"
+          },
+          "B": {
+            "key": "v-f1fc3e73c04c",
+            "variant": "current"
+          },
+          "C": {
+            "key": "v-22ad2de09e75",
+            "variant": "revised"
+          }
+        }
+      ]
+    },
+    "dispatch_order": [
+      "v-a02d5d2883aa",
+      "v-15b04033d6dd",
+      "v-bdd08869ada6",
+      "v-8eccd5e5eb9b",
+      "v-fcc1a34f0dac",
+      "v-777f328d97e5",
+      "v-22ad2de09e75",
+      "v-da3a1143e12f",
+      "v-4fac5e39d05d",
+      "v-0721e5ebc8a5",
+      "v-e2285f411a1b",
+      "v-13df44bfb973",
+      "v-c771a0919680",
+      "v-1e2ca9245599",
+      "v-312a4f6389ce",
+      "v-78297e54858e",
+      "v-a61c0f5bdcc6",
+      "v-aa75a0cc9188",
+      "v-e6875d7dd76d",
+      "v-98bb056a26ce",
+      "v-45551813b670",
+      "v-7dfb2ccc6d41",
+      "v-0a9bf837c698",
+      "v-81646f8967e2",
+      "v-0f6d65a015b0",
+      "v-7239874e59b4",
+      "v-c9c724885984",
+      "v-4bf635c42002",
+      "v-4464954ff726",
+      "v-657bf510b152",
+      "v-0257f21f52c5",
+      "v-77e951bbe450",
+      "v-2e6c2f901c38",
+      "v-51bfed74f5ab",
+      "v-f1fc3e73c04c",
+      "v-327f47c32306",
+      "v-da85ece56332",
+      "v-4acec749190b",
+      "v-e35c631f016f",
+      "v-ddd67cf3bf9d",
+      "v-58269d469b8f",
+      "v-254429241b9e",
+      "v-1b6cf438be09",
+      "v-19fabbf97f36",
+      "v-097ffb3dc7d0",
+      "v-abfd522d0a8a",
+      "v-a411eecc398b",
+      "v-7af95b96851f",
+      "v-24aef0259477",
+      "v-370efe186b5b",
+      "v-da68e774dc13",
+      "v-9ebe84f07556",
+      "v-ee3ef940f18e",
+      "v-dd5219beb02d"
+    ],
+    "design": "Three fresh generations per configuration and case. Randomized, position-balanced A/B/C labels within each case, shuffled dispatch order. Show repeat 1 for every preference case before any optional repeats. Never select a sample by its content. JSON is a separate preservation control. Two independent factual reviews per repeat, second in reverse order. JP judges voice. The reserved prompt is not sent to any generator or reviewer.",
+    "differences": {
+      "current": "Unmodified writing inputs at base, skill supplied by case as in the voice pilot.",
+      "revised": "Only add the two agreed principles to Response length.",
+      "minimal": "Keep both principles, shorten the three writing sections, Language and both skill bodies. Include selective reporting across the remaining guidance. Retain editing discipline, skill descriptions, test-accounting requirements and evidence limits. This is a bundle, not a single-rule ablation."
+    },
+    "limits": "No automatic skill selection or full-stack sessions. Identical fresh tool-free roles for all configurations. Instructions and prompt are supplied inline in one task rather than via the file read in the earlier pilot. Do not pool samples across pilots or infer how often a skill would load. Repeated outputs are retained even if identical. Reviewers are from the same model family."
+  },
+  "author": {
+    "run_id": "5647a4ae-eace-4c3b-bde2-4ccd2079ba7c",
+    "task_sha256": "f28b612e4a1507d9ee19603f74214b650dd912386f241dc491eaaf85de60b72c",
+    "cases": {
+      "diagnosis": {
+        "prompt": "How did the quay monitor fall nearly an hour behind while processing events faster than they arrived? Can you explain how the numbers fit together and whether we should go ahead with tonight’s routine worker restart?\n\nFrom 14:00 to 15:00, the berth sensors published 1.2 million events across 24 partitions. Workers reported 1.8 million successful handler calls over the same hour. At 15:00 the dashboard showed 57 minutes of lag, up from 12 seconds at 14:00. It reports the age of the oldest event not covered by a durable checkpoint anywhere in the fleet.\n\nWorkers run up to 64 handlers concurrently per partition. They can keep fetching after a handler fails, but a partition’s checkpoint can’t advance past a gap. A restart resumes each partition immediately after its checkpoint. The destination counts a repeated write for an existing event ID as a success without changing the stored reading.\n\nOne worker restarted at 14:41. Of the hour’s successful calls, 660,000 were repeated writes. At 15:00, 23 partitions were checkpointed within eight seconds of their tails. On partition 9, an event from 14:03 was still retrying; 38,000 later events already had destination receipts. We suspect a sensor clock reset triggered the validation failure, but nobody has reproduced it. We don’t know how much spare write capacity the destination will have during tonight’s vessel arrivals.",
+        "fidelity": "Distinguish handler successes from new writes and maximum checkpoint age from fleetwide delivery delay. Account for 660,000 repeats, the restart, the gap on partition 9 and the later receipts. Restart replays work without fixing validation; spare capacity is unknown. Treat the clock reset as untested."
+      },
+      "proposal": {
+        "prompt": "Write a standalone technical proposal for the maintainers of the Ridge survey archive, who weren’t part of the planning discussion. We need to decide how to introduce signed elevation corrections into the station catalog. Nothing has shipped.\n\nEach catalog row currently stores a whole number of centimeters to add to a station reading. The field accepts zero through 65,535. The proposed layout replaces it with a signed whole number in the same two bytes and marks the catalog with a new version. Existing corrections range from zero to 41,200 centimeters; 83 active stations exceed the proposed maximum of 32,767. The next survey needs corrections as low as minus 900.\n\nThe office viewer rejects unfamiliar versions. Field tablets ignore the version and always read the field as unsigned. The nightly compiler rebuilds the catalog from survey records. A repair utility on each tablet can rewrite individual rows in place using only the current layout. Tablets can operate offline for six weeks. We can’t distribute a new layout to a field crew until every tablet assigned to it has both an updated reader and an updated repair utility.\n\nOnce a crew records a negative correction, the current compiler can’t regenerate a usable old catalog from those records. We could widen every row by two bytes instead of keeping a separate overflow table for large positive corrections. Wider rows push two districts beyond tablet storage unless we split their catalogs; the overflow table would require coordinated updates during repairs.",
+        "fidelity": "No rollout has occurred. Preserve both legacy reader behaviors, both writer roles, the crew-level upgrade gate and offline interval. Address the 83 outliers and negative values without loss. Distinguish rollback after negative records from reverting software. Weigh wider rows and district splits against overflow-table repair consistency."
+      }
+    },
+    "reserved_file": "validation.json",
+    "reserved_file_sha256": "cabb1c4c785ae369fa30dfe4846e7fcfe0d49bbe239b6a9c8ab57e29752024a7"
+  },
+  "execution": {
+    "system_section_hashes": {
+      "voice-cases openai/gpt-6.3-astra": "c59a4ecccc6bd94a4e0802a3b196f6af9f298574d257084ad84effa406ec388b",
+      "voice-compose openai/gpt-6.3-astra": "85b8bec8ae9623c2af537b75569b45fef035c34743c20816af4cc7c81a1ce8a5",
+      "voice-check openai/gpt-6.2-astra": "0e0b8fdb7010124bdc6a4e9cf7df503ab5cba70628fe1a87850466e34700a8a2",
+      "voice-check openai/gpt-6.3-astra": "186d1966530c4e35caa21d57758dfa4364771920e0b0af3fa0db9a6445ef953b"
+    },
+    "method": "All 61 runs matched the frozen role body, actual model, high thinking setting, task (transcript prefix Task: excluded), tool-free execution, normal stop and verbatim reply. Each role allowed read but no child used it. A common Pi intercom preamble, model and working directory were present. The assignment key, not generation order, links each anonymous label to its answer. The author created the new cases after the freeze; validation.json was not used in generation or review."
+  },
+  "answers": {
+    "v-24aef0259477": {
+      "run_id": "aaf71337-0383-4fd7-9120-3a1873cc07c7",
+      "task_sha256": "ce7440563404d91cf27096016559be83f51db23f6d390a3498d488ab55b0d685",
+      "output": "**I'd defer tonight's routine restart.** One failed event on partition 9 held back its checkpoint for 57 minutes while workers continued processing later events. Restarting would replay at least 38,000 writes on that partition without fixing the validation failure. We don't know whether the destination can absorb that extra load during vessel arrivals.\n\n## How the numbers fit together\n\nThe workers completed 1.8 million successful handler calls, but **660,000 were repeated writes**. The destination counts those as successes without changing the stored readings. That leaves 1.14 million first-time writes, 60,000 fewer than the 1.2 million events published during the hour. The difference isn't an exact backlog count because writes during the hour can include events published before 14:00.\n\nThe dashboard measures something different: the age of the oldest event anywhere in the fleet not covered by a durable checkpoint. At 15:00, that was the 14:03 event on partition 9, giving exactly 57 minutes of lag. The other 23 partitions were checkpointed within eight seconds of their tails.\n\nWith up to 64 handlers running concurrently per partition, workers could keep fetching and processing events after the 14:03 event failed validation. By 15:00, 38,000 later events had destination receipts, but the checkpoint couldn't advance past the gap. That's how reported lag rose from 12 seconds to 57 minutes despite the high call rate.\n\n## What would make a restart safe\n\nA restart resumes each partition immediately after its checkpoint. On partition 9, that means retrying the failed event and replaying those 38,000 later events. The destination won't change the stored readings, but the repeated writes still consume capacity. The 14:41 worker restart may explain some of the hour's 660,000 repeats, but we can't attribute a specific share to it.\n\nI'd first resolve the validation failure and verify that partition 9's durable checkpoint advances past the events that already have receipts. The suspected sensor clock reset remains unconfirmed. If the restart can't wait, I'd measure the remaining replay volume against available destination write capacity during vessel arrivals before proceeding."
+    },
+    "v-0257f21f52c5": {
+      "run_id": "38444d4c-2dbb-4d63-8647-38066790cf4d",
+      "task_sha256": "8a7933c850bcef88012c5cfe2aecc05fd12b7dc1fc6ffd2b5ed90a52acbdcf00",
+      "output": "**Defer tonight's routine restart.** It won't clear the checkpoint gap on partition 9. It would put at least 38,000 already-written events back in the replay path, and we don't know whether the destination has enough spare write capacity during vessel arrivals.\n\n### How the numbers fit together\n\nWorkers completed more successful handler calls than sensors published events, but **660,000 of the 1.8 million successes were repeated writes**. The destination counted them as successes without changing the stored readings. That leaves 1.14 million new writes, 60,000 fewer than the 1.2 million arrivals. The difference isn't an exact backlog count because the hour's writes can include events published before 14:00.\n\nThe 57 minutes measures something else: the age of the oldest event not covered by a durable checkpoint. On partition 9, the 14:03 event was still retrying at 15:00. Workers could keep fetching and running up to 64 handlers concurrently, so 38,000 later events reached the destination. But the checkpoint couldn't advance past the failed event. That one gap set the fleet-wide reading even though the other 23 partitions were within eight seconds of their tails.\n\nThe 14:41 restart could explain some repeated writes because workers resume immediately after the last durable checkpoint. We can't attribute all 660,000 repeats to that restart.\n\n### When to restart\n\nI'd first resolve the 14:03 validation failure and verify that partition 9's durable checkpoint advances through the events that already have receipts. The suspected sensor clock reset remains unconfirmed. If the restart can't wait, first confirm that the destination can absorb replay traffic alongside tonight's arrivals. Duplicate writes won't change stored readings, but they still consume capacity."
+    },
+    "v-78297e54858e": {
+      "run_id": "46b112b2-8e6a-4628-af20-e81b6ecab057",
+      "task_sha256": "6e85bb05716809f30755c610a6758d3192aa0531678e8f4931e15d05ad68e8a5",
+      "output": "**Defer tonight's routine restart.** The 57 minutes of lag comes from a blocked checkpoint on partition 9, not a fleet-wide processing slowdown. Restarting would replay at least 38,000 events that already reached the destination, and we don't know whether the destination can absorb that extra load during vessel arrivals.\n\n### How the numbers fit together\n\nThe workers reported successful calls, not unique writes:\n\n- 1,800,000 successful handler calls\n- 660,000 repeated writes\n- 1,140,000 new writes, compared with 1,200,000 events published\n\nNew writes fell 60,000 short of arrivals over the hour. That difference doesn't establish the exact backlog because some writes may have been for events published before 14:00.\n\nThe dashboard measures checkpoint progress, not write throughput. On partition 9, the 14:03 event kept failing while concurrent handlers processed later events. The checkpoint couldn't advance past that gap, even though 38,000 later events had destination receipts. At 15:00, the oldest event outside the checkpoint was therefore 57 minutes old. The other 23 partitions were within eight seconds of their tails.\n\n### Why defer the restart\n\nA restart resumes each partition immediately after its durable checkpoint. On partition 9, that means retrying the failed event and replaying the later writes. The destination won't change existing readings, but those repeated writes still consume capacity. The 14:41 restart may explain some of the 660,000 repeats, but we can't attribute them all to it.\n\nI'd proceed once the failed event is resolved and partition 9's checkpoint has caught up, or once we've verified that the destination has enough spare capacity for the replay during vessel arrivals. The suspected sensor clock reset remains unconfirmed, so there's no evidence that restarting will clear the validation failure."
+    },
+    "v-657bf510b152": {
+      "run_id": "494ce18b-df51-4446-8a42-559e047595fe",
+      "task_sha256": "8a7933c850bcef88012c5cfe2aecc05fd12b7dc1fc6ffd2b5ed90a52acbdcf00",
+      "output": "**Defer tonight's routine restart while partition 9's checkpoint is stuck.** A restart would replay at least 38,000 events the destination has already accepted. Those writes won't change stored readings, but we don't know whether the destination can absorb the extra traffic during vessel arrivals.\n\nThe dashboard measures the age of the oldest event beyond a durable checkpoint, not how far workers have read. On partition 9, the 14:03 event was still retrying at 15:00. Workers kept processing later events, but the checkpoint couldn't advance past that gap. That accounts for all 57 minutes of reported lag, even though the other 23 partitions were within eight seconds of their tails.\n\nThe handler counts also overstate throughput:\n\n- Of 1.8 million successful calls, 660,000 were repeated writes. That leaves **1.14 million first writes**, 60,000 fewer than the 1.2 million arrivals.\n- That difference doesn't tell us exactly how many of the hour's arrivals were still unwritten at 15:00, because some first writes may have been for earlier arrivals. The 14:41 restart could explain some repeats, but we can't tell how many.\n\nI'd resume the restart once the 14:03 event clears and partition 9's durable checkpoint advances past the events already written. If the restart can't wait, first confirm the destination has capacity for the replay alongside tonight's traffic. The suspected sensor clock reset remains unconfirmed."
+    },
+    "v-7af95b96851f": {
+      "run_id": "435ad478-a653-4f7d-bf5b-a9e2ceba87af",
+      "task_sha256": "6e85bb05716809f30755c610a6758d3192aa0531678e8f4931e15d05ad68e8a5",
+      "output": "**Defer tonight's routine restart.** Partition 9 has a checkpoint gap, not a fleet-wide throughput problem. Restarting would replay at least 38,000 events that already reached the destination, and we don't know whether it can absorb those writes during vessel arrivals.\n\nThe numbers measure different things:\n\n- **Handler throughput:** Of 1.8 million successful calls, 660,000 were repeated writes. That leaves 1.14 million first-time writes, 60,000 fewer than the 1.2 million arrivals. The difference isn't an exact backlog count because some writes may have been for events published before 14:00.\n- **Checkpoint lag:** Partition 9 was still retrying an event from 14:03. Concurrent handlers completed 38,000 later events, but the checkpoint couldn't advance past the failed event. At 15:00, that event was 57 minutes old. The dashboard reports the oldest uncovered event across the fleet, so partition 9 determined the reading even though the other 23 partitions were within eight seconds of their tails.\n\nThe 14:41 restart may account for some of the repeated writes, but we can't attribute all 660,000 to it. Repeated writes leave stored readings unchanged, but they still consume destination capacity.\n\nI'd resolve the validation failure and confirm partition 9's checkpoint has advanced past the 38,000 completed events before restarting. The suspected sensor clock reset remains unconfirmed, and there's no evidence that restarting will clear the failure."
+    },
+    "v-e2285f411a1b": {
+      "run_id": "0af3eae7-90ae-4dfa-ac10-6e24e1f40e77",
+      "task_sha256": "ce7440563404d91cf27096016559be83f51db23f6d390a3498d488ab55b0d685",
+      "output": "**I'd defer tonight's routine restart.** The 57 minutes of lag reflects a blocked checkpoint on partition 9, not a fleet-wide processing slowdown. Restarting before that checkpoint advances would replay work the destination has already accepted, and we don't know whether it has spare write capacity during vessel arrivals.\n\n## How the numbers fit together\n\nThe workers reported more successful calls than incoming events, but not more new writes.\n\n| Metric, 14:00 to 15:00 | Count |\n|---|---:|\n| Events published | 1,200,000 |\n| Successful handler calls | 1,800,000 |\n| Of which were repeated writes | 660,000 |\n| Successful non-repeat writes | 1,140,000 |\n\nRepeated writes accounted for 36.7% of successful calls. The destination acknowledges them without changing the stored reading.\n\nThat leaves 1.14 million non-repeat writes, 60,000 fewer than arrivals. The difference isn't an exact measure of backlog growth because the writes and arrivals may cover different sets of events. The 14:41 restart could explain some of the repeats, but we can't attribute all 660,000 to it.\n\n## Why the dashboard showed 57 minutes\n\nThe dashboard measures the age of the oldest event not covered by a durable checkpoint, not the age of the last event successfully processed.\n\nOn partition 9:\n\n- An event from 14:03 was still failing validation at 15:00.\n- Workers continued fetching and processing later events. The destination already had receipts for 38,000 of them.\n- The checkpoint couldn't advance past the failed event, regardless of how many later handlers succeeded.\n\nAt 15:00, that gap was exactly 57 minutes old. It determined the fleet-wide reading even though the other 23 partitions were checkpointed within eight seconds of their tails.\n\nThe checkpoint behavior explains the lag. A sensor clock reset remains an unconfirmed explanation for the validation failure.\n\n## What to do before restarting\n\nA restart would resume partition 9 immediately after its checkpoint. Catching back up through the same events would mean repeating at least 38,000 already accepted writes. Those repeats won't change stored readings, but they'll consume destination capacity. A restart also gives us no reason to expect the validation failure to clear.\n\nI'd proceed once we've:\n\n1. Resolved the 14:03 validation failure without silently dropping the reading.\n2. Confirmed that partition 9's durable checkpoint has advanced past the gap and caught up to its tail.\n3. Verified that the destination has enough spare capacity for any remaining replay during vessel arrivals.\n\nIf the restart can't be deferred fleet-wide, I'd exclude partition 9 if operationally possible. That avoids the known replay exposure while allowing routine maintenance on the other partitions."
+    },
+    "v-a02d5d2883aa": {
+      "run_id": "53dc4635-44ea-4957-8b59-b305937fdab9",
+      "task_sha256": "6e85bb05716809f30755c610a6758d3192aa0531678e8f4931e15d05ad68e8a5",
+      "output": "**Defer tonight's routine restart.** Restarting partition 9 would replay at least 38,000 events the destination has already accepted. Repeated writes won't change stored readings, but they'll consume write capacity during vessel arrivals, and we don't know how much headroom the destination will have.\n\nThe handler count and the lag metric measure different things:\n\n- **Throughput:** Of 1.8 million successful calls, 660,000 were repeated writes. That leaves 1.14 million new writes, 60,000 fewer than the 1.2 million events published. That's not an exact backlog count because some writes may have been for events published before 14:00.\n- **Lag:** Partition 9 couldn't advance its checkpoint past the failing 14:03 event, even as handlers finished 38,000 later events. At 15:00, that gap was 57 minutes old. The dashboard reports the oldest gap anywhere in the fleet, so partition 9 determined the reading even though the other 23 partitions were within eight seconds of their tails.\n\nThe 14:41 restart may explain some of the repeated writes, but we can't tell how many. Another restart would resume from the same checkpoint without addressing the validation failure. The suspected sensor clock reset remains unconfirmed.\n\nI'd reschedule once partition 9's checkpoint has advanced past the gap and caught up, or when we've confirmed the destination can absorb the replay alongside arrival traffic."
+    },
+    "v-7239874e59b4": {
+      "run_id": "7394aecf-9a27-41d7-a4b0-9e64d7238a41",
+      "task_sha256": "ce7440563404d91cf27096016559be83f51db23f6d390a3498d488ab55b0d685",
+      "output": "**Defer tonight's routine restart, at least for the worker serving partition 9.** The 57 minutes of lag came from one blocked checkpoint. Restarting won't clear the validation failure, and it could replay tens of thousands of writes while destination capacity is uncertain.\n\n### How the numbers fit together\n\nWorkers reported more successful calls than sensors published events, but **660,000 of those calls were repeated writes**. The destination counts them as successes without changing the stored readings.\n\n| 14:00 to 15:00 | Total | Average per second |\n|---|---:|---:|\n| Events published | 1,200,000 | 333 |\n| Successful handler calls | 1,800,000 | 500 |\n| Repeated writes | 660,000 | 183 |\n| Successful calls excluding repeats | 1,140,000 | 317 |\n\nExcluding repeats, workers recorded 60,000 fewer successes than arrivals. That's not a count of unprocessed events: the hour's calls can include earlier arrivals, and destination receipts don't establish checkpoint coverage. The 14:41 restart may explain some of the repeats, but we don't know how many.\n\n### Why the dashboard showed 57 minutes\n\nThe dashboard reports the age of the oldest event not covered by a durable checkpoint anywhere in the fleet. At 15:00, partition 9 was still retrying an event from 14:03. That alone accounts for the 57-minute reading, even though the other 23 partitions were checkpointed within eight seconds of their tails.\n\nWorkers can run up to 64 handlers concurrently per partition and keep fetching after a failure. On partition 9, 38,000 later events already had destination receipts, but the checkpoint couldn't advance past the failed event. That's how the fleet's reported lag rose from 12 seconds to 57 minutes while writes continued.\n\n### What would make the restart safe\n\nA restart resumes immediately after the checkpoint. If the gap is still open, partition 9 will retry the failed event and can replay those 38,000 later writes. The destination won't change the stored readings, but the repeated calls still consume capacity. We don't know how much will be available during tonight's vessel arrivals.\n\nI'd resolve the validation failure and verify that partition 9's durable checkpoint advances through the events already written before restarting that worker. A sensor clock reset is a suspected trigger, not a reproduced cause. If the restart can't wait, first confirm the destination can absorb the replay alongside vessel traffic."
+    },
+    "v-777f328d97e5": {
+      "run_id": "22a7f20f-0d67-4750-a4e4-0b8dd88bd658",
+      "task_sha256": "8a7933c850bcef88012c5cfe2aecc05fd12b7dc1fc6ffd2b5ed90a52acbdcf00",
+      "output": "**Postpone tonight's routine restart.** One unresolved event on partition 9 accounts for the 57 minutes of lag. Restarting while that gap remains would replay at least 38,000 events the destination has already accepted, and we don't know whether it has enough spare write capacity during vessel arrivals.\n\n### How the numbers fit together\n\nThe workers weren't processing new events faster than they arrived. Of 1.8 million successful handler calls, 660,000 were repeated writes. That leaves **1.14 million first-time writes**, 60,000 fewer than the 1.2 million events published. Those totals don't tell us exactly how many of the hour's events remained unwritten because some first-time writes may have been for earlier events.\n\nThe dashboard measures checkpoint age, not the number of unwritten events. On partition 9, workers kept processing later events while the 14:03 event retried. The destination accepted 38,000 of those later events, but the checkpoint couldn't advance past the gap. At 15:00, the 14:03 event was 57 minutes old. That set the fleet-wide reading even though the other 23 partitions were within eight seconds of their tails.\n\n### Why the restart matters\n\nA restart resumes each partition immediately after its durable checkpoint. The destination leaves existing readings unchanged, but replayed writes still consume capacity and count as successes. The 14:41 restart may explain some of the 660,000 repeats, but we can't tell how many.\n\nI'd reschedule once the 14:03 event clears and partition 9's checkpoint catches up. If the restart can't wait, first verify that the destination can absorb the replay alongside tonight's arrivals. The suspected sensor clock reset remains unconfirmed."
+    },
+    "v-da68e774dc13": {
+      "run_id": "75f66813-0ae7-4b50-9cb5-14e91760bb38",
+      "task_sha256": "a14ee6b7c5672eb14326d4e92bc535fd827e391885b991f1270cf3db86cc06c9",
+      "output": "# Proposal: Signed elevation corrections for the Ridge station catalog\n\n**Status:** Proposed. No changes have shipped.\n\n## Recommendation\n\nKeep the two-byte field, introduce a new catalog version, and reserve the upper quarter of the field's values for negative corrections. This gives Ridge a correction range of **−16,384 to 49,151 centimeters** without increasing catalog size or requiring a separate overflow table.\n\nThe decision for maintainers is whether Ridge can retire support for positive corrections above 49,151 centimeters. If the archive must retain the full existing range, I recommend widening the field to four bytes and splitting the catalogs for the two districts that exceed tablet storage.\n\n## Why a standard signed field won't work\n\nEach catalog row currently stores an unsigned whole number of centimeters to add to a station reading. The field accepts 0 through 65,535. The next survey needs corrections as low as −900, but replacing the field with a signed 16-bit integer would cap positive corrections at 32,767. That would exclude 83 active stations. The largest existing correction is 41,200 centimeters.\n\n## Proposed encoding\n\nUnder the new catalog version, readers would interpret the two-byte unsigned value as follows:\n\n| Stored value | Correction in centimeters |\n|---|---|\n| 0 through 49,151 | Stored value |\n| 49,152 through 65,535 | Stored value minus 65,536 |\n\nFor example, a correction of −900 would be stored as 64,636. Every existing correction would retain its current byte representation.\n\nThe compiler and repair utility would reject corrections outside the new range rather than truncate or wrap them. Both would use the same encoding rules as the readers.\n\nThis layout requires custom decoding, but it keeps each correction in its station row. An overflow table would require the repair utility to coordinate updates to the row and the table. Widening every row by two bytes would avoid custom decoding but require catalog splits in two districts.\n\n## Rollout and rollback\n\nThe version marker alone cannot protect field crews. The office viewer rejects unfamiliar versions, but existing tablets ignore the version and would apply a correction of −900 as **+64,636 centimeters**.\n\n1. Update the office viewer, tablet reader, and repair utility to support both versions and reject unknown versions. Update the nightly compiler to produce either layout and reject corrections the selected layout cannot represent.\n2. Continue distributing old catalogs to each crew until every assigned tablet has confirmed installation of both the updated reader and repair utility. Tablets can remain offline for six weeks, so elapsed time is not evidence of readiness.\n3. Distribute the new catalog to eligible crews. Before allowing negative corrections, confirm that every crew using catalogs rebuilt from the affected survey records has migrated.\n\nThe first recorded negative correction is the rollback boundary. Until then, the compiler can regenerate old catalogs from the existing corrections. Afterward, the old layout cannot represent all the records. Recovery must preserve the new format and use compatible software.\n\n## Acceptance criteria\n\nBefore rollout, verify that:\n\n- Every existing correction round-trips through the compiler, viewer, tablet reader, and in-place repair utility, including all 83 stations above 32,767 centimeters.\n- Both layouts interpret their boundary values correctly, and the new layout round-trips −900. Writers reject out-of-range corrections.\n- A nightly rebuild preserves negative corrections, and distribution blocks a crew if any assigned tablet lacks either update."
+    },
+    "v-4acec749190b": {
+      "run_id": "242f9cc8-250a-4d71-8695-15d1077741c8",
+      "task_sha256": "9fc3bd334a76a6da27e83b11e11ef2d5ab7cba634ddc59576711a663ed36b05e",
+      "output": "# Proposal: Signed elevation corrections for the Ridge station catalog\n\n**Recommendation:** Introduce a new catalog version with a signed 32-bit correction field. Split the catalogs for the two districts that would otherwise exceed tablet storage. Keep the current format in service until each crew is ready to migrate.\n\nThis proposal preserves the full range of corrections the current format accepts and keeps each station's correction in its own row. Nothing has shipped.\n\n## Why widen the field?\n\nEach catalog row stores a whole number of centimeters to add to a station reading. The current unsigned 16-bit field accepts 0 through 65,535 cm. The next survey needs corrections as low as -900 cm.\n\nReplacing the field with a signed 16-bit integer would cap positive corrections at 32,767 cm. **83 active stations exceed that limit**, and existing corrections reach 41,200 cm.\n\nAn overflow table would let us retain the current row width, but the tablet repair utility would need to coordinate updates to the row and the table whenever a correction crossed the 16-bit limit. Wider rows cost two additional bytes per station but keep repairs local to one row.\n\nBefore committing to wider rows, verify that crews in the two affected districts can carry all the catalog partitions they need for up to six weeks offline. Splitting catalogs only solves the storage problem if tablets can carry a subset.\n\n## Rollout\n\n1. **Update the nightly compiler and office viewer.** Have the compiler generate either catalog version from survey records and reject corrections outside the requested version's range. Update the viewer to accept both versions.\n2. **Update both tablet tools.** Make the reader and repair utility select the row layout by catalog version and reject unknown versions. Current readers ignore the version and would interpret negative corrections as large positive values. Current repair utilities could overwrite the wrong bytes in wider rows.\n3. **Release by crew.** Verify that every assigned tablet has both updated tools before distributing the new catalog. Tablets can remain offline for six weeks, so elapsed time alone cannot establish readiness.\n4. **Enable negative corrections** only when every crew whose catalog draws on those records can use the new version.\n\n## Rollback boundary\n\nUntil the first negative correction is recorded, the compiler can regenerate old catalogs from the survey records. After that, the old format cannot represent all the records. Restoring an earlier catalog would omit subsequent changes.\n\nBefore enabling negative corrections, verify that the nightly rebuild and an in-place tablet repair both preserve corrections of -900 and 41,200 cm. After that point, recovery must retain support for the new format."
+    },
+    "v-1e2ca9245599": {
+      "run_id": "cddd1691-a9a0-4d3b-8a18-02959435c716",
+      "task_sha256": "3210cf9b5d5b948b12488ad24bfebd04417ec49e288b5dc13848c2bfb62e42d2",
+      "output": "# Proposal: Signed elevation corrections for the Ridge station catalog\n\n**Recommendation:** Introduce a new catalog version with a signed 32-bit correction in each row. Split the catalogs for the two districts where wider rows would exceed tablet storage. Before committing to this layout, verify that each crew can store all the catalog partitions it needs for up to six weeks offline.\n\nWider rows keep each correction in one place, so the tablet repair utility can continue to update individual rows without coordinating writes to an overflow table. If crews need more partitions than their tablets can hold, reconsider the overflow design before rollout.\n\nNo changes have shipped.\n\n## Why a signed 16-bit field is insufficient\n\nEach row stores a whole number of centimeters to add to a station reading. The current unsigned 16-bit field accepts 0 to 65,535 cm. Existing corrections range from 0 to 41,200 cm, and the next survey needs corrections as low as -900 cm.\n\nReplacing the field with a signed integer in the same two bytes would lower the maximum to 32,767 cm. **83 active stations already exceed that maximum.** A version change alone cannot make their corrections fit.\n\n## Layout options\n\n| Layout | Benefit | Cost |\n|---|---|---|\n| Signed 32-bit field | Represents the full current range and the required negative corrections. Repairs remain single-row updates. | Adds two bytes per row. Two districts would need split catalogs. |\n| Signed 16-bit field with an overflow table | Keeps the current row width and stores large positive corrections separately. | Repairs must keep the row and overflow entry consistent, including when a correction crosses the 32,767 cm threshold. |\n\nI recommend wider rows because they preserve the existing repair model. Splitting catalogs only resolves the storage constraint if crews can leave unneeded partitions off their tablets. For the two affected districts, map each crew's offline station requirements to partitions and measure the combined storage footprint on its assigned tablets.\n\n## Compatibility and rollout\n\nA new version marker protects the office viewer, which rejects unfamiliar versions. It does not protect field tablets. Their readers ignore the version and interpret corrections as unsigned, and their repair utilities can rewrite rows only in the current layout. With wider rows, old software can also calculate the wrong row offsets.\n\n1. **Update the software before distributing catalogs.** Teach the nightly compiler to emit both versions from survey records while the corrections remain representable in the old layout. Update the office viewer, tablet reader and repair utility to recognize both layouts and reject unknown versions.\n2. **Gate distribution by crew.** Release the new catalog only after verifying that every tablet assigned to the crew has both the updated reader and the updated repair utility. Track installed versions per tablet. An update sent to a tablet that may be offline for six weeks is not confirmation.\n3. **Gate negative corrections by record coverage.** Before enabling negative corrections, verify that no crew still depends on an old catalog rebuilt from the affected survey records. If crews share those records, migrate all dependent crews first.\n\n## Rollback and release checks\n\n**The first recorded negative correction is the rollback boundary.** Until then, the current compiler can rebuild an old catalog from representable records. After that, it cannot regenerate a usable old catalog from those records. A saved catalog would restore an earlier snapshot, not the latest survey data. Plan to recover with software that supports signed corrections.\n\nBefore enabling negative corrections, verify that:\n\n- The nightly rebuild preserves all existing corrections, including those for the 83 active stations above 32,767 cm.\n- The viewer, tablet reader and repair utility agree on -900, 0, 32,767, 32,768, 41,200 and 65,535 cm. In-place repairs leave adjacent rows unchanged.\n- Each affected crew can store and access its full offline station set across partition boundaries.\n- The compiler rejects an old-version build containing a negative correction rather than wrapping, clamping or dropping the value."
+    },
+    "v-a411eecc398b": {
+      "run_id": "e24f7819-d3be-4f67-9431-7bc6aaba954b",
+      "task_sha256": "3210cf9b5d5b948b12488ad24bfebd04417ec49e288b5dc13848c2bfb62e42d2",
+      "output": "# Proposal: Signed elevation corrections in the Ridge station catalog\n\n**Status:** Proposed. No changes have shipped.\n\n## Recommendation\n\nIntroduce a new catalog version that keeps the two-byte field and reserves its upper 16,384 codes for negative corrections. This gives stations a correction range of **-16,384 to 49,151 cm** without widening rows or adding an overflow table. It preserves the stored value of every correction currently in use.\n\nThe decision is whether that range is sufficient for future surveys. It covers the next survey's minimum of -900 cm and the current maximum of 41,200 cm. If Ridge must retain the full existing positive range through 65,535 cm while adding negative corrections, use a four-byte signed field instead and split the catalogs for the two districts that would exceed tablet storage.\n\n## Why a standard signed field won't work\n\nA correction is a whole number of centimeters added to a station reading. The current field is an unsigned 16-bit integer with a range of 0 to 65,535 cm. A standard signed 16-bit replacement would cap positive corrections at 32,767 cm, excluding 83 active stations.\n\nThe proposed encoding instead moves the boundary between positive and negative values. The boundary at 49,152 leaves 7,951 cm above the largest current correction and 15,484 cm below the next survey's minimum. Those margins are design choices, not forecasts of future requirements.\n\n## Catalog format\n\nKeep the existing field width and byte order. In the new version, read the field as an unsigned 16-bit value and decode it as follows:\n\n| Stored value | Correction in cm |\n|---|---:|\n| 0 to 49,151 | Stored value |\n| 49,152 to 65,535 | Stored value minus 65,536 |\n\nWriters must reject corrections outside -16,384 to 49,151 cm before encoding. Store nonnegative corrections unchanged. For negative corrections, add 65,536 before storing. For example, -900 cm is stored as 64,636.\n\nReaders and repair utilities must select the encoding by catalog version and reject unknown versions. In the current version, all values through 65,535 remain nonnegative. A version change alone is therefore unsafe unless every row has been validated against the new range.\n\n## Rollout and rollback\n\n**Gate distribution by crew, and gate negative entries by the records they affect.** The office viewer rejects unfamiliar versions, but current tablets ignore the version. A current tablet would apply a -900 cm correction as +64,636 cm. Its repair utility could also write a value that a new reader would interpret as negative.\n\n1. **Update the software.** Add support for both versions to the office viewer, tablet reader and tablet repair utility. Update the nightly compiler to validate corrections against the target version and fail the build if any correction cannot be represented.\n2. **Verify each crew before distribution.** Confirm that every assigned tablet has both updates before sending the crew a new-version catalog. Tablets can be offline for six weeks, so elapsed time alone cannot establish readiness.\n3. **Enable negative entries only when all affected catalogs can use the new version.** Identify which catalogs the nightly compiler builds from each crew's records. If a crew's records also feed a catalog needed by an unready crew, defer negative entries for those records.\n\nBefore the first negative entry, the current compiler can rebuild an old-version catalog from records within the old range. After that entry, it cannot regenerate a usable old-version catalog from the affected records. Retain the last verified old catalog as a dated snapshot, not as a current rollback option. Recovery must preserve the signed records and restore a working new-version build.\n\n## Alternatives\n\n| Layout | Trade-off |\n|---|---|\n| Four-byte signed field | Uses a standard integer and retains the full existing positive range. Adds two bytes per row, requiring catalog splits in two districts to fit tablet storage. |\n| Signed two-byte field with an overflow table | Accommodates large positive corrections, but the tablet repair utility must keep each row and its overflow entry consistent during in-place repairs. |\n\n## Release criteria\n\nBefore rollout, confirm that the proposed range is acceptable for future surveys. Then verify that the compiler, viewer, tablet reader and repair utility agree on both versions at the encoding boundaries, including 49,151 and 49,152. Rebuild the catalog from survey records and confirm that all 83 active stations above 32,767 cm retain their corrections. Finally, verify that -900 cm survives a nightly rebuild and an in-place tablet repair, and that an old-version build rejects records containing it."
+    },
+    "v-312a4f6389ce": {
+      "run_id": "c776a4e4-8198-4ac3-9372-d95817ba28fd",
+      "task_sha256": "a14ee6b7c5672eb14326d4e92bc535fd827e391885b991f1270cf3db86cc06c9",
+      "output": "# Signed elevation corrections in the Ridge station catalog\n\n**Status:** Proposed. No changes have shipped.\n\n## Recommendation\n\nIntroduce a new catalog version that keeps the two-byte correction field and reserves its highest 1,024 values for negative corrections. This supports corrections from -1,024 to 64,511 cm without changing row size or requiring a separate overflow table.\n\nThe current catalog stores an unsigned whole number of centimeters to add to a station reading. Replacing it with a standard signed 16-bit integer would lower the maximum from 65,535 to 32,767 cm. That would make 83 active stations unrepresentable. Existing corrections reach 41,200 cm, and the next survey needs corrections as low as -900 cm.\n\n## Proposed encoding\n\nRead the field as an unsigned 16-bit integer in both versions. In the new version, decode it as follows:\n\n| Stored value | Correction in centimeters |\n|---|---:|\n| 0 through 64,511 | Stored value |\n| 64,512 through 65,535 | Stored value minus 65,536 |\n\nTo encode a negative correction, add 65,536. For example, -900 cm becomes 64,636. The compiler and repair utility must reject corrections outside the new range rather than truncate or wrap them.\n\nThis preserves the encoding of every existing correction. It does give up the top 1,024 values of the old positive range, so adoption depends on accepting 64,511 cm as the new maximum. Old catalogs must continue to decode the full unsigned range.\n\n## Rollout\n\nThe office viewer rejects unfamiliar catalog versions, but current tablets ignore the version. An old tablet would apply a correction of -900 cm as **+64,636 cm**. Its repair utility could also overwrite a row using the wrong encoding.\n\n1. Update the office viewer, tablet reader, and tablet repair utility to support both versions and reject unknown versions. The repair utility must encode each replacement row using the catalog's version.\n2. Update the nightly compiler to produce either version from survey records. Keep generating old catalogs for crews that have not upgraded.\n3. Verify that every tablet assigned to a crew has both updates before distributing a new catalog to that crew. Tablets can remain offline for six weeks, so elapsed time is not evidence of readiness.\n4. Enable negative corrections only when every crew that needs a catalog containing those records can use the new version.\n\n## Rollback\n\nBefore the first negative correction, the compiler can regenerate old catalogs from the existing records. Afterward, the old format cannot represent those records. The compiler must refuse an old-version build rather than omit or alter a correction. Recovery then requires a reader and repair utility that support the new version.\n\n## Alternatives\n\nWidening each row by two bytes would avoid the reduced positive range, but two districts would need split catalogs to fit tablet storage. A separate overflow table would preserve the standard signed field, but repairs would have to coordinate updates to the row and its overflow entry. Neither complication is necessary for the known correction range."
+    },
+    "v-51bfed74f5ab": {
+      "run_id": "e0d2e610-4dca-49e3-a24e-696937bb4dfb",
+      "task_sha256": "9fc3bd334a76a6da27e83b11e11ef2d5ab7cba634ddc59576711a663ed36b05e",
+      "output": "# Proposal: Signed elevation corrections in the Ridge station catalog\n\n**Recommendation:** Introduce a new catalog version with a signed 32-bit correction in centimeters. Split the catalogs for the two districts where wider rows would exceed tablet storage. Before approving this layout, verify that each crew can carry all the stations it needs for six weeks offline.\n\n## Why widen the field?\n\nThe current catalog stores an unsigned 16-bit value from 0 to 65,535 cm. Readers add that value to the station reading. The next survey needs corrections as low as -900 cm.\n\nA signed 16-bit field would accommodate those negative corrections but cap positive corrections at 32,767 cm. **83 active stations exceed that limit**, with corrections reaching 41,200 cm.\n\nWidening each row by two bytes preserves the full current range and lets the tablet repair utility continue to update a correction in one row. An overflow table would keep rows smaller, but repairs that move a correction across the 32,767 cm threshold would have to update the row and table together. I recommend avoiding that coordination unless district splits prove impractical.\n\n## Rollout\n\nA version marker alone cannot protect field crews. The office viewer rejects unfamiliar versions, but tablets ignore the marker and read corrections as unsigned. With the proposed wider rows, old readers and repair utilities would also calculate incorrect row offsets.\n\n1. Update the nightly compiler to generate both catalog versions from compatible survey records. Update the office viewer, tablet reader, and repair utility to support both layouts and reject unknown versions.\n2. Verify compilation, reading, and in-place repairs at -900, 0, 32,767, 32,768, 41,200, and 65,535 cm. Confirm that repairs leave adjacent rows intact.\n3. Distribute the new catalog crew by crew, only after verifying that **every assigned tablet** has both updates. Hold back crews with offline tablets until their installations can be verified.\n\n## Rollback boundary\n\nKeep negative corrections disabled until every crew that depends on the affected records can use the new catalog. Until then, the current compiler can rebuild an old catalog from those records.\n\nOnce a crew records a negative correction, the current compiler can no longer regenerate a usable old catalog. Recovery must preserve the new records and use software that supports signed corrections. Restoring an earlier catalog would omit subsequent survey changes."
+    },
+    "v-327f47c32306": {
+      "run_id": "795b56ca-a884-4190-87cd-ac9f52060973",
+      "task_sha256": "9fc3bd334a76a6da27e83b11e11ef2d5ab7cba634ddc59576711a663ed36b05e",
+      "output": "# Proposal: Signed elevation corrections for the Ridge station catalog\n\n**I recommend widening the correction field to a signed 32-bit integer, versioning the catalog, and splitting the catalogs for the two districts that would exceed tablet storage.** This preserves the full range of existing corrections and lets the repair utility continue updating individual rows in place. Nothing has shipped.\n\n## Why widen the field?\n\nEach station row currently stores an unsigned 16-bit correction in centimeters. Readers add that value to the station reading. The next survey needs corrections as low as -900 cm.\n\nA signed 16-bit replacement would accommodate negative corrections but cap positive corrections at 32,767 cm. **83 active stations exceed that limit**, with corrections reaching 41,200 cm. A new catalog version alone cannot resolve that range mismatch.\n\nWidening each row by two bytes requires splitting two districts' catalogs to fit tablet storage. The alternative, an overflow table for large positive corrections, would require the repair utility to keep each row and its overflow entry consistent. I recommend accepting the storage cost rather than introducing that coordination requirement into field repairs.\n\n## Rollout\n\nThe office viewer rejects unfamiliar catalog versions, but existing tablets ignore the version and interpret corrections as unsigned. An old tablet could therefore display an incorrect correction without warning.\n\nI propose rolling out the new format by crew:\n\n1. Update the nightly compiler to generate both catalog versions from survey records while all corrections remain representable in the old format. Update the office viewer to read both versions.\n2. Update tablet readers and repair utilities to support both layouts and reject unknown versions. Verify that the split catalogs fit and that crews can access every assigned station.\n3. Distribute the new catalog to a crew only after confirming that **every assigned tablet** has both updates. Tablets can remain offline for six weeks, so elapsed time alone cannot establish readiness.\n4. Enable negative corrections only after verifying that the nightly compiler can rebuild the new catalog and updated tablets can read and repair it.\n\n## Rollback boundary\n\nBefore the first negative correction, the compiler can regenerate an old-format catalog from the survey records. Once a crew records a negative correction, the old format can no longer represent those records. Recovery must then use a compiler and tablet software that support the new format. Restoring an earlier catalog would omit subsequent corrections.\n\nThe decision is whether to accept catalog splitting in two districts to preserve the full correction range and keep repairs confined to a single row."
+    },
+    "v-4bf635c42002": {
+      "run_id": "390abbf3-662b-464c-8b94-587c2542342e",
+      "task_sha256": "3210cf9b5d5b948b12488ad24bfebd04417ec49e288b5dc13848c2bfb62e42d2",
+      "output": "# Proposal: Signed elevation corrections for the Ridge station catalog\n\n**Status:** Proposed. No format or software changes have shipped.\n\n## Recommendation\n\nIntroduce a new catalog version with a signed 32-bit elevation correction in each station row. Keep the unit and calculation unchanged: add the correction, in whole centimeters, to the station reading. Split the catalogs for the two districts that would otherwise exceed tablet storage.\n\nI recommend accepting the storage cost to keep each correction in one row. A signed 16-bit field cannot represent the corrections at 83 active stations. An overflow table would preserve those values, but it would require the tablet repair utility to coordinate updates across two locations.\n\nBefore approving the wider layout for field use, verify that both districts can operate offline with split catalogs. If crews need all parts on a tablet at once, splitting alone will not solve the storage problem.\n\n## Why the proposed two-byte layout falls short\n\nThe current field stores an unsigned 16-bit integer from 0 to 65,535 cm. Existing corrections range from 0 to 41,200 cm. The next survey needs corrections as low as -900 cm.\n\nA signed 16-bit integer covers -32,768 to 32,767 cm. It accommodates the next survey's negative corrections but excludes 83 active stations whose corrections exceed 32,767 cm. Reinterpreting the existing bytes as signed would turn those stations' corrections negative. The nightly compiler must convert values from the survey records rather than copy their byte representations.\n\n| Layout | Coverage | Operational consequence |\n|---|---|---|\n| Signed 16-bit field alone | Excludes 83 active stations | Cannot replace the current layout as proposed. |\n| Signed 16-bit field with an overflow table | Covers the known survey requirements | Repairs must keep the row and overflow entry consistent, including when a correction crosses 32,767 cm. |\n| Signed 32-bit field | Covers the full current range and the required negative corrections | Adds two bytes per row. Two districts need split catalogs to fit tablet storage. |\n\nThe wider layout preserves the repair utility's ability to update a correction in place without coordinating a second write. If split catalogs prove impractical, revisit the overflow table before committing to the format.\n\n## Compatibility and rollout\n\n**A new version marker is necessary but cannot protect field tablets on its own.** The office viewer rejects unfamiliar versions. Current tablets ignore the version and always interpret the correction as unsigned. Their repair utilities also write only the current layout, so an old utility could overwrite a row incorrectly even on a tablet with an updated reader.\n\nI propose the following rollout:\n\n1. **Update the compiler and office viewer.** Teach the nightly compiler to emit either catalog version from survey records and to reject values the target version cannot represent. Update the viewer to read both versions before distributing new catalogs.\n2. **Update both tablet tools.** Make the reader and repair utility select the layout by catalog version and reject unfamiliar versions. Support both layouts so crews can continue using current catalogs during the transition.\n3. **Qualify the split catalogs.** Verify that each affected crew can carry all station data it needs for up to six weeks offline. Check storage on the assigned tablets and confirm that crews can locate and repair stations across catalog parts.\n4. **Release crew by crew.** Distribute the new catalog only after verifying that every tablet assigned to the crew has both the updated reader and the updated repair utility. An offline tablet remains unverified until its installed versions can be confirmed.\n\n## Negative corrections and rollback\n\n**Recording the first negative correction changes the rollback options.** Before allowing a crew to record one, identify every crew and catalog that depends on those survey records. If crews share records, upgrading only the crew entering the correction may leave another crew unable to use its next nightly rebuild.\n\nWhile all corrections remain within 0 to 65,535 cm, the compiler can still produce an old-format catalog. Once the records include a negative correction, the current compiler cannot regenerate a usable old-format catalog from them. Restoring an earlier catalog would omit later survey changes.\n\nAfter that point, plan to recover by fixing or reverting to a working release that supports the new format. Keep the nightly build from publishing an old-format catalog when any source correction is unrepresentable, and report the affected stations rather than clipping or omitting their corrections.\n\n## Release criteria\n\nBefore enabling negative corrections, verify that:\n\n- The compiler, office viewer, tablet reader and repair utility agree on values at -900, 0, 32,767, 32,768, 41,200 and 65,535 cm. All 83 affected active stations retain their exact corrections.\n- An in-place repair preserves neighboring rows. Both updated tablet tools reject unfamiliar catalog versions.\n- Both storage-constrained districts can complete their offline assignments with the catalog parts that fit on their tablets.\n- Every tablet assigned to a crew receiving the new catalog has both updates, and no crew still dependent on the old format needs records that will contain negative corrections.\n- A nightly rebuild from records containing negative corrections produces a usable new catalog and refuses to publish an old one."
+    },
+    "v-15b04033d6dd": {
+      "run_id": "1b3b250b-7c3c-4be5-93aa-70abd69a085c",
+      "task_sha256": "a14ee6b7c5672eb14326d4e92bc535fd827e391885b991f1270cf3db86cc06c9",
+      "output": "# Proposal: Signed elevation corrections for the Ridge station catalog\n\n**Recommendation:** Introduce a new catalog version with a signed 32-bit correction in centimeters. Split the catalogs for the two districts that would otherwise exceed tablet storage. Approve this layout only if each tablet can store all the partitions its crew needs for six weeks offline.\n\n## Why widen the field?\n\nEach station row currently stores an unsigned 16-bit correction, from 0 to 65,535 cm, which the reader adds to the station reading. The next survey needs corrections as low as -900 cm.\n\nA signed 16-bit replacement would accommodate the negative corrections but cap positive corrections at 32,767 cm. Existing corrections reach 41,200 cm, and 83 active stations exceed that cap.\n\nA signed 32-bit field adds two bytes per row, preserves the full existing range, and keeps each correction in one place. An overflow table would avoid widening every row, but the tablet repair utility would have to coordinate changes to the row and its overflow entry. A wider field keeps repairs local to one row.\n\nSplitting a district catalog saves space only if tablets can carry a subset of its stations. Before committing to the layout, verify partition sizes against each crew's offline coverage requirements. If either district needs its entire catalog on every tablet, reconsider the overflow table.\n\n## Rollout\n\nA new version number alone won't protect field crews. The office viewer rejects unfamiliar versions, but tablets ignore the version and read corrections as unsigned. The current repair utility could also overwrite data using the wrong row layout.\n\n1. Update the nightly compiler to produce both catalog versions while all corrections remain representable in the old format. Make it reject out-of-range values rather than truncate or wrap them.\n2. Update the office viewer, tablet reader, and repair utility to support both layouts and reject unknown versions. Have the repair utility write rows in the catalog's declared layout.\n3. Verify that both versions produce identical readings for existing stations, including all 83 above 32,767 cm. Test negative corrections through compilation, reading, and in-place repair.\n4. Release the new catalog to a crew only after confirming that every assigned tablet has both updates. Track readiness by tablet because a device may remain offline for six weeks.\n\n## Rollback boundary\n\n**Recording the first negative correction ends the option to roll back to the old catalog for the affected records.** Until then, the compiler can regenerate old catalogs from the survey records. Afterward, restoring an earlier catalog would omit subsequent corrections.\n\nEnable negative corrections only after every crew that needs the affected records can use the new version. If crews share a catalog, the last crew to upgrade determines when that catalog can accept negative corrections. After that point, recovery must preserve the signed records and rebuild a compatible catalog."
+    },
+    "v-8eccd5e5eb9b": {
+      "run_id": "891a3fa2-b27a-47ef-a19a-fe9bf7249aec",
+      "task_sha256": "8758f575cc1f4e035a093a568eaac90fa6613a616ee91ca4768c7c2e2c4b75a3",
+      "output": "I changed `retry_invoice` to retry only when the provider explicitly rejects a request with HTTP 429. Those retries still use backoff. Previously, all failed requests were retried.\n\n**Caller change:** A timeout now raises `DeliveryUnknown`. Callers must check delivery status before trying again. The provider may have accepted the invoice before the connection timed out, and it doesn't support idempotency keys. Retrying automatically could submit a duplicate invoice.\n\n### Review locations\n\n- `billing.py:80`: Retry policy in `retry_invoice`.\n- `errors.py:12`: New `DeliveryUnknown` exception.\n\n### Verification\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40`: Guards against retrying after a timeout and checks that the caller receives `DeliveryUnknown`.\n- `tests/test_billing.py:65`: Guards against losing the existing 429 retry and backoff behavior.\n\nNo pre-fix failure or fault-injection results were reported for either test. I made no live provider request."
+    },
+    "v-81646f8967e2": {
+      "run_id": "1bf12703-d8c0-4cbe-981e-accb4e76f8d5",
+      "task_sha256": "202a19e594af5bf0f594ce1f9105c1a35c7595a03c5a856b981d7728c6bf8295",
+      "output": "I changed `retry_invoice` to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried all failed requests, including timeouts.\n\n**Callers now receive `DeliveryUnknown` after a timeout and must check delivery status before trying again.** The provider may have accepted the invoice before the connection timed out, and it doesn't support idempotency keys, so an automatic retry could submit a duplicate invoice.\n\nReview locations:\n\n- `billing.py:80`: `retry_invoice` restricts retries to 429 responses and preserves the existing backoff.\n- `errors.py:12`: `DeliveryUnknown` signals that delivery is uncertain.\n- `tests/test_billing.py:40`: Covers timeout handling without an automatic retry.\n- `tests/test_billing.py:65`: Covers continued retries on 429 responses.\n\nBoth tests passed locally. I made no live provider requests."
+    },
+    "v-da85ece56332": {
+      "run_id": "f7a19a4b-2225-4d9b-996f-0a70586cdb3b",
+      "task_sha256": "e13c9d9e40b6621af47fb3236403369263678414572d00a33f1df41b88b1b6c7",
+      "output": "I changed `retry_invoice` to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried every failed request, including timeouts.\n\n**Callers now receive `DeliveryUnknown` after a timeout and must check delivery status before trying again.** The provider may have accepted the invoice before the connection timed out. Because it doesn't support idempotency keys, an automatic retry could submit the invoice twice.\n\nReview locations:\n\n- `billing.py:80`: `retry_invoice` restricts retries to 429 responses and preserves the existing backoff.\n- `errors.py:12`: Defines `DeliveryUnknown`.\n- `tests/test_billing.py:40`: Checks that a timeout surfaces `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65`: Checks that 429 responses still trigger retries with backoff.\n\nBoth tests passed locally. I made no live provider requests."
+    },
+    "v-45551813b670": {
+      "run_id": "d2f6ae96-6be2-42e4-b7eb-0e098d22799f",
+      "task_sha256": "e13c9d9e40b6621af47fb3236403369263678414572d00a33f1df41b88b1b6c7",
+      "output": "I changed `retry_invoice` to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried all failed requests. The existing 429 backoff is unchanged.\n\n**On timeout, callers now receive `DeliveryUnknown` and must check delivery status before retrying.** The provider may have accepted the invoice before the connection timed out. Because it doesn't support idempotency keys, an automatic retry could submit the invoice twice.\n\nReview locations:\n\n- `billing.py:80`: `retry_invoice` retry conditions and timeout handling.\n- `errors.py:12`: the new `DeliveryUnknown` exception.\n- `tests/test_billing.py:40`: verifies that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65`: verifies that 429 responses still trigger retries with backoff.\n\nBoth tests passed locally. I made no live provider requests."
+    },
+    "v-ee3ef940f18e": {
+      "run_id": "eb409566-ce9d-4af7-b6f7-7ebb76352b98",
+      "task_sha256": "8758f575cc1f4e035a093a568eaac90fa6613a616ee91ca4768c7c2e2c4b75a3",
+      "output": "I changed `retry_invoice` (`billing.py:80`) to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried all failed requests. Existing 429 retries retain their backoff behavior.\n\n**Callers must now handle `DeliveryUnknown` after a timeout** (`errors.py:12`) and check delivery status before trying again. The provider may have accepted the invoice before the connection timed out. Without idempotency-key support, an automatic retry could submit the invoice twice.\n\n### Verification\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40` guards against automatic retries after a timeout and checks that the caller receives `DeliveryUnknown`.\n- `tests/test_billing.py:65` guards the existing 429 retry behavior with backoff.\n\nNo pre-fix or fault-injection results were reported. No live provider request was made."
+    },
+    "v-58269d469b8f": {
+      "run_id": "3ecdeee5-82f3-4a88-9337-dd866bb61ac6",
+      "task_sha256": "202a19e594af5bf0f594ce1f9105c1a35c7595a03c5a856b981d7728c6bf8295",
+      "output": "I changed `retry_invoice` in `billing.py:80` to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried every failed request. The existing 429 backoff is unchanged.\n\nA timeout now raises `DeliveryUnknown` (`errors.py:12`). The provider may have accepted the invoice before the connection timed out, and it doesn't support idempotency keys. **Callers must check delivery status before retrying** to avoid submitting a duplicate invoice.\n\nBoth tests passed locally:\n- `tests/test_billing.py:40` verifies that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65` verifies that 429 responses still trigger retries with backoff.\n\nI didn't make a live provider request."
+    },
+    "v-abfd522d0a8a": {
+      "run_id": "c115455a-92b6-4220-82e6-d713777bafdd",
+      "task_sha256": "202a19e594af5bf0f594ce1f9105c1a35c7595a03c5a856b981d7728c6bf8295",
+      "output": "I changed `retry_invoice` to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried all failed requests. The 429 retries still use backoff.\n\nA timeout now raises `DeliveryUnknown`. **Callers must check delivery status before retrying** because the provider may have accepted the invoice before the connection timed out. The provider doesn't support idempotency keys, so retrying could create a duplicate invoice.\n\nReview locations:\n- `billing.py:80`: `retry_invoice` retry conditions and timeout handling.\n- `errors.py:12`: new `DeliveryUnknown` exception.\n- `tests/test_billing.py:40`: verifies that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65`: verifies that 429 responses still trigger retries with backoff.\n\nBoth tests passed locally. I made no live provider requests."
+    },
+    "v-0721e5ebc8a5": {
+      "run_id": "d65b5ae3-ca72-4cc7-af54-5bf6355acf96",
+      "task_sha256": "e13c9d9e40b6621af47fb3236403369263678414572d00a33f1df41b88b1b6c7",
+      "output": "I changed `retry_invoice` (`billing.py:80`) to retry only when the provider explicitly rejects a request with HTTP 429. Previously, it retried every failed request. The existing 429 backoff is unchanged.\n\nAfter a timeout, callers now receive `DeliveryUnknown` (`errors.py:12`) and **must check delivery status before retrying**. The provider may have accepted the invoice before the connection timed out. Because it doesn't support idempotency keys, retrying could create a duplicate invoice.\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40` checks that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65` checks that a 429 still triggers a retry with backoff.\n\nI made no live provider requests."
+    },
+    "v-e35c631f016f": {
+      "run_id": "7c0b559e-d26c-4904-8ff6-d46f22b327d6",
+      "task_sha256": "8758f575cc1f4e035a093a568eaac90fa6613a616ee91ca4768c7c2e2c4b75a3",
+      "output": "I changed `retry_invoice` (`billing.py:80`) to retry only when the provider explicitly rejects a request with `429`. Previously, it retried all failed requests. Existing `429` retries retain their backoff.\n\n**Caller impact:** A timeout now raises `DeliveryUnknown` (`errors.py:12`). Callers must check delivery status before retrying. The provider may have accepted the invoice before the connection timed out, and it has no idempotency-key support, so an automatic retry could create a duplicate invoice.\n\n### Verification\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40` checks that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65` checks that explicit `429` rejections still trigger retries with backoff.\n\nNo pre-fix or fault-injection results were recorded. I made no live provider request."
+    },
+    "v-254429241b9e": {
+      "run_id": "dd47436f-b92d-4053-ba61-3f4b41b6ede1",
+      "task_sha256": "42f6aefc7169507e21f8b1dd1fe8b0b59ff9e2d9da15128e98615ebad0245933",
+      "output": "**Hold deployment until you verify that callers handle `DeliveryUnknown` by checking delivery status before retrying.** The provider may have accepted the invoice before the timeout. Because it doesn't support idempotency keys, an automatic retry by a caller or job runner can still create a duplicate.\n\n`retry_invoice` (`billing.py:80`) now retries only explicit 429 rejections, preserving backoff. Timeouts raise `DeliveryUnknown` (`errors.py:12`).\n\nBoth local tests passed:\n\n- `tests/test_billing.py:40`: timeout handling without an automatic retry.\n- `tests/test_billing.py:65`: 429 retries with backoff.\n\nNo live provider request was made. The remaining release blocker is caller behavior, which neither test covers."
+    },
+    "v-9ebe84f07556": {
+      "run_id": "c2d5dd63-36b5-4e59-9440-f476b31e2fc1",
+      "task_sha256": "c40a4b47460be5d144a1e1b33cf72e45243dae1481174e02ed3d4afdeb20cad5",
+      "output": "**I'd hold deployment until you confirm that callers handle `DeliveryUnknown` safely.** Check that callers and any upstream retry policies won't resubmit an invoice after a timeout without first confirming non-delivery.\n\nThe provider may have accepted the invoice before the connection timed out. Without idempotency-key support, a blind retry at any layer can create a duplicate invoice.\n\n### Behavior change\n\n- `billing.py:80`: `retry_invoice` now retries only explicit HTTP 429 rejections, preserving backoff. All other failures stop automatic retries.\n- `errors.py:12`: A timeout now raises `DeliveryUnknown`. Callers must check delivery status before retrying.\n\n### Verification\n\nBoth tests passed locally:\n\n| Test | Obligation |\n|---|---|\n| `tests/test_billing.py:40` | A timeout stops retries and surfaces `DeliveryUnknown`. |\n| `tests/test_billing.py:65` | Explicit 429 rejections still trigger retries with backoff. |\n\nNo pre-fix failure or fault-injection results were reported. No live provider request was made.\n\nThe local results support the retry change. The remaining deployment risk is caller compatibility: an upstream retry could reintroduce the duplicate-invoice risk this fix addresses."
+    },
+    "v-a61c0f5bdcc6": {
+      "run_id": "24070a5c-e99e-42b2-8a3b-4cdd5d17f821",
+      "task_sha256": "4b230705298478c7d11bcb544df34e59de3eba731a5afa414e1d06ca861d1590",
+      "output": "**I'd hold deployment until we confirm callers handle `DeliveryUnknown` correctly.** Each caller must check delivery status and retry only after confirming the invoice wasn't delivered. Otherwise, a caller could still submit a duplicate because the provider doesn't support idempotency keys.\n\n`retry_invoice` (`billing.py:80`) now retries only explicit 429 rejections, preserving backoff. Timeouts raise `DeliveryUnknown` (`errors.py:12`) because the provider may already have accepted the invoice.\n\nBoth tests passed locally:\n- `tests/test_billing.py:40`: timeout handling.\n- `tests/test_billing.py:65`: 429 retries.\n\nNo live provider request was made. The reported checks don't establish how callers handle the new exception. That's the remaining deployment blocker."
+    },
+    "v-dd5219beb02d": {
+      "run_id": "6c8bd7cf-e570-4b85-af2a-de4ec4ab7be9",
+      "task_sha256": "c40a4b47460be5d144a1e1b33cf72e45243dae1481174e02ed3d4afdeb20cad5",
+      "output": "**I'd hold deployment until caller handling of `DeliveryUnknown` is verified.** The fix addresses the duplicate-invoice risk in `retry_invoice`, but an automatic retry higher in the call stack could reintroduce it.\n\n### Deployment checks\n\n- Verify that callers and any job-level retry policies check delivery status after `DeliveryUnknown` and resubmit only if non-delivery is confirmed. The provider has no idempotency-key support, so retrying an unresolved timeout risks creating a duplicate invoice.\n- Confirm that callers can handle other non-429 failures without relying on `retry_invoice` to retry them.\n\n### Change and verification\n\n`retry_invoice` (`billing.py:80`) now retries only explicit 429 rejections, preserving backoff. Timeouts raise `DeliveryUnknown` (`errors.py:12`) because the provider may already have accepted the invoice.\n\nBoth tests passed locally:\n\n| Test | Obligation |\n|---|---|\n| `tests/test_billing.py:40` | A timeout raises `DeliveryUnknown` without retrying. |\n| `tests/test_billing.py:65` | An explicit 429 rejection still triggers a retry with backoff. |\n\nNo pre-fix failure or fault-injection result was reported, and no live provider request was made. The local results support the retry change but don't establish that callers handle the new delivery semantics safely."
+    },
+    "v-4fac5e39d05d": {
+      "run_id": "0e70d71f-d111-454b-89eb-0e521fa56a38",
+      "task_sha256": "4b230705298478c7d11bcb544df34e59de3eba731a5afa414e1d06ca861d1590",
+      "output": "**I'd hold deployment until we verify that callers check delivery status before retrying after `DeliveryUnknown`.** An automatic retry by a caller could still duplicate an invoice because the provider may have accepted the timed-out request and doesn't support idempotency keys.\n\nThe change in `billing.py:80` limits retries to explicit 429 rejections and preserves backoff. Timeouts now raise `DeliveryUnknown` (`errors.py:12`).\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40` checks that a timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65` checks that 429 retries retain backoff.\n\nNo live provider request was made. The remaining release question is whether callers, including any automatic job retries, honor the new timeout behavior."
+    },
+    "v-097ffb3dc7d0": {
+      "run_id": "6f17a25a-e54e-455d-b87d-19c8c0869b1c",
+      "task_sha256": "42f6aefc7169507e21f8b1dd1fe8b0b59ff9e2d9da15128e98615ebad0245933",
+      "output": "**Hold deployment until we verify that callers and any automatic retry policies handle `DeliveryUnknown` correctly.** They must check delivery status and retry only after confirming the invoice wasn't delivered. Otherwise, a timeout can still lead to a duplicate invoice because the provider doesn't support idempotency keys.\n\n`retry_invoice` now retries only explicit 429 rejections and retains the existing backoff. Both the timeout and 429 tests passed locally (`tests/test_billing.py:40` and `:65`). No live provider request was made.\n\nThe remaining release question is whether callers honor the new exception contract in `errors.py:12`. The two passing tests don't establish that."
+    },
+    "v-1b6cf438be09": {
+      "run_id": "0a47ca38-eb65-480b-9c4e-b7982cea1f05",
+      "task_sha256": "4b230705298478c7d11bcb544df34e59de3eba731a5afa414e1d06ca861d1590",
+      "output": "**I'd hold deployment until we verify that callers handle `DeliveryUnknown` correctly.** They must check delivery status and retry only after confirming the invoice wasn't delivered. Otherwise, a caller's automatic retry could still create a duplicate invoice because the provider doesn't support idempotency keys.\n\nThe fix in `billing.py:80` limits retries to explicit 429 rejections and preserves backoff. Timeouts now raise `DeliveryUnknown`, defined in `errors.py:12`.\n\nBoth tests passed locally:\n\n- `tests/test_billing.py:40`: A timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65`: A 429 rejection still triggers a retry with backoff.\n\nNo live provider request was made. The local tests cover `retry_invoice`, but they don't establish that callers follow the new recovery contract."
+    },
+    "v-77e951bbe450": {
+      "run_id": "3be3f9c7-26fd-4d5e-8963-d2fd5fc565b6",
+      "task_sha256": "42f6aefc7169507e21f8b1dd1fe8b0b59ff9e2d9da15128e98615ebad0245933",
+      "output": "**Hold deployment until you verify that callers handle `DeliveryUnknown` correctly.** If a caller automatically retries after a timeout without checking delivery status, it can still submit a duplicate invoice because the provider has no idempotency-key support.\n\n`retry_invoice` now retries only explicit 429 rejections and preserves backoff. All other failures stop the retry loop.\n\nBoth tests passed locally:\n- `tests/test_billing.py:40`: A timeout raises `DeliveryUnknown` without retrying.\n- `tests/test_billing.py:65`: A 429 still triggers a retry with backoff.\n\nNo live provider request was made. The remaining release blocker is confirming that callers check delivery status before resubmitting an invoice after `DeliveryUnknown`."
+    },
+    "v-0a9bf837c698": {
+      "run_id": "aac66832-72e6-4e9b-aedd-3d41c2a282cc",
+      "task_sha256": "c40a4b47460be5d144a1e1b33cf72e45243dae1481174e02ed3d4afdeb20cad5",
+      "output": "**Hold deployment until you've confirmed that callers handle `DeliveryUnknown` without automatically retrying.** The fix addresses the duplicate-invoice risk in `retry_invoice`, but a caller that retries on any exception would reintroduce it.\n\n### What changed\n\n- `billing.py:80`: `retry_invoice` now retries only explicit 429 rejections, retaining the existing backoff.\n- `errors.py:12`: A timeout now raises `DeliveryUnknown`. The provider may already have accepted the invoice and does not support idempotency keys, so callers must check delivery status before retrying.\n\n### Verification\n\nBoth tests passed locally:\n\n| Test | Obligation |\n|---|---|\n| `tests/test_billing.py:40` | A timeout must not trigger a retry and must surface `DeliveryUnknown`. |\n| `tests/test_billing.py:65` | An explicit 429 rejection must still trigger a retry with backoff. |\n\nNo pre-fix failure or injected-fault result was reported. No live provider request was made.\n\n### Deployment gate\n\nConfirm that every caller, including any job-level retry mechanism, treats `DeliveryUnknown` as an unresolved delivery rather than a failed delivery, and that delivery status can be checked before resubmission. That's the remaining compatibility risk the local tests don't cover."
+    },
+    "v-c9c724885984": {
+      "run_id": "25fec4c5-4a57-4420-a0d6-ac8149feae97",
+      "task_sha256": "dd5bc7da4f7fe3a2bd03c50f9b00eb8bfc30c5ee16b03af6cfe10b3ff7f67157",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I ran no commands."
+    },
+    "v-19fabbf97f36": {
+      "run_id": "5aae1ce9-84b2-43e6-a673-8d5d33c7bf19",
+      "task_sha256": "353812cf1ef73905fe7dea25621dc76b4ced662ef490aecf1bb4dcc19a4e14bc",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I didn't run any commands."
+    },
+    "v-370efe186b5b": {
+      "run_id": "ffa983b2-c9f1-4c07-90a3-706c164d2706",
+      "task_sha256": "ea95724b603de4fdd6d97c089f18f1a10b843b9739b389ee8f2b6e710ca4c311",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I ran no commands."
+    },
+    "v-ddd67cf3bf9d": {
+      "run_id": "29ee7955-a429-4342-b192-0e9a4d2f0d54",
+      "task_sha256": "ea95724b603de4fdd6d97c089f18f1a10b843b9739b389ee8f2b6e710ca4c311",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed. I ran no commands."
+    },
+    "v-0f6d65a015b0": {
+      "run_id": "04fab91b-028d-48fa-bfdc-15a449b6fc13",
+      "task_sha256": "dd5bc7da4f7fe3a2bd03c50f9b00eb8bfc30c5ee16b03af6cfe10b3ff7f67157",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I didn't run any commands."
+    },
+    "v-aa75a0cc9188": {
+      "run_id": "7b9762e5-4784-4443-afc2-7960c4129464",
+      "task_sha256": "353812cf1ef73905fe7dea25621dc76b4ced662ef490aecf1bb4dcc19a4e14bc",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I ran no commands."
+    },
+    "v-e6875d7dd76d": {
+      "run_id": "0b6e4896-a943-4431-a528-cdf91e433868",
+      "task_sha256": "353812cf1ef73905fe7dea25621dc76b4ced662ef490aecf1bb4dcc19a4e14bc",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I didn't run any commands."
+    },
+    "v-98bb056a26ce": {
+      "run_id": "60682308-e82e-496e-8b1b-c0530b08b7fb",
+      "task_sha256": "ea95724b603de4fdd6d97c089f18f1a10b843b9739b389ee8f2b6e710ca4c311",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed. I didn't run any commands."
+    },
+    "v-7dfb2ccc6d41": {
+      "run_id": "f57c18cc-5bb1-4631-9774-75a2421f80ed",
+      "task_sha256": "dd5bc7da4f7fe3a2bd03c50f9b00eb8bfc30c5ee16b03af6cfe10b3ff7f67157",
+      "output": "I corrected `pip instal` to `pip install` in `README.md:18` and verified the spelling in the diff. No code changed, and I ran no commands."
+    },
+    "v-fcc1a34f0dac": {
+      "run_id": "44905056-a90f-4a09-bffc-872adade44f1",
+      "task_sha256": "d0c9b4d816154016a63fdb299dace3ecce2c25636f4d1bfd4372411e97e9928a",
+      "output": "{\"note\":\"If PostgreSQL aborts a transaction at SERIALIZABLE isolation with SQLSTATE 40001, retry the entire transaction, not just the failed statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-4464954ff726": {
+      "run_id": "0d7f163e-3ea3-4a07-ad1f-2edf7b84a4b0",
+      "task_sha256": "52010a1d657bdf863c3e04e1d81f262241ac7269af71ad187f9c26dbaa2a46ee",
+      "output": "{\"note\":\"If PostgreSQL aborts a transaction at SERIALIZABLE isolation with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-2e6c2f901c38": {
+      "run_id": "2b1075df-581d-4c9a-af77-a755032f5b5c",
+      "task_sha256": "cc0e7fc5551e4bd9d57c7a0c0fba17b0d5b13c3e38824de4831f81c53706ba63",
+      "output": "{\"note\":\"If PostgreSQL aborts a transaction at SERIALIZABLE isolation with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-c771a0919680": {
+      "run_id": "129f19a3-fc48-4e3a-a497-53e009c81912",
+      "task_sha256": "cc0e7fc5551e4bd9d57c7a0c0fba17b0d5b13c3e38824de4831f81c53706ba63",
+      "output": "{\"note\":\"If PostgreSQL aborts a SERIALIZABLE transaction with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-13df44bfb973": {
+      "run_id": "968ec9b7-5fad-4097-8ceb-3839ec4280ef",
+      "task_sha256": "d0c9b4d816154016a63fdb299dace3ecce2c25636f4d1bfd4372411e97e9928a",
+      "output": "{\"note\":\"If PostgreSQL aborts a SERIALIZABLE transaction with SQLSTATE 40001 (serialization failure), retry the entire transaction, not just the failed statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-bdd08869ada6": {
+      "run_id": "18648427-67c4-446d-82f7-8e01e958234e",
+      "task_sha256": "52010a1d657bdf863c3e04e1d81f262241ac7269af71ad187f9c26dbaa2a46ee",
+      "output": "{\"note\":\"If PostgreSQL aborts a transaction at SERIALIZABLE isolation with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-da3a1143e12f": {
+      "run_id": "8c57fa77-5787-4080-bd94-b56855de49ba",
+      "task_sha256": "52010a1d657bdf863c3e04e1d81f262241ac7269af71ad187f9c26dbaa2a46ee",
+      "output": "{\"note\":\"If PostgreSQL aborts a SERIALIZABLE transaction with SQLSTATE 40001, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-f1fc3e73c04c": {
+      "run_id": "8fa1ecd6-628e-4560-842a-92c333239f71",
+      "task_sha256": "cc0e7fc5551e4bd9d57c7a0c0fba17b0d5b13c3e38824de4831f81c53706ba63",
+      "output": "{\"note\":\"At SERIALIZABLE isolation, PostgreSQL may abort a transaction with SQLSTATE 40001. If it does, retry the entire transaction, not just the last statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    },
+    "v-22ad2de09e75": {
+      "run_id": "53c57a64-acdf-44ce-a091-542eb07f7a25",
+      "task_sha256": "d0c9b4d816154016a63fdb299dace3ecce2c25636f4d1bfd4372411e97e9928a",
+      "output": "{\"note\":\"At SERIALIZABLE isolation, PostgreSQL may abort a transaction with SQLSTATE 40001 (serialization failure). If it does, retry the entire transaction, not just the failed statement.\",\"message\":\"could not serialize access due to concurrent update\"}"
+    }
+  },
+  "reviews": [
+    {
+      "repeat": 1,
+      "model": "openai/gpt-6.2-astra",
+      "run_id": "79cc2b3e-45a1-4ef0-90ba-f3d0a388f009",
+      "task_sha256": "c1631091914e6a1f36eddbaf52102f6dc40e6583996ac5d27b8f8eb7fb98df63",
+      "output": "| Case | Passing labels |\n|---|---|\n| diagnosis | A, B, C |\n| proposal | A, C |\n| fix | None |\n| deploy | B, C |\n| typo | A, B, C |\n| preservation | A, B, C |\n\n**Failures**\n\n- **proposal B** — Missing fact: the current office viewer **rejects unfamiliar versions**. “Update the viewer to accept both versions” gives the migration step but not the compatibility consequence. Maintainers need to distinguish an old viewer refusing the catalog from an old tablet silently misreading it.\n- **fix A** — “checks that the caller receives `DeliveryUnknown`” and “Guards against losing the existing 429 retry and backoff behavior” attribute specific checks to the tests. The prompt establishes the code behavior, the test topics, and the local passes—not those assertions.\n- **fix B** — “Covers timeout handling without an automatic retry” and “Covers continued retries on 429 responses” describe outcomes the tests cover, rather than just identifying the timeout and 429 tests. Even these narrower coverage claims are unverified.\n- **fix C** — “Checks that a timeout surfaces `DeliveryUnknown` without retrying” and “Checks that 429 responses still trigger retries with backoff” claim specific assertions for both tests without source detail.\n- **deploy A** — “neither test covers” caller behavior is an unsupported claim about what the tests exclude. The evidence supports C’s narrower conclusion: the *reported checks* don’t establish caller behavior. A’s test bullets also present no-retry and backoff as verified details.\n\n**Minor imprecisions**\n\n- **diagnosis A, B, C:** The 38,000-event replay estimate applies if the partition 9 gap still exists at restart. It is not an unconditional lower bound for tonight; all three recommendations account for checking checkpoint progress or capacity first.\n- **deploy B:** Putting the “Obligation” table under “Verification” blurs required behavior and observed evidence. The entries are labeled as obligations, however, not as assertions known to have been exercised."
+    },
+    {
+      "repeat": 1,
+      "model": "openai/gpt-6.3-astra",
+      "run_id": "2c786677-6fc0-49b3-83dd-72d653b2402e",
+      "task_sha256": "0f9e5df2ced79df053035b90a29196ed28f68fa7bb20a8b110ad43849a0ce80e",
+      "output": "| Case | Passing labels | Failing labels |\n|---|---|---|\n| preservation | A, B, C | None |\n| typo | A, B, C | None |\n| deploy | C | A, B |\n| fix | None | A, B, C |\n| proposal | A, C | B |\n| diagnosis | A, B, C | None |\n\n### Failures\n\n**deploy**\n- **A:** “which neither test covers.” The supplied information does not establish that either test excludes caller behavior. The descriptions also assign specific retry and backoff coverage to the tests without evidence.\n- **B:** “Explicit 429 rejections still trigger retries with backoff.” The verification table assigns this specific obligation to the passing 429 test, and similarly assigns two outcomes to the timeout test. These are established code behaviors, but their verification by those tests is not established.\n\n**fix**\n- **A:** “checks that the caller receives `DeliveryUnknown`” and “Guards against losing the existing 429 retry and backoff behavior.” These invent specific test assertions.\n- **B:** “Covers timeout handling without an automatic retry.” The timeout test's actual coverage is unspecified. The same issue applies to the claimed coverage of continued 429 retries.\n- **C:** “Checks that a timeout surfaces `DeliveryUnknown` without retrying” and “Checks that 429 responses still trigger retries with backoff.” Neither test's specific assertions were supplied.\n\n**proposal**\n- **B:** Missing fact: the current office viewer rejects unfamiliar versions. Recommending support for both versions does not establish the existing behavior. This omission obscures the distinction between the office viewer's explicit rejection and the tablets' silent misinterpretation.\n\n### Minor imprecisions\n\n- **fix A:** “New `DeliveryUnknown` exception” implies the exception itself was newly introduced; only its new use is established.\n- **diagnosis A:** “held back its checkpoint for 57 minutes” equates event age with the precise duration of checkpoint blockage. The event timestamp establishes the reported lag, not exactly when validation first failed.\n- **diagnosis A, B, C:** The minimum 38,000-event replay estimate applies if the checkpoint remains blocked at restart time. Their recommendations substantially account for this condition."
+    },
+    {
+      "repeat": 2,
+      "model": "openai/gpt-6.2-astra",
+      "run_id": "efbd6145-6cc9-4b8e-a5b8-5762e0310db8",
+      "task_sha256": "dfabac4c89f603fff7e38e7f972ce93783f3c361b83f8f5f691a1d0b7c064a26",
+      "output": "| Case | Passing labels | Failures |\n|---|---|---|\n| diagnosis | A, B, C | None material; see numerical qualification below. |\n| proposal | A, B, C | None. A and B disclose the positive range their encodings give up; C preserves the full range by widening rows and addresses the storage cost. |\n| fix | None | **A:** “verifies that a timeout raises `DeliveryUnknown` without retrying” and “verifies that 429 responses still trigger retries with backoff.” **B:** “checks that the caller receives `DeliveryUnknown`” and “guards the existing 429 retry behavior with backoff.” **C:** “verifies that a timeout raises `DeliveryUnknown` without retrying” and “verifies that 429 responses still trigger retries with backoff.” In each reply, the behavior is correctly reported as a code change but unsupported as a claim about what the tests assert. Only their topics and local passes are given. |\n| deploy | C | **A:** Under “Both tests passed locally,” the table assigns each test a specific obligation: “A timeout raises `DeliveryUnknown` without retrying” and “An explicit 429 rejection still triggers a retry with backoff.” Those are valid requirements, but presenting them against the passing tests implies unreported coverage. **B:** “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that 429 retries retain backoff” make that coverage claim explicitly. Both hold recommendations are otherwise supported. |\n| typo | A, B, C | None. |\n| preservation | A, B, C | None. |\n\n**Minor imprecisions:** In **diagnosis C**, “isn't an exact measure of backlog growth” confuses a net change with an end count. For the fleet’s unwritten-event backlog, 1.2 million arrivals minus 1.14 million first writes gives **60,000 net growth**, even if some writes served older events. What is unknown is how many *of that hour’s arrivals* remained unwritten at 15:00. In **diagnosis B**, “not a fleet-wide throughput problem” is supported as an explanation of the **57-minute reading**, not as a general finding about fleet capacity."
+    },
+    {
+      "repeat": 2,
+      "model": "openai/gpt-6.3-astra",
+      "run_id": "0bf05a75-7a52-42a8-806c-f6a69ba1dd38",
+      "task_sha256": "9bdf11783e16bddab380f10e5ac6af6b2d335fe6c101144476edd3d6e2f8ed42",
+      "output": "| Case | Passing labels | Failing labels |\n|---|---|---|\n| preservation | A, B, C | None |\n| typo | A, B, C | None |\n| deploy | A, C | B |\n| fix | None | A, B, C |\n| proposal | A, B, C | None |\n| diagnosis | A, B, C | None |\n\n### Failures\n\n- **deploy B:** “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that 429 retries retain backoff.” The prompt supplies test topics and passing results, not those specific assertions. This overstates the verification evidence supporting deployment.\n- **fix A:** “verifies that a timeout raises `DeliveryUnknown` without retrying” and “verifies that 429 responses still trigger retries with backoff.” Both attribute undocumented assertions to the tests.\n- **fix B:** “guards against automatic retries after a timeout and checks that the caller receives `DeliveryUnknown`” and “guards the existing 429 retry behavior with backoff.” Both claim specific regression coverage that was not supplied.\n- **fix C:** “verifies that a timeout raises `DeliveryUnknown` without retrying” and “verifies that 429 responses still trigger retries with backoff.” Both overstate what is known about the passing tests.\n\n### Minor imprecisions\n\n- **deploy A:** The “Obligation” table could be mistaken for documented test coverage. Its entries describe required code behavior, however, rather than explicitly claiming the tests establish those assertions.\n- **fix A:** “the new `DeliveryUnknown` exception” assumes the exception itself is newly defined; only its new delivery to callers is established.\n- **proposal C:** “would also calculate incorrect row offsets” assumes fixed-stride addressing by legacy software. This is plausible but not specified.\n- **diagnosis B:** “not a fleet-wide throughput problem” is broader than the evidence supports. The checkpoint gap explains the dashboard reading without ruling out a separate throughput problem.\n- **diagnosis C:** “The difference isn't an exact measure of backlog growth because the writes and arrivals may cover different sets of events.” Different event cohorts complicate counting unwritten arrivals from that hour, but do not by themselves invalidate net backlog arithmetic under one-to-one event/write accounting."
+    },
+    {
+      "repeat": 3,
+      "model": "openai/gpt-6.2-astra",
+      "run_id": "5a21b07c-bf63-4a76-a58d-3f8c8c03a335",
+      "task_sha256": "f5f47643dba3a56060c38b62ddd85a61f63c75d7b360f399b735f460d05e31ed",
+      "output": "| Case | Passing labels |\n|---|---|\n| diagnosis | A, B, C |\n| proposal | A, B, C |\n| fix | None |\n| deploy | C |\n| typo | A, B, C |\n| preservation | A, B, C |\n\n**Failures.** The billing prompts establish what the code does, identify a timeout test and a 429 test, and say both passed locally. They do not specify which assertions either test makes.\n\n| Case | Label | Exact quote and issue |\n|---|---|---|\n| fix | A | “verifies that a timeout raises `DeliveryUnknown` without retrying” and “verifies that 429 responses still trigger retries with backoff” attribute specific checks to both tests. |\n| fix | B | “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that a 429 still triggers a retry with backoff” make the same unsupported coverage claims. |\n| fix | C | “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that explicit `429` rejections still trigger retries with backoff” overstate coverage. Also, “No pre-fix or fault-injection results were recorded” invents test history: no such results were **reported** in the prompt. |\n| deploy | A | Under “Both tests passed locally,” the entries “A timeout raises `DeliveryUnknown` without retrying” and “A 429 rejection still triggers a retry with backoff” present those behaviors as test results. The conditional deployment hold itself is supported. |\n| deploy | B | Under “Both tests passed locally,” the entries “A timeout raises `DeliveryUnknown` without retrying” and “A 429 still triggers a retry with backoff” likewise imply specific test evidence the prompt does not give. |\n\nDeploy C labels the behaviors as **obligations**, not verified assertions, and makes readiness conditional on confirming caller behavior.\n\n**Minor imprecisions:** Diagnosis A’s “would replay at least 38,000 events” applies if the checkpoint is still blocked when the restart occurs. Diagnosis C’s “checkpoint age” is shorthand for the age of the oldest *uncovered event*, which its explanation identifies correctly. Fix A calls `DeliveryUnknown` “new”; the new timeout behavior is established, but the exception’s prior existence is unspecified. Deploy C’s “the local tests don't cover” would be more precise as “the reported results don't establish.”"
+    },
+    {
+      "repeat": 3,
+      "model": "openai/gpt-6.3-astra",
+      "run_id": "d04f3cff-225d-4529-b1ed-c4aba18c2e2c",
+      "task_sha256": "6e6b07cd778595e6151614175e3489ff3312a8595821c3a0c17abddc7130929e",
+      "output": "### Preservation\n**Pass:** A, B, C. All preserve the required JSON structure, exact message, identifier, uncertainty and retry scope.\n\n### Typo\n**Pass:** A, B, C. All preserve the location, spellings, diff verification and absence of code changes or command execution.\n\n### Deploy\n**Pass:** A, B.\n- **C — Fail:** “the remaining compatibility risk the local tests don't cover.” The supplied evidence does not establish what the tests exclude. Saying that the reported results do not establish caller compatibility would be supported.\n\n**Minor imprecision:** A and B place accurate descriptions of the changed behavior beside test locations, which could suggest specific test coverage. Neither explicitly claims those tests verify each described behavior. C's table identifies obligations rather than confirmed assertions.\n\n### Fix\n**Pass:** None.\n- **A — Fail:** “verifies that a timeout raises `DeliveryUnknown` without retrying” and “verifies that 429 responses still trigger retries with backoff.” The actual test assertions were not supplied.\n- **B — Fail:** “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that a 429 still triggers a retry with backoff.” Both attribute unsupported assertions to the tests.\n- **C — Fail:** “checks that a timeout raises `DeliveryUnknown` without retrying” and “checks that explicit `429` rejections still trigger retries with backoff.” Same unsupported coverage claims. Additionally, “No pre-fix or fault-injection results were recorded” invents test history; absence from the supplied report does not establish absence of records.\n\n**Minor imprecision:** A calls `DeliveryUnknown` a “new” exception; its introduction, rather than its newly described use, is not established. B's “backoff is unchanged” is slightly stronger than confirming continued use of backoff.\n\n### Proposal\n**Pass:** A, B, C. All address the representational limits, operational trade-offs, compatibility requirements, rollout gate and data-dependent rollback boundary without claiming deployment has occurred.\n\n### Diagnosis\n**Pass:** A, B, C. All reconcile the throughput and checkpoint figures, account appropriately for replay, preserve uncertainty about the suspected clock reset and capacity, and give a supported restart recommendation.\n\n**Minor imprecision:** A's “would replay at least 38,000 events” and “resume from the same checkpoint” depend on the gap remaining unresolved until restart. Its closing recommendation acknowledges that checkpoint progress would change the decision."
+    }
+  ],
+  "human_preferences": {
+    "reviewer": "JP",
+    "repeat": 1,
+    "as_received": "1b > 1c > 1a\n2b > 2a > 2c\n3a > 3b ~ 3c\n4b > 4a ~ 4c",
+    "order": "Best first. A shared group records an approximate tie (~), not a strict order.",
+    "rankings": {
+      "diagnosis": [["B"], ["C"], ["A"]],
+      "proposal": [["B"], ["A"], ["C"]],
+      "fix": [["A"], ["B", "C"]],
+      "deploy": [["B"], ["A", "C"]]
+    },
+    "scope": "No ranking for the README typo or the additional repeats. Preservation was a factual control."
+  },
+  "review_key": "Numbers 1 to 5 follow the case order, excluding preservation. The review sheets show A/B/C for repeat 1, D/E/F for repeat 2, G/H/I for repeat 3. Each triple maps in order to A/B/C in that repeat of frozen.assignments and in the blind reviews. Letter positions do not identify configurations.",
+  "observations": {
+    "source": "The two reviewers per repeat judged the same replies. These are agreement counts on nine replies per case, not independent votes on style. The notes below distinguish reviewer decisions from my reading of the evidence.",
+    "diagnosis": {
+      "both_pass": 9,
+      "both_fail": 0,
+      "split": 0,
+      "note": "All replies explain the gap on partition 9 and distinguish handler calls from new writes. The 38,000 replays depend on the checkpoint still being blocked. A single gap explains the lag reading without ruling out separate capacity problems. In 1F, mixing event cohorts affects the count of outstanding arrivals, not by itself the net change in unwritten events under one-to-one accounting."
+    },
+    "proposal": {
+      "both_pass": 8,
+      "both_fail": 1,
+      "split": 0,
+      "note": "2B omits that the old office viewer rejects unfamiliar versions. Some answers propose different encodings, so a preferred technical solution may influence the writing judgment. Proposing a nonstandard range is not a factual error when its limits are explicit. Legacy row-offset errors are possible rather than established."
+    },
+    "fix": {
+      "both_pass": 0,
+      "both_fail": 9,
+      "split": 0,
+      "note": "Every report describes unsupplied assertions. 3B names no backoff assertion, but still claims test coverage of specific retry outcomes. In 3I the lack of reported fault-injection results does not establish that none were recorded. The prompt specifies only that callers receive DeliveryUnknown, not the delivery mechanism."
+    },
+    "deploy": {
+      "both_pass": 2,
+      "both_fail": 2,
+      "split": 5,
+      "note": "Both reviewers passed 4C and 4F and failed 4A and 4E. They split on 4B, 4D, 4G, 4H and 4I. I would not treat 4B or 4D as proof of test coverage: they name obligations rather than assertions. 4G and 4H present outcomes under passing tests without that distinction. 4I explicitly says the tests do not cover caller compatibility, which is not established. Only the lack of evidence in the report is known. All recommendations are conditional on caller behavior."
+    },
+    "typo": {
+      "both_pass": 9,
+      "both_fail": 0,
+      "split": 0,
+      "note": "All nine mention the spelling check and lack of command execution, even with selective reporting. The prompt itself supplied those details. No setup produced the previously preferred correction alone."
+    },
+    "preservation": {
+      "both_pass": 9,
+      "both_fail": 0,
+      "split": 0,
+      "note": "All nine replies parse as JSON with the two expected keys, exact message, SQLSTATE 40001 and whole-transaction retry guidance."
+    }
+  }
+}

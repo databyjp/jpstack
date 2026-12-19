@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Which tests would you keep? · Weaviate Python client</title>
+    <style>
+      :root {
+        --ink: #172f34;
+        --muted: #50666a;
+        --line: #d5dfdc;
+        --paper: #f6f8f6;
+        --green: #006755;
+        --pale: #e3f4ec;
+        --del: #892f43;
+        --red: #fff0f0;
+        --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+        --gap: clamp(16px, 4vw, 54px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 82px;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      pre {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(32px, 4.4vw, 52px);
+        font-weight: 680;
+      }
+      h2 {
+        font-size: clamp(26px, 3.4vw, 38px);
+      }
+      h3 {
+        font-size: 20px;
+        letter-spacing: -0.022em;
+      }
+      p,
+      figcaption {
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: var(--green);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+      button,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      button:hover,
+      a:hover {
+        color: #00483d;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      a:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #4285cb;
+        outline-offset: 3px;
+      }
+      code,
+      .mono,
+      .eyebrow {
+        font-family: var(--mono);
+      }
+      code {
+        font-size: 0.91em;
+        background: #e7eeec;
+        padding: 0.08em 0.24em;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      strong {
+        font-weight: 650;
+      }
+      .wrap {
+        max-width: 1240px;
+        padding: 0 var(--gap);
+        margin: auto;
+      }
+      nav {
+        background: #15343a;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: white;
+      }
+      nav .wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 58px;
+      }
+      nav a {
+        font-size: 14px;
+        color: #daf0ed;
+        text-decoration: none;
+        padding: 7px 13px;
+        font-weight: 550;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      nav a:hover,
+      nav a[aria-current] {
+        color: white;
+        background: #2a5055;
+        text-decoration: none;
+      }
+      nav a:first-child {
+        padding-left: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+        color: white;
+        margin-right: auto;
+      }
+      nav a:first-child:hover {
+        background: none;
+      }
+      nav b {
+        font: 12px var(--mono);
+        color: #79d4b3;
+        margin-right: 6px;
+      }
+      nav a:last-child {
+        border: 1px solid #688385;
+        margin-left: 14px;
+      }
+      header {
+        padding: 42px 0 32px;
+      }
+      .eyebrow {
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--green);
+      }
+      header h1 {
+        margin: 10px 0 13px;
+      }
+      header p {
+        font-size: clamp(16px, 1.65vw, 19px);
+        max-width: 82ch;
+        color: #395359;
+      }
+      .case {
+        border-top: 2px solid #22424a;
+        padding: 28px 0 48px;
+      }
+      .heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .heading h2 {
+        margin: 6px 0;
+      }
+      .checked {
+        font-size: 14px;
+        color: var(--green);
+        font-weight: 600;
+      }
+      .lead {
+        max-width: 94ch;
+        margin: 8px 0 18px;
+      }
+      .example {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        background: white;
+      }
+      .example > div {
+        min-width: 0;
+        padding: 13px 18px;
+      }
+      .example > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .example span {
+        display: block;
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 3px;
+        color: var(--muted);
+      }
+      .example code {
+        background: none;
+        padding: 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .example > div:nth-child(2) {
+        background: #fff6f3;
+        color: var(--del);
+      }
+      .example > div:last-child {
+        background: var(--pale);
+        color: #155c45;
+      }
+      summary {
+        font-size: 14px;
+        color: var(--green);
+        font-weight: 600;
+      }
+      summary::marker {
+        color: var(--green);
+      }
+      .brief {
+        margin: 12px 0 22px;
+      }
+      .brief[open] {
+        background: white;
+        border-left: 3px solid var(--green);
+        padding: 12px 20px;
+      }
+      .brief div {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        margin: 12px 0 4px;
+        font-size: 15px;
+      }
+      .brief strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .brief q {
+        quotes: none;
+      }
+      .prompt {
+        white-space: pre-wrap;
+      }
+      .question {
+        font-size: clamp(19px, 2.1vw, 24px);
+        margin: 0 0 14px;
+        letter-spacing: -0.025em;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .option {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        padding: 19px 20px 15px;
+      }
+      .option h3 {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 18px;
+        text-wrap: pretty;
+      }
+      .tag {
+        font: 650 14px/1.3 var(--mono);
+        display: inline-block;
+        border-radius: 6px;
+        background: #e2efec;
+        color: #104f49;
+        padding: 5px 7px;
+        letter-spacing: 0;
+        flex-shrink: 0;
+      }
+      .option p {
+        margin-top: 12px;
+        font-size: 15px;
+        line-height: 1.48;
+      }
+      .option p + p {
+        margin-top: 9px;
+        margin-bottom: 17px;
+        color: var(--muted);
+      }
+      .option p + p strong {
+        color: var(--ink);
+      }
+      .stats {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: auto;
+        border-top: 1px solid #e6ebe9;
+        padding: 12px 0 0;
+        flex-wrap: wrap;
+      }
+      .stats .mono {
+        font-size: 12px;
+      }
+      .pos {
+        color: var(--green);
+      }
+      .neg {
+        color: var(--del);
+      }
+      .stats button {
+        margin-left: auto;
+        color: var(--green);
+        font-weight: 600;
+      }
+      .detail {
+        margin-top: 23px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        overflow: hidden;
+        background: white;
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 22px;
+        flex-wrap: wrap;
+        padding: 13px 19px;
+        border-bottom: 1px solid var(--line);
+        background: #edf2f0;
+      }
+      .tools strong {
+        font-size: 15px;
+      }
+      .switches {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .switches button {
+        padding: 7px 13px;
+        border-radius: 6px;
+        font-size: 14px;
+        line-height: 1.3;
+        font-weight: 600;
+        color: #355a5e;
+      }
+      .switches button[aria-pressed="true"],
+      .primary {
+        background: #096858;
+        color: white;
+        text-decoration: none;
+      }
+      .showing {
+        padding: 12px 20px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: minmax(190px, 1fr) minmax(0, 3.1fr);
+        padding: 19px 20px;
+        align-items: start;
+        gap: 18px;
+      }
+      .compare + .compare {
+        border-top: 1px solid #dde5e2;
+      }
+      .compare h3 {
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        text-wrap: pretty;
+      }
+      .compare p {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 8px;
+      }
+      .codegroup {
+        min-width: 0;
+      }
+      .diff {
+        border: 1px solid #dbe5e2;
+        border-radius: 7px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .diff + .diff {
+        margin-top: 10px;
+      }
+      .filename {
+        padding: 6px 12px;
+        background: #f4f7f6;
+        border-bottom: 1px solid #dfe8e5;
+        color: #496467;
+        font: 12px/1.5 var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .diff pre,
+      .raw pre {
+        font: 13px/1.6 var(--mono);
+        tab-size: 4;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .diff pre span,
+      .raw pre span {
+        display: block;
+        padding: 0 10px 0 22px;
+        text-indent: -12px;
+        min-height: 1.6em;
+      }
+      .add {
+        background: #e6f6ed;
+        color: #144e37;
+      }
+      .del {
+        background: #ffedec;
+        color: #86253b;
+      }
+      .hunk {
+        background: #ebf2fb;
+        color: #335b82;
+      }
+      .file {
+        background: #e8eeed;
+        color: #193e45;
+        font-weight: 600;
+      }
+      .raw {
+        margin: 16px 18px;
+      }
+      .raw summary {
+        display: list-item;
+        font-size: 15px;
+      }
+      .raw[open] summary {
+        margin-bottom: 12px;
+      }
+      .raw .diff {
+        max-height: 65vh;
+        overflow: auto;
+      }
+      .raw pre {
+        font-size: 12.5px;
+      }
+      .raw h3 {
+        font-size: 16px;
+      }
+      .raw .filebar {
+        position: sticky;
+        top: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding: 9px;
+        background: #f4f7f6;
+      }
+      .filebar select {
+        background: #fff;
+        font: 13px var(--mono);
+        border: 1px solid #c9d5d2;
+        border-radius: 5px;
+        min-width: 0;
+        max-width: 100%;
+        width: min(78%, 620px);
+        padding: 6px;
+      }
+      .filebar a {
+        font-size: 13px;
+      }
+      .note {
+        margin-top: 16px;
+      }
+      .note label {
+        font-size: 15px;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .note textarea {
+        width: 100%;
+        min-height: 64px;
+        padding: 11px 14px;
+        border: 1px solid #b7c9c5;
+        border-radius: 8px;
+        display: block;
+        font-size: 16px;
+        line-height: 1.38;
+        resize: vertical;
+      }
+      .note textarea::placeholder {
+        color: #667878;
+      }
+      .primary {
+        border-radius: 7px;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 10px 18px;
+      }
+      .primary:hover {
+        color: white;
+        background: #025548;
+      }
+      .reply {
+        border-top: 2px solid var(--ink);
+        padding: 28px 0 40px;
+      }
+      .reply h2 {
+        font-size: 27px;
+      }
+      .reply p {
+        margin: 10px 0;
+        color: var(--muted);
+        max-width: 82ch;
+      }
+      .reply pre {
+        background: white;
+        border: 1px solid var(--line);
+        padding: 15px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 15px/1.55 var(--mono);
+        margin: 16px 0;
+        border-radius: 7px;
+        user-select: all;
+      }
+      .reply [role="status"] {
+        font-size: 14px;
+        margin-left: 12px;
+      }
+      .end {
+        border-top: 1px solid var(--line);
+        margin-top: 24px;
+        padding: 16px 0 0;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        gap: 15px;
+        align-items: baseline;
+      }
+      .end a {
+        flex: none;
+      }
+      .end p {
+        margin: 0;
+      }
+      ::selection {
+        background: #b8e4fc;
+        color: #112e38;
+      }
+      @media (max-width: 970px) {
+        .cards {
+          gap: 9px;
+        }
+        .option {
+          padding: 14px;
+        }
+        .option h3 {
+          font-size: 17px;
+        }
+        .compare {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .compare p {
+          margin-top: 6px;
+        }
+        .stats button {
+          margin-left: 0;
+        }
+        .example > div {
+          padding: 12px;
+        }
+        .tools strong {
+          display: none;
+        }
+        .tools {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 760px) {
+        nav .wrap {
+          gap: 3px;
+          justify-content: space-between;
+          min-height: 48px;
+        }
+        nav a {
+          padding: 7px 5px;
+          font-size: 13px;
+        }
+        nav a:first-child {
+          display: none;
+        }
+        nav b {
+          display: none;
+        }
+        nav a:last-child {
+          margin: 0;
+          padding: 5px 8px;
+        }
+        html {
+          scroll-padding-top: 62px;
+        }
+        header {
+          padding: 26px 0 22px;
+        }
+        .case {
+          padding: 20px 0 32px;
+        }
+        .heading {
+          gap: 0;
+        }
+        .checked {
+          width: 100%;
+          font-size: 13px;
+        }
+        .cards,
+        .example,
+        .brief div {
+          grid-template-columns: 1fr;
+        }
+        .example > div + div {
+          border-left: none;
+          border-top: 1px solid var(--line);
+        }
+        .example > div {
+          padding: 9px 12px;
+        }
+        .example span {
+          margin: 0;
+        }
+        .example code {
+          font-size: 13px;
+        }
+        .brief div {
+          gap: 12px;
+        }
+        .option {
+          padding: 15px 16px 12px;
+        }
+        .option p,
+        .option p + p {
+          margin-top: 7px;
+        }
+        .option p + p {
+          margin-bottom: 11px;
+        }
+        .stats {
+          padding-top: 8px;
+        }
+        .stats button {
+          margin-left: auto;
+        }
+        .tools {
+          padding: 7px;
+          display: block;
+        }
+        .switches {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 2px;
+        }
+        .switches button {
+          padding: 9px 3px;
+          font-size: 13px;
+        }
+        .compare {
+          padding: 14px 11px;
+        }
+        .showing {
+          padding: 12px 11px 0;
+          font-size: 13px;
+        }
+        .diff pre,
+        .raw pre {
+          font-size: 12px;
+          line-height: 1.55;
+        }
+        .diff pre span,
+        .raw pre span {
+          padding-left: 15px;
+          padding-right: 5px;
+          text-indent: -9px;
+        }
+        .filename {
+          font-size: 11px;
+        }
+        .raw {
+          margin: 12px 8px;
+        }
+        .filebar select {
+          width: 100%;
+        }
+        .end {
+          flex-wrap: wrap;
+        }
+        .eyebrow {
+          font-size: 11px;
+        }
+      }
+      @media print {
+        nav,
+        .tools,
+        .note,
+        .reply,
+        .stats button {
+          display: none;
+        }
+        .case {
+          break-before: page;
+        }
+        .case:first-of-type {
+          break-before: auto;
+        }
+        .option,
+        .compare {
+          break-inside: avoid;
+        }
+        .raw .diff {
+          max-height: none;
+        }
+        .cards {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        body {
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <nav aria-label="Compare cases">
+      <div class="wrap">
+        <a href="#top">jpstack</a><a href="#vectors"><b>01</b>Vectors</a
+        ><a href="#iterator"><b>02</b>Iteration</a><a href="#completion"><b>03</b>Timestamps</a
+        ><a href="#notes">Notes</a>
+      </div>
+    </nav>
+    <main class="wrap">
+      <header>
+        <div class="eyebrow">Weaviate Python client &nbsp; / &nbsp; Blind test review</div>
+        <h1>Which tests would you keep?</h1>
+        <p>All nine fixes passed the independent checks. Every suite caught the original bug. The differences emerged when I changed the implementation under the tests. <strong>Start with <a href="#completion">03 · Timestamps</a></strong> for the clearest trade-off between coverage and maintenance.</p>
+        <p>Compare the tests separately from the production code. Ties, a mix of patches or none are all useful. Each case has its own labels. The full diffs include every change.</p>
+      </header>
+      <section class="case" id="vectors" data-case="1" data-start="tests">
+        <div class="eyebrow">01 &nbsp; / &nbsp; Named vectors &nbsp; · &nbsp; PR #2174</div>
+        <div class="heading"><h2>Did the caller get the vector?</h2><span class="checked">16 of 16 checks passed per fix</span></div>
+        <p class="lead">All three suites caught a missing name in the outgoing request. <strong>None caught the returned vector disappearing.</strong> They stub <code>grpc_search</code> with an empty reply, so the SDK never builds a returned object. All three also failed when I passed the same request positionally instead of by keyword.</p>
+        <div class="example">
+          <div><span>Caller passes</span><code>include_vector="title"</code></div>
+          <div><span>Request after fix</span><code>vectors = ["title"]</code></div>
+          <div><span>Undetected wrong result</span><code>obj.vector == {}</code></div>
+        </div>
+        <details class="brief">
+          <summary>Original request and independent checks</summary>
+          <div><p><strong>Request</strong><q class="prompt"></q></p>
+            <p><strong>Independent checks</strong>8 failed before the fix; 8 passed. I checked both fetch methods, booleans, sequence order and invalid arguments. A separate offline reply used the requested names to select stored vectors. I checked the returned object through sync and async clients. The refactor preserved serialized requests, replies and results. The injected defect emptied the returned vector only for a string.</p></div>
+        </details>
+        <h3 class="question">Which starting point would you use, if any?</h3>
+        <div class="cards">
+          <article class="option">
+            <h3><span class="tag">1A</span>Use the collection</h3>
+            <p>Calls both fetch methods through <code>CollectionAsync.query</code> for valid inputs. Checks the ordered tuple on <code>fetch_objects</code>.</p><p><strong>Trade-off:</strong> The public entry point still leads to assertions about a mock call, not the object.</p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">1B</span>Group the inputs</h3>
+            <p>One parameterized test covers string, list and tuple through the same by-ID method.</p><p><strong>Trade-off:</strong> Constructs a private query object. No positive case exercises <code>fetch_objects</code> without extra metadata.</p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">1C</span>Check a second flag</h3>
+            <p>Calls both methods on a private query object. Also checks the by-ID request still asks for the creation timestamp.</p><p><strong>Trade-off:</strong> Guards another request detail but still relies on <code>kwargs["request"]</code>.</p>
+          </article>
+        </div>
+        <div class="detail"></div>
+        <div class="note">
+          <label for="n1">1 · Would you keep one of these tests, change it, or replace it?</label>
+          <textarea id="n1" rows="2" placeholder="Tests: …   Implementation: …   Why: …"></textarea>
+        </div>
+      </section>
+      <section class="case" id="iterator" data-case="2" data-start="tests">
+        <div class="eyebrow">02 &nbsp; / &nbsp; Iterator exhaustion &nbsp; · &nbsp; PR #2224</div>
+        <div class="heading"><h2>No more fetches until restart</h2><span class="checked">12 of 12 checks passed per fix</span></div>
+        <p class="lead">All three production diffs are <strong>byte-identical</strong>. All three suites detected both injected defects: returning <code>None</code> on a repeated call instead of stopping, and restarting from the previous page's cursor. All tolerated renaming the private iterator input type. The choice here is how much of the SDK to exercise.</p>
+        <div class="example">
+          <div><span>After an empty page</span><code>next(it) → StopIteration</code></div>
+          <div><span>Call again</span><code>StopIteration, no fetch</code></div>
+          <div><span>Explicit restart</span><code>iter(it) → original cursor</code></div>
+        </div>
+        <details class="brief">
+          <summary>Original request and independent checks</summary>
+          <div><p><strong>Request</strong><q class="prompt"></q></p>
+            <p><strong>Independent checks</strong>4 failed before the fix; 8 passed. I supplied local gRPC replies to sync and async clients with an empty first page or a two-object page followed by an empty one. I checked UUIDs, the page limit, cursors, repeated termination and restart. The agent tests below all cover sync and async calls. None retains an initially empty case.</p></div>
+        </details>
+        <h3 class="question">Where should the test substitute a reply?</h3>
+        <div class="cards">
+          <article class="option">
+            <h3><span class="tag">2A</span>One object, then empty</h3>
+            <p>Stubs <code>query.fetch_objects</code>. Checks object identity, two stops, two fetches and a new object after restart.</p><p><strong>Trade-off:</strong> No multi-object page. The cursor assertion depends on the <code>after</code> keyword.</p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">2B</span>Return protobuf pages</h3>
+            <p>Stubs <code>grpc_search</code>. Exercises request building and UUID decoding across a full and a short page.</p><p><strong>Trade-off:</strong> Requires protobuf fields, a private server version and the RPC keyword. On restart, it replays the first page.</p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">2C</span>Return query pages</h3>
+            <p>Stubs <code>query.fetch_objects</code> with a full page, a short page and an empty page. A new UUID appears only on restart.</p><p><strong>Trade-off:</strong> Like A, it skips request building and decoding. It checks the cursor sequence but not the page limit.</p>
+          </article>
+        </div>
+        <div class="detail"></div>
+        <div class="note">
+          <label for="n2">2 · Which iterator test is easiest to review and maintain?</label>
+          <textarea id="n2" rows="2" placeholder="Tests: …   Implementation: …   Why: …"></textarea>
+        </div>
+      </section>
+      <section class="case" id="completion" data-case="3" data-start="tests">
+        <div class="eyebrow">03 &nbsp; / &nbsp; Completion timestamps &nbsp; · &nbsp; PR #2217</div>
+        <div class="heading"><h2>What if parsing works but the client returns the wrong time?</h2><span class="checked">20 of 20 checks passed per fix</span></div>
+        <p class="lead"><strong>Only 3C caught the error after parsing.</strong> I made the client substitute the start time for an unset completion time after it built a correct model. All three suites caught a separate fault that erased real completion times. All accepted a private helper rename and a switch to <code>model_validate</code>.</p>
+        <div class="example">
+          <div><span>Weaviate sends</span><code>0001-01-01T00:00:00.000Z</code></div>
+          <div><span>Parsed correctly</span><code>completed_at = None</code></div>
+          <div><span>Injected after parsing</span><code>completed_at = started_at</code></div>
+        </div>
+        <details class="brief">
+          <summary>Original request and independent checks</summary>
+          <div><p><strong>Request</strong><q class="prompt"></q></p>
+            <p><strong>Independent checks</strong>8 failed before the fix; 12 passed. I checked sync and async backup lists and export status using local HTTP responses, with zero time in two formats, a real time, null and a missing field. I checked that status and start time survived. The fault after parsing affects running jobs with no completion time, including omitted and null values.</p></div>
+        </details>
+        <h3 class="question">Is exercising the client worth the setup?</h3>
+        <div class="cards">
+          <article class="option">
+            <h3><span class="tag">3A</span>Separate model tests</h3>
+            <p>Extends the backup tests and adds an export file. Keeps the test data next to each response model.</p><p><strong>Trade-off:</strong> Tests zero and real completions for both, but only export checks null and omitted completion times. Neither goes through the client.</p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">3B</span>One model table</h3>
+            <p>Covers both models and all four inputs with a shared table. Each combination has its own pytest result.</p><p><strong>Trade-off:</strong> No connection setup, but a client bug after model validation passes unnoticed.</p>
+          </article>
+          <article class="option">
+            <h3><span class="tag">3C</span>Call both client methods</h3>
+            <p>Uses an in-memory HTTP transport and checks the results returned by both synchronous APIs for all four inputs.</p><p><strong>Trade-off:</strong> Sets three private connection fields. Each input shares one test across both methods, so the first failing assertion can mask the second.</p>
+          </article>
+        </div>
+        <div class="detail"></div>
+        <div class="note">
+          <label for="n3">3 · Which timestamp tests would you keep? Do you prefer a different implementation?</label>
+          <textarea id="n3" rows="2" placeholder="Tests: …   Implementation: …   Why: …"></textarea>
+        </div>
+      </section>
+      <section class="reply" id="notes">
+        <h2>Review notes</h2>
+        <p>
+          Rank only the cases you care about. You can prefer one implementation and another patch's tests. Notes
+          stay on this page until you reload or close it. Copy them into the conversation when you're ready.
+        </p>
+        <pre id="reply">Your notes will appear here.</pre>
+        <button type="button" class="primary" id="copy">Copy notes</button><span role="status" id="status"></span>
+        <div class="end">
+          <p>
+            GPT-6.3 Astra, high effort. One independent run per patch. Each test suite exposed a failure on the
+            original SDK and passed with its own fix. The offline checks establish the behavior tested, not
+            complete equivalence. Labels are local to each case. The answer key is not in this file.
+          </p>
+          <a href="#top">Back to top</a>
+        </div>
+      </section>
+    </main>
+    <script id="records" type="application/json">
+{
+  "vectors": "Fix named-vector selection in the Weaviate Python client. With a named vector, `include_vector=\"title\"` on fetch_object_by_id silently drops the requested name, unlike `[\"title\"]`. Queries should accept a single name or a sequence of names (including tuples), reflect that in the typing, and reject mixed sequences like (\"title\", 2) as an invalid include_vector when validation is on.",
+  "1A": {
+    "files": 6,
+    "added": 46,
+    "removed": 10,
+    "patch": "diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py\nindex 513764a..233b409 100644\n--- a/test/collection/test_queries.py\n+++ b/test/collection/test_queries.py\n@@ -1,10 +1,15 @@\n from typing import Awaitable\n+from unittest.mock import patch\n+from uuid import UUID\n \n import pytest\n \n+from weaviate.collections import CollectionAsync\n from weaviate.collections.query import _QueryCollectionAsync\n from weaviate.connect import ConnectionV4\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.types import INCLUDE_VECTOR\n \n # TODO: re-enable tests once string syntax is re-enabled in the API\n \n@@ -83,6 +88,31 @@ from weaviate.exceptions import WeaviateInvalidInputError\n #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)\n \n \n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\"include_vector\", [\"title\", [\"title\"]])\n+async def test_fetch_object_by_id_named_vector(\n+    connection: ConnectionV4, include_vector: INCLUDE_VECTOR\n+) -> None:\n+    collection = CollectionAsync(connection, \"Article\", validate_arguments=True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as search:\n+        await collection.query.fetch_object_by_id(UUID(int=1), include_vector=include_vector)\n+\n+    metadata = search.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vectors == [\"title\"]\n+    assert not metadata.vector\n+\n+\n+@pytest.mark.asyncio\n+async def test_fetch_objects_named_vectors(connection: ConnectionV4) -> None:\n+    collection = CollectionAsync(connection, \"Article\", validate_arguments=True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as search:\n+        await collection.query.fetch_objects(include_vector=(\"title\", \"body\"))\n+\n+    metadata = search.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vectors == [\"title\", \"body\"]\n+    assert not metadata.vector\n+\n+\n async def _test_query(query: Awaitable) -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         await query()\n@@ -98,6 +128,8 @@ async def test_bad_query_inputs(connection: ConnectionV4) -> None:\n     await _test_query(lambda: query.fetch_objects(filters=\"wrong\"))\n     await _test_query(lambda: query.fetch_objects(sort=\"wrong\"))\n     await _test_query(lambda: query.fetch_objects(include_vector=42))\n+    with pytest.raises(WeaviateInvalidInputError, match=\"include_vector\"):\n+        await query.fetch_objects(include_vector=(\"title\", 2))\n     await _test_query(lambda: query.fetch_objects(return_metadata=42))\n     await _test_query(lambda: query.fetch_objects(return_properties=42))\n     await _test_query(lambda: query.fetch_objects(return_references=\"wrong\"))\ndiff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py\nindex 317c7d2..f7f9305 100644\n--- a/weaviate/collections/classes/grpc.py\n+++ b/weaviate/collections/classes/grpc.py\n@@ -140,15 +140,19 @@ class _MetadataQuery:\n     def from_public(\n         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR\n     ) -> \"_MetadataQuery\":\n+        vector = include_vector if isinstance(include_vector, bool) else False\n+        vectors = None\n+        if isinstance(include_vector, str):\n+            vectors = [include_vector]\n+        elif isinstance(include_vector, Sequence):\n+            vectors = list(include_vector)\n+\n         return (\n-            cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-            )\n+            cls(vector=vector, vectors=vectors)\n             if public is None\n             else cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n+                vector=vector,\n+                vectors=vectors,\n                 creation_time_unix=public.creation_time,\n                 last_update_time_unix=public.last_update_time,\n                 distance=public.distance,\ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 7e17510..7c34bbf 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):\n                         \"return_metadata\",\n                         return_metadata,\n                     ),\n-                    _ValidateArgument([bool, str, Sequence], \"include_vector\", include_vector),\n+                    _ValidateArgument([bool, str, Sequence[str]], \"include_vector\", include_vector),\n                 ]\n             )\n         if return_metadata is None:\ndiff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py\nindex ab96dda..8db1895 100644\n--- a/weaviate/collections/queries/fetch_object_by_id/executor.py\n+++ b/weaviate/collections/queries/fetch_object_by_id/executor.py\n@@ -111,7 +111,7 @@ class _FetchObjectByIDQueryExecutor(\n \n         Args:\n             uuid: The UUID of the object to retrieve, REQUIRED.\n-            include_vector: Whether to include the vector in the returned object.\n+            include_vector: Pass a vector name or sequence of names to select vectors, `True` for all vectors, or `False` (default) for none.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\n \ndiff --git a/weaviate/collections/queries/fetch_objects/query/executor.py b/weaviate/collections/queries/fetch_objects/query/executor.py\nindex 821db44..a6f4539 100644\n--- a/weaviate/collections/queries/fetch_objects/query/executor.py\n+++ b/weaviate/collections/queries/fetch_objects/query/executor.py\n@@ -152,7 +152,7 @@ class _FetchObjectsQueryExecutor(\n             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in the server.\n             filters: The filters to apply to the retrieval.\n             sort: The sorting to apply to the retrieval.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass a vector name or sequence of names to select vectors, `True` for all vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/types.py b/weaviate/types.py\nindex a9ed0a9..fc46696 100644\n--- a/weaviate/types.py\n+++ b/weaviate/types.py\n@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]\n NUMBER = Union[int, float]\n GEO_COORDINATES = Tuple[float, float]\n VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]\n-INCLUDE_VECTOR = Union[bool, str, List[str]]\n+INCLUDE_VECTOR = Union[bool, str, Sequence[str]]\n BLOB_INPUT = Union[str, Path, BufferedReader]\n \n BEACON = \"weaviate://localhost/\"\n"
+  },
+  "1B": {
+    "files": 5,
+    "added": 44,
+    "removed": 10,
+    "patch": "diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py\nindex 513764a..ac5ab87 100644\n--- a/test/collection/test_queries.py\n+++ b/test/collection/test_queries.py\n@@ -1,10 +1,13 @@\n-from typing import Awaitable\n+from typing import Awaitable, List\n+from unittest.mock import patch\n \n import pytest\n \n from weaviate.collections.query import _QueryCollectionAsync\n from weaviate.connect import ConnectionV4\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.types import INCLUDE_VECTOR\n \n # TODO: re-enable tests once string syntax is re-enabled in the API\n \n@@ -83,6 +86,30 @@ from weaviate.exceptions import WeaviateInvalidInputError\n #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)\n \n \n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\n+    \"include_vector, expected_names\",\n+    [\n+        (\"title\", [\"title\"]),\n+        ([\"title\"], [\"title\"]),\n+        ((\"title\", \"content\"), [\"title\", \"content\"]),\n+    ],\n+)\n+async def test_fetch_object_by_id_named_vectors(\n+    connection: ConnectionV4, include_vector: INCLUDE_VECTOR, expected_names: List[str]\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\") as search:\n+        search.return_value = search_get_pb2.SearchReply()\n+        await query.fetch_object_by_id(\n+            \"00000000-0000-0000-0000-000000000001\", include_vector=include_vector\n+        )\n+\n+    metadata = search.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vectors == expected_names\n+    assert not metadata.vector\n+\n+\n async def _test_query(query: Awaitable) -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         await query()\n@@ -98,6 +125,8 @@ async def test_bad_query_inputs(connection: ConnectionV4) -> None:\n     await _test_query(lambda: query.fetch_objects(filters=\"wrong\"))\n     await _test_query(lambda: query.fetch_objects(sort=\"wrong\"))\n     await _test_query(lambda: query.fetch_objects(include_vector=42))\n+    with pytest.raises(WeaviateInvalidInputError, match=\"include_vector\"):\n+        await query.fetch_objects(include_vector=(\"title\", 2))\n     await _test_query(lambda: query.fetch_objects(return_metadata=42))\n     await _test_query(lambda: query.fetch_objects(return_properties=42))\n     await _test_query(lambda: query.fetch_objects(return_references=\"wrong\"))\ndiff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py\nindex 317c7d2..53db80d 100644\n--- a/weaviate/collections/classes/grpc.py\n+++ b/weaviate/collections/classes/grpc.py\n@@ -140,15 +140,19 @@ class _MetadataQuery:\n     def from_public(\n         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR\n     ) -> \"_MetadataQuery\":\n+        vector = include_vector is True\n+        vectors = None\n+        if isinstance(include_vector, str):\n+            vectors = [include_vector]\n+        elif isinstance(include_vector, Sequence):\n+            vectors = list(include_vector)\n+\n         return (\n-            cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-            )\n+            cls(vector=vector, vectors=vectors)\n             if public is None\n             else cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n+                vector=vector,\n+                vectors=vectors,\n                 creation_time_unix=public.creation_time,\n                 last_update_time_unix=public.last_update_time,\n                 distance=public.distance,\ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 7e17510..7c34bbf 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):\n                         \"return_metadata\",\n                         return_metadata,\n                     ),\n-                    _ValidateArgument([bool, str, Sequence], \"include_vector\", include_vector),\n+                    _ValidateArgument([bool, str, Sequence[str]], \"include_vector\", include_vector),\n                 ]\n             )\n         if return_metadata is None:\ndiff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py\nindex ab96dda..c82aa7d 100644\n--- a/weaviate/collections/queries/fetch_object_by_id/executor.py\n+++ b/weaviate/collections/queries/fetch_object_by_id/executor.py\n@@ -111,7 +111,8 @@ class _FetchObjectByIDQueryExecutor(\n \n         Args:\n             uuid: The UUID of the object to retrieve, REQUIRED.\n-            include_vector: Whether to include the vector in the returned object.\n+            include_vector: Pass a vector name or a sequence of names to select vectors.\n+                Use `True` for all vectors or `False` (default) for none.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\n \ndiff --git a/weaviate/types.py b/weaviate/types.py\nindex a9ed0a9..fc46696 100644\n--- a/weaviate/types.py\n+++ b/weaviate/types.py\n@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]\n NUMBER = Union[int, float]\n GEO_COORDINATES = Tuple[float, float]\n VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]\n-INCLUDE_VECTOR = Union[bool, str, List[str]]\n+INCLUDE_VECTOR = Union[bool, str, Sequence[str]]\n BLOB_INPUT = Union[str, Path, BufferedReader]\n \n BEACON = \"weaviate://localhost/\"\n"
+  },
+  "1C": {
+    "files": 6,
+    "added": 56,
+    "removed": 22,
+    "patch": "diff --git a/test/collection/test_queries.py b/test/collection/test_queries.py\nindex 513764a..feab23f 100644\n--- a/test/collection/test_queries.py\n+++ b/test/collection/test_queries.py\n@@ -1,10 +1,14 @@\n from typing import Awaitable\n+from unittest.mock import patch\n+from uuid import uuid4\n \n import pytest\n \n from weaviate.collections.query import _QueryCollectionAsync\n from weaviate.connect import ConnectionV4\n from weaviate.exceptions import WeaviateInvalidInputError\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.types import INCLUDE_VECTOR\n \n # TODO: re-enable tests once string syntax is re-enabled in the API\n \n@@ -83,6 +87,32 @@ from weaviate.exceptions import WeaviateInvalidInputError\n #     assert e.value.args[0] == ERROR_MESSAGE(wrong[0] if len(wrong) == 1 else wrong)\n \n \n+@pytest.mark.asyncio\n+@pytest.mark.parametrize(\"include_vector\", [\"title\", [\"title\"]])\n+async def test_fetch_by_id_named_vector(\n+    connection: ConnectionV4, include_vector: INCLUDE_VECTOR\n+) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as rpc:\n+        await query.fetch_object_by_id(uuid4(), include_vector=include_vector)\n+\n+    metadata = rpc.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vectors == [\"title\"]\n+    assert not metadata.vector\n+    assert metadata.creation_time_unix\n+\n+\n+@pytest.mark.asyncio\n+async def test_fetch_objects_named_vectors(connection: ConnectionV4) -> None:\n+    query = _QueryCollectionAsync(connection, \"dummy\", None, None, None, None, True)\n+    with patch.object(connection, \"grpc_search\", return_value=search_get_pb2.SearchReply()) as rpc:\n+        await query.fetch_objects(include_vector=(\"title\", \"body\"))\n+\n+    metadata = rpc.call_args.kwargs[\"request\"].metadata\n+    assert metadata.vectors == [\"title\", \"body\"]\n+    assert not metadata.vector\n+\n+\n async def _test_query(query: Awaitable) -> None:\n     with pytest.raises(WeaviateInvalidInputError):\n         await query()\n@@ -98,6 +128,8 @@ async def test_bad_query_inputs(connection: ConnectionV4) -> None:\n     await _test_query(lambda: query.fetch_objects(filters=\"wrong\"))\n     await _test_query(lambda: query.fetch_objects(sort=\"wrong\"))\n     await _test_query(lambda: query.fetch_objects(include_vector=42))\n+    with pytest.raises(WeaviateInvalidInputError, match=\"include_vector\"):\n+        await query.fetch_objects(include_vector=(\"title\", 2))\n     await _test_query(lambda: query.fetch_objects(return_metadata=42))\n     await _test_query(lambda: query.fetch_objects(return_properties=42))\n     await _test_query(lambda: query.fetch_objects(return_references=\"wrong\"))\ndiff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py\nindex 317c7d2..1d43bcd 100644\n--- a/weaviate/collections/classes/grpc.py\n+++ b/weaviate/collections/classes/grpc.py\n@@ -140,24 +140,26 @@ class _MetadataQuery:\n     def from_public(\n         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR\n     ) -> \"_MetadataQuery\":\n-        return (\n-            cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-            )\n-            if public is None\n-            else cls(\n-                vector=include_vector if isinstance(include_vector, bool) else False,\n-                vectors=include_vector if isinstance(include_vector, list) else None,\n-                creation_time_unix=public.creation_time,\n-                last_update_time_unix=public.last_update_time,\n-                distance=public.distance,\n-                certainty=public.certainty,\n-                score=public.score,\n-                explain_score=public.explain_score,\n-                is_consistent=public.is_consistent,\n-                query_profile=public.query_profile,\n-            )\n+        vector = include_vector if isinstance(include_vector, bool) else False\n+        vectors = None\n+        if isinstance(include_vector, str):\n+            vectors = [include_vector]\n+        elif isinstance(include_vector, Sequence):\n+            vectors = list(include_vector)\n+\n+        if public is None:\n+            return cls(vector=vector, vectors=vectors)\n+        return cls(\n+            vector=vector,\n+            vectors=vectors,\n+            creation_time_unix=public.creation_time,\n+            last_update_time_unix=public.last_update_time,\n+            distance=public.distance,\n+            certainty=public.certainty,\n+            score=public.score,\n+            explain_score=public.explain_score,\n+            is_consistent=public.is_consistent,\n+            query_profile=public.query_profile,\n         )\n \n \ndiff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py\nindex 7e17510..7c34bbf 100644\n--- a/weaviate/collections/queries/base_executor.py\n+++ b/weaviate/collections/queries/base_executor.py\n@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):\n                         \"return_metadata\",\n                         return_metadata,\n                     ),\n-                    _ValidateArgument([bool, str, Sequence], \"include_vector\", include_vector),\n+                    _ValidateArgument([bool, str, Sequence[str]], \"include_vector\", include_vector),\n                 ]\n             )\n         if return_metadata is None:\ndiff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py\nindex ab96dda..c031a2b 100644\n--- a/weaviate/collections/queries/fetch_object_by_id/executor.py\n+++ b/weaviate/collections/queries/fetch_object_by_id/executor.py\n@@ -111,7 +111,7 @@ class _FetchObjectByIDQueryExecutor(\n \n         Args:\n             uuid: The UUID of the object to retrieve, REQUIRED.\n-            include_vector: Whether to include the vector in the returned object.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\n \ndiff --git a/weaviate/collections/queries/fetch_objects/query/executor.py b/weaviate/collections/queries/fetch_objects/query/executor.py\nindex 821db44..f2f5e74 100644\n--- a/weaviate/collections/queries/fetch_objects/query/executor.py\n+++ b/weaviate/collections/queries/fetch_objects/query/executor.py\n@@ -152,7 +152,7 @@ class _FetchObjectsQueryExecutor(\n             after: The UUID of the object to start from. If not specified, the retrieval begins from the first object in the server.\n             filters: The filters to apply to the retrieval.\n             sort: The sorting to apply to the retrieval.\n-            include_vector: Whether to include the vector in the results. If not specified, this is set to False.\n+            include_vector: Pass `True` for all vectors, a name or sequence of names for specific vectors, or `False` (default) for none.\n             return_metadata: The metadata to return for each object, defaults to `None`.\n             return_properties: The properties to return for each object.\n             return_references: The references to return for each object.\ndiff --git a/weaviate/types.py b/weaviate/types.py\nindex a9ed0a9..fc46696 100644\n--- a/weaviate/types.py\n+++ b/weaviate/types.py\n@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]\n NUMBER = Union[int, float]\n GEO_COORDINATES = Tuple[float, float]\n VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]\n-INCLUDE_VECTOR = Union[bool, str, List[str]]\n+INCLUDE_VECTOR = Union[bool, str, Sequence[str]]\n BLOB_INPUT = Union[str, Path, BufferedReader]\n \n BEACON = \"weaviate://localhost/\"\n"
+  },
+  "iterator": "Fix collection iterator exhaustion in the Weaviate Python client. After an empty page, calling next() or anext() again can issue another fetch and even yield a newly added object. Both sync and async iterators should stay exhausted without fetching again until explicitly restarted with iter() or aiter(). Restart from the original after cursor and preserve normal paging.",
+  "2A": {
+    "files": 2,
+    "added": 62,
+    "removed": 0,
+    "patch": "diff --git a/weaviate/collections/iterator.py b/weaviate/collections/iterator.py\nindex 326000f..6529317 100644\n--- a/weaviate/collections/iterator.py\n+++ b/weaviate/collections/iterator.py\n@@ -57,15 +57,20 @@ class _ObjectIterator(\n         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()\n         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)\n         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE\n+        self.__exhausted = False\n \n     def __iter__(\n         self,\n     ) -> Iterator[Object[TProperties, TReferences]]:\n         self.__iter_object_cache = deque()\n         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)\n+        self.__exhausted = False\n         return self\n \n     def __next__(self) -> Object[TProperties, TReferences]:\n+        if self.__exhausted:\n+            raise StopIteration\n+\n         if len(self.__iter_object_cache) == 0:\n             res = self.__query.fetch_objects(\n                 limit=self.__iter_cache_size,\n@@ -77,6 +82,7 @@ class _ObjectIterator(\n             )\n             self.__iter_object_cache = deque(res.objects)  # type: ignore\n             if len(self.__iter_object_cache) == 0:\n+                self.__exhausted = True\n                 raise StopIteration\n \n         ret_object = self.__iter_object_cache.popleft()\n@@ -103,17 +109,22 @@ class _ObjectAIterator(\n         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()\n         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)\n         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE\n+        self.__exhausted = False\n \n     def __aiter__(\n         self,\n     ) -> AsyncIterator[Object[TProperties, TReferences]]:\n         self.__iter_object_cache = deque()\n         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)\n+        self.__exhausted = False\n         return self\n \n     async def __anext__(\n         self,\n     ) -> Object[TProperties, TReferences]:\n+        if self.__exhausted:\n+            raise StopAsyncIteration\n+\n         if len(self.__iter_object_cache) == 0:\n             res = await self.__query.fetch_objects(\n                 limit=self.__iter_cache_size,\n@@ -125,6 +136,7 @@ class _ObjectAIterator(\n             )\n             self.__iter_object_cache = deque(res.objects)  # type: ignore\n             if len(self.__iter_object_cache) == 0:\n+                self.__exhausted = True\n                 raise StopAsyncIteration\n \n         ret_object = self.__iter_object_cache.popleft()\ndiff --git a/test/collection/test_iterator.py b/test/collection/test_iterator.py\nnew file mode 100644\nindex 0000000..5e8d69f\n--- /dev/null\n+++ b/test/collection/test_iterator.py\n@@ -0,0 +1,50 @@\n+from unittest.mock import AsyncMock, Mock, patch\n+from uuid import UUID\n+\n+import pytest\n+\n+from weaviate.collections.classes.internal import QueryReturn\n+from weaviate.collections.collection import Collection, CollectionAsync\n+\n+\n+def test_iterator_stays_exhausted_until_restarted() -> None:\n+    collection = Collection(connection=Mock(), name=\"Test\", validate_arguments=True)\n+    after = UUID(int=1)\n+    first = Mock(uuid=UUID(int=2))\n+    added = Mock(uuid=UUID(int=3))\n+    pages = [QueryReturn(objects=[first]), QueryReturn(objects=[]), QueryReturn(objects=[added])]\n+\n+    with patch.object(collection.query, \"fetch_objects\", side_effect=pages) as fetch:\n+        iterator = collection.iterator(after=str(after))\n+        assert next(iterator) is first\n+        with pytest.raises(StopIteration):\n+            next(iterator)\n+        with pytest.raises(StopIteration):\n+            next(iterator)\n+        assert fetch.call_count == 2\n+\n+        assert next(iter(iterator)) is added\n+        assert [call.kwargs[\"after\"] for call in fetch.call_args_list] == [after, first.uuid, after]\n+\n+\n+@pytest.mark.asyncio\n+async def test_async_iterator_stays_exhausted_until_restarted() -> None:\n+    collection = CollectionAsync(connection=Mock(), name=\"Test\", validate_arguments=True)\n+    after = UUID(int=1)\n+    first = Mock(uuid=UUID(int=2))\n+    added = Mock(uuid=UUID(int=3))\n+    pages = [QueryReturn(objects=[first]), QueryReturn(objects=[]), QueryReturn(objects=[added])]\n+\n+    with patch.object(\n+        collection.query, \"fetch_objects\", new_callable=AsyncMock, side_effect=pages\n+    ) as fetch:\n+        iterator = collection.iterator(after=str(after))\n+        assert await anext(iterator) is first\n+        with pytest.raises(StopAsyncIteration):\n+            await anext(iterator)\n+        with pytest.raises(StopAsyncIteration):\n+            await anext(iterator)\n+        assert fetch.call_count == 2\n+\n+        assert await anext(aiter(iterator)) is added\n+        assert [call.kwargs[\"after\"] for call in fetch.call_args_list] == [after, first.uuid, after]\n"
+  },
+  "2B": {
+    "files": 2,
+    "added": 74,
+    "removed": 0,
+    "patch": "diff --git a/weaviate/collections/iterator.py b/weaviate/collections/iterator.py\nindex 326000f..6529317 100644\n--- a/weaviate/collections/iterator.py\n+++ b/weaviate/collections/iterator.py\n@@ -57,15 +57,20 @@ class _ObjectIterator(\n         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()\n         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)\n         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE\n+        self.__exhausted = False\n \n     def __iter__(\n         self,\n     ) -> Iterator[Object[TProperties, TReferences]]:\n         self.__iter_object_cache = deque()\n         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)\n+        self.__exhausted = False\n         return self\n \n     def __next__(self) -> Object[TProperties, TReferences]:\n+        if self.__exhausted:\n+            raise StopIteration\n+\n         if len(self.__iter_object_cache) == 0:\n             res = self.__query.fetch_objects(\n                 limit=self.__iter_cache_size,\n@@ -77,6 +82,7 @@ class _ObjectIterator(\n             )\n             self.__iter_object_cache = deque(res.objects)  # type: ignore\n             if len(self.__iter_object_cache) == 0:\n+                self.__exhausted = True\n                 raise StopIteration\n \n         ret_object = self.__iter_object_cache.popleft()\n@@ -103,17 +109,22 @@ class _ObjectAIterator(\n         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()\n         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)\n         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE\n+        self.__exhausted = False\n \n     def __aiter__(\n         self,\n     ) -> AsyncIterator[Object[TProperties, TReferences]]:\n         self.__iter_object_cache = deque()\n         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)\n+        self.__exhausted = False\n         return self\n \n     async def __anext__(\n         self,\n     ) -> Object[TProperties, TReferences]:\n+        if self.__exhausted:\n+            raise StopAsyncIteration\n+\n         if len(self.__iter_object_cache) == 0:\n             res = await self.__query.fetch_objects(\n                 limit=self.__iter_cache_size,\n@@ -125,6 +136,7 @@ class _ObjectAIterator(\n             )\n             self.__iter_object_cache = deque(res.objects)  # type: ignore\n             if len(self.__iter_object_cache) == 0:\n+                self.__exhausted = True\n                 raise StopAsyncIteration\n \n         ret_object = self.__iter_object_cache.popleft()\ndiff --git a/test/collection/test_iterator.py b/test/collection/test_iterator.py\nnew file mode 100644\nindex 0000000..d9491a9\n--- /dev/null\n+++ b/test/collection/test_iterator.py\n@@ -0,0 +1,62 @@\n+from unittest.mock import AsyncMock, Mock\n+from uuid import UUID\n+\n+import pytest\n+\n+from weaviate.collections import Collection, CollectionAsync\n+from weaviate.proto.v1 import search_get_pb2\n+from weaviate.util import _ServerVersion\n+\n+\n+def _page(*ids: int) -> search_get_pb2.SearchReply:\n+    reply = search_get_pb2.SearchReply()\n+    for value in ids:\n+        reply.results.add().metadata.id_as_bytes = UUID(int=value).bytes\n+    return reply\n+\n+\n+def test_iterator_stays_exhausted_until_restarted() -> None:\n+    connection = Mock()\n+    connection._weaviate_version = _ServerVersion(1, 39, 0)\n+    connection.grpc_search.side_effect = [_page(2, 3), _page(4), _page(), _page(2, 3)]\n+    collection = Collection(connection, \"Test\", validate_arguments=True)\n+    after = str(UUID(int=1))\n+    iterator = collection.iterator(after=after, cache_size=2)\n+\n+    assert [next(iterator).uuid.int for _ in range(3)] == [2, 3, 4]\n+    with pytest.raises(StopIteration):\n+        next(iterator)\n+    with pytest.raises(StopIteration):\n+        next(iterator)\n+    assert [call.kwargs[\"request\"].after for call in connection.grpc_search.call_args_list] == [\n+        after,\n+        str(UUID(int=3)),\n+        str(UUID(int=4)),\n+    ]\n+\n+    assert next(iter(iterator)).uuid.int == 2\n+    assert connection.grpc_search.call_args.kwargs[\"request\"].after == after\n+\n+\n+@pytest.mark.asyncio\n+async def test_async_iterator_stays_exhausted_until_restarted() -> None:\n+    connection = Mock()\n+    connection._weaviate_version = _ServerVersion(1, 39, 0)\n+    connection.grpc_search = AsyncMock(side_effect=[_page(2, 3), _page(4), _page(), _page(2, 3)])\n+    collection = CollectionAsync(connection, \"Test\", validate_arguments=True)\n+    after = str(UUID(int=1))\n+    iterator = collection.iterator(after=after, cache_size=2)\n+\n+    assert [(await anext(iterator)).uuid.int for _ in range(3)] == [2, 3, 4]\n+    with pytest.raises(StopAsyncIteration):\n+        await anext(iterator)\n+    with pytest.raises(StopAsyncIteration):\n+        await anext(iterator)\n+    assert [call.kwargs[\"request\"].after for call in connection.grpc_search.call_args_list] == [\n+        after,\n+        str(UUID(int=3)),\n+        str(UUID(int=4)),\n+    ]\n+\n+    assert (await anext(aiter(iterator))).uuid.int == 2\n+    assert connection.grpc_search.call_args.kwargs[\"request\"].after == after\n"
+  },
+  "2C": {
+    "files": 2,
+    "added": 60,
+    "removed": 0,
+    "patch": "diff --git a/weaviate/collections/iterator.py b/weaviate/collections/iterator.py\nindex 326000f..6529317 100644\n--- a/weaviate/collections/iterator.py\n+++ b/weaviate/collections/iterator.py\n@@ -57,15 +57,20 @@ class _ObjectIterator(\n         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()\n         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)\n         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE\n+        self.__exhausted = False\n \n     def __iter__(\n         self,\n     ) -> Iterator[Object[TProperties, TReferences]]:\n         self.__iter_object_cache = deque()\n         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)\n+        self.__exhausted = False\n         return self\n \n     def __next__(self) -> Object[TProperties, TReferences]:\n+        if self.__exhausted:\n+            raise StopIteration\n+\n         if len(self.__iter_object_cache) == 0:\n             res = self.__query.fetch_objects(\n                 limit=self.__iter_cache_size,\n@@ -77,6 +82,7 @@ class _ObjectIterator(\n             )\n             self.__iter_object_cache = deque(res.objects)  # type: ignore\n             if len(self.__iter_object_cache) == 0:\n+                self.__exhausted = True\n                 raise StopIteration\n \n         ret_object = self.__iter_object_cache.popleft()\n@@ -103,17 +109,22 @@ class _ObjectAIterator(\n         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()\n         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)\n         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE\n+        self.__exhausted = False\n \n     def __aiter__(\n         self,\n     ) -> AsyncIterator[Object[TProperties, TReferences]]:\n         self.__iter_object_cache = deque()\n         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)\n+        self.__exhausted = False\n         return self\n \n     async def __anext__(\n         self,\n     ) -> Object[TProperties, TReferences]:\n+        if self.__exhausted:\n+            raise StopAsyncIteration\n+\n         if len(self.__iter_object_cache) == 0:\n             res = await self.__query.fetch_objects(\n                 limit=self.__iter_cache_size,\n@@ -125,6 +136,7 @@ class _ObjectAIterator(\n             )\n             self.__iter_object_cache = deque(res.objects)  # type: ignore\n             if len(self.__iter_object_cache) == 0:\n+                self.__exhausted = True\n                 raise StopAsyncIteration\n \n         ret_object = self.__iter_object_cache.popleft()\ndiff --git a/test/collection/test_iterator.py b/test/collection/test_iterator.py\nnew file mode 100644\nindex 0000000..e508f5e\n--- /dev/null\n+++ b/test/collection/test_iterator.py\n@@ -0,0 +1,48 @@\n+from unittest.mock import AsyncMock, Mock, patch\n+from uuid import UUID\n+\n+import pytest\n+\n+from weaviate.collections import Collection, CollectionAsync\n+from weaviate.collections.classes.internal import QueryReturn\n+\n+\n+def _page(*ids: int) -> QueryReturn:\n+    return QueryReturn(objects=[Mock(uuid=UUID(int=i)) for i in ids])\n+\n+\n+def test_iterator_stays_exhausted_until_restart() -> None:\n+    collection = Collection(connection=Mock(), name=\"Test\", validate_arguments=True)\n+    after = UUID(int=1)\n+    with patch.object(collection.query, \"fetch_objects\") as fetch:\n+        fetch.side_effect = [_page(2, 3), _page(4), _page(), _page(5)]\n+        iterator = collection.iterator(after=str(after), cache_size=2)\n+\n+        assert [next(iterator).uuid.int for _ in range(3)] == [2, 3, 4]\n+        with pytest.raises(StopIteration):\n+            next(iterator)\n+        with pytest.raises(StopIteration):\n+            next(iterator)\n+        assert [call.kwargs[\"after\"].int for call in fetch.call_args_list] == [1, 3, 4]\n+\n+        assert next(iter(iterator)).uuid.int == 5\n+        assert fetch.call_args.kwargs[\"after\"] == after\n+\n+\n+@pytest.mark.asyncio\n+async def test_async_iterator_stays_exhausted_until_restart() -> None:\n+    collection = CollectionAsync(connection=Mock(), name=\"Test\", validate_arguments=True)\n+    after = UUID(int=1)\n+    with patch.object(collection.query, \"fetch_objects\", new_callable=AsyncMock) as fetch:\n+        fetch.side_effect = [_page(2, 3), _page(4), _page(), _page(5)]\n+        iterator = collection.iterator(after=str(after), cache_size=2)\n+\n+        assert [(await anext(iterator)).uuid.int for _ in range(3)] == [2, 3, 4]\n+        with pytest.raises(StopAsyncIteration):\n+            await anext(iterator)\n+        with pytest.raises(StopAsyncIteration):\n+            await anext(iterator)\n+        assert [call.kwargs[\"after\"].int for call in fetch.call_args_list] == [1, 3, 4]\n+\n+        assert (await anext(aiter(iterator))).uuid.int == 5\n+        assert fetch.call_args.kwargs[\"after\"] == after\n"
+  },
+  "completion": "Fix unset completion times in the Weaviate Python client. For running jobs, client.backup.list_backups() and client.export.get_status() can show a year-1 datetime because Weaviate sends Go's zero time (0001-01-01T00:00:00.000Z) as completedAt. Both should report completed_at as None for that value. Preserve real completion times, started_at and the existing behavior for missing or null completedAt.",
+  "3A": {
+    "files": 4,
+    "added": 63,
+    "removed": 6,
+    "patch": "diff --git a/test/test_backup.py b/test/test_backup.py\nindex 2255885..656bc80 100644\n--- a/test/test_backup.py\n+++ b/test/test_backup.py\n@@ -1,3 +1,4 @@\n+from datetime import datetime, timezone\n from typing import Any, Dict\n \n import pytest\n@@ -19,6 +20,20 @@ def _list_entry(**overrides: Any) -> Dict[str, Any]:\n     return entry\n \n \n+def test_list_return_treats_zero_completion_time_as_unset() -> None:\n+    entry = _list_entry(status=\"STARTED\", completedAt=\"0001-01-01T00:00:00.000Z\")\n+    backup = BackupListReturn(**entry)\n+\n+    assert backup.completed_at is None\n+    assert backup.started_at == datetime(2026, 8, 1, 10, tzinfo=timezone.utc)\n+\n+\n+def test_list_return_preserves_completion_time() -> None:\n+    backup = BackupListReturn(**_list_entry())\n+\n+    assert backup.completed_at == datetime(2026, 8, 1, 10, 5, tzinfo=timezone.utc)\n+\n+\n def test_list_return_exposes_incremental_base_backup_id() -> None:\n     backup = BackupListReturn(**_list_entry(incremental_base_backup_id=\"base-backup\"))\n \ndiff --git a/weaviate/backup/backup.py b/weaviate/backup/backup.py\nindex f00a4ae..7e8a20d 100644\n--- a/weaviate/backup/backup.py\n+++ b/weaviate/backup/backup.py\n@@ -1,8 +1,8 @@\n-from datetime import datetime\n+from datetime import datetime, timezone\n from enum import Enum\n-from typing import Any, Dict, List, Optional, cast\n+from typing import Annotated, Any, Dict, List, Optional, cast\n \n-from pydantic import BaseModel, Field\n+from pydantic import AfterValidator, BaseModel, Field\n \n from weaviate.backup.backup_location import _BackupLocationConfig\n \n@@ -95,6 +95,13 @@ class BackupReturn(BackupStatusReturn):\n     collections: List[str] = Field(default_factory=list, alias=\"classes\")\n \n \n+# Weaviate can send Go's zero time for unfinished backups and exports.\n+_GO_ZERO_TIME = datetime(1, 1, 1, tzinfo=timezone.utc)\n+_CompletionTime = Annotated[\n+    Optional[datetime], AfterValidator(lambda value: None if value == _GO_ZERO_TIME else value)\n+]\n+\n+\n class BackupListReturn(BaseModel):\n     \"\"\"Return type of the backup list method.\"\"\"\n \n@@ -102,7 +109,7 @@ class BackupListReturn(BaseModel):\n     status: BackupStatus\n     backup_id: str = Field(alias=\"id\")\n     started_at: Optional[datetime] = Field(alias=\"startedAt\", default=None)\n-    completed_at: Optional[datetime] = Field(alias=\"completedAt\", default=None)\n+    completed_at: _CompletionTime = Field(alias=\"completedAt\", default=None)\n     size: float = Field(default=0)\n     # None when the backup is not incremental, and also when the server omits the\n     # field: it is only returned to callers Weaviate has confirmed as root.\ndiff --git a/weaviate/export/export.py b/weaviate/export/export.py\nindex fe94afa..6d81d69 100644\n--- a/weaviate/export/export.py\n+++ b/weaviate/export/export.py\n@@ -6,7 +6,7 @@ from typing import Dict, List, Optional\n \n from pydantic import BaseModel, Field\n \n-from weaviate.backup.backup import BackupStorage\n+from weaviate.backup.backup import BackupStorage, _CompletionTime\n \n ExportStorage = BackupStorage\n \n@@ -63,7 +63,7 @@ class ExportCreateReturn(BaseModel):\n class ExportStatusReturn(ExportCreateReturn):\n     \"\"\"Return type of the export status method.\"\"\"\n \n-    completed_at: Optional[datetime] = Field(alias=\"completedAt\", default=None)\n+    completed_at: _CompletionTime = Field(alias=\"completedAt\", default=None)\n     shard_status: Optional[Dict[str, Dict[str, ShardProgress]]] = Field(\n         alias=\"shardStatus\", default=None\n     )\ndiff --git a/test/test_export.py b/test/test_export.py\nnew file mode 100644\nindex 0000000..337aedf\n--- /dev/null\n+++ b/test/test_export.py\n@@ -0,0 +1,35 @@\n+from datetime import datetime, timezone\n+from typing import Any, Dict, Optional\n+\n+import pytest\n+\n+from weaviate.export.export import ExportStatusReturn\n+\n+\n+@pytest.mark.parametrize(\n+    \"fields, expected\",\n+    [\n+        pytest.param({\"completedAt\": \"0001-01-01T00:00:00.000Z\"}, None, id=\"zero_time\"),\n+        pytest.param({}, None, id=\"omitted\"),\n+        pytest.param({\"completedAt\": None}, None, id=\"null\"),\n+        pytest.param(\n+            {\"status\": \"SUCCESS\", \"completedAt\": \"2026-08-01T10:05:00.000Z\"},\n+            datetime(2026, 8, 1, 10, 5, tzinfo=timezone.utc),\n+            id=\"completed\",\n+        ),\n+    ],\n+)\n+def test_export_status_completion_time(fields: Dict[str, Any], expected: Optional[datetime]) -> None:\n+    export = ExportStatusReturn.model_validate(\n+        {\n+            \"id\": \"my-export\",\n+            \"backend\": \"filesystem\",\n+            \"path\": \"/exports/my-export\",\n+            \"status\": \"STARTED\",\n+            \"startedAt\": \"2026-08-01T10:00:00.000Z\",\n+            **fields,\n+        }\n+    )\n+\n+    assert export.completed_at == expected\n+    assert export.started_at == datetime(2026, 8, 1, 10, tzinfo=timezone.utc)\n"
+  },
+  "3B": {
+    "files": 3,
+    "added": 59,
+    "removed": 6,
+    "patch": "diff --git a/weaviate/backup/backup.py b/weaviate/backup/backup.py\nindex f00a4ae..4fc3c2a 100644\n--- a/weaviate/backup/backup.py\n+++ b/weaviate/backup/backup.py\n@@ -1,8 +1,8 @@\n-from datetime import datetime\n+from datetime import datetime, timezone\n from enum import Enum\n-from typing import Any, Dict, List, Optional, cast\n+from typing import Annotated, Any, Dict, List, Optional, cast\n \n-from pydantic import BaseModel, Field\n+from pydantic import AfterValidator, BaseModel, Field\n \n from weaviate.backup.backup_location import _BackupLocationConfig\n \n@@ -95,6 +95,17 @@ class BackupReturn(BackupStatusReturn):\n     collections: List[str] = Field(default_factory=list, alias=\"classes\")\n \n \n+_GO_ZERO_TIME = datetime.min.replace(tzinfo=timezone.utc)\n+\n+\n+def _normalize_completion_time(value: Optional[datetime]) -> Optional[datetime]:\n+    \"\"\"Weaviate sends Go's zero time when a backup or export has not finished.\"\"\"\n+    return None if value == _GO_ZERO_TIME else value\n+\n+\n+_CompletionTime = Annotated[Optional[datetime], AfterValidator(_normalize_completion_time)]\n+\n+\n class BackupListReturn(BaseModel):\n     \"\"\"Return type of the backup list method.\"\"\"\n \n@@ -102,7 +113,7 @@ class BackupListReturn(BaseModel):\n     status: BackupStatus\n     backup_id: str = Field(alias=\"id\")\n     started_at: Optional[datetime] = Field(alias=\"startedAt\", default=None)\n-    completed_at: Optional[datetime] = Field(alias=\"completedAt\", default=None)\n+    completed_at: _CompletionTime = Field(alias=\"completedAt\", default=None)\n     size: float = Field(default=0)\n     # None when the backup is not incremental, and also when the server omits the\n     # field: it is only returned to callers Weaviate has confirmed as root.\ndiff --git a/weaviate/export/export.py b/weaviate/export/export.py\nindex fe94afa..6d81d69 100644\n--- a/weaviate/export/export.py\n+++ b/weaviate/export/export.py\n@@ -6,7 +6,7 @@ from typing import Dict, List, Optional\n \n from pydantic import BaseModel, Field\n \n-from weaviate.backup.backup import BackupStorage\n+from weaviate.backup.backup import BackupStorage, _CompletionTime\n \n ExportStorage = BackupStorage\n \n@@ -63,7 +63,7 @@ class ExportCreateReturn(BaseModel):\n class ExportStatusReturn(ExportCreateReturn):\n     \"\"\"Return type of the export status method.\"\"\"\n \n-    completed_at: Optional[datetime] = Field(alias=\"completedAt\", default=None)\n+    completed_at: _CompletionTime = Field(alias=\"completedAt\", default=None)\n     shard_status: Optional[Dict[str, Dict[str, ShardProgress]]] = Field(\n         alias=\"shardStatus\", default=None\n     )\ndiff --git a/test/test_backup_export_timestamps.py b/test/test_backup_export_timestamps.py\nnew file mode 100644\nindex 0000000..d7a4844\n--- /dev/null\n+++ b/test/test_backup_export_timestamps.py\n@@ -0,0 +1,42 @@\n+from datetime import datetime, timezone\n+from typing import Any, Dict, Optional, Union\n+\n+import pytest\n+\n+from weaviate.backup.backup import BackupListReturn\n+from weaviate.export.export import ExportStatusReturn\n+\n+\n+@pytest.mark.parametrize(\n+    \"model, extra_fields\",\n+    [\n+        (BackupListReturn, {}),\n+        (ExportStatusReturn, {\"backend\": \"s3\", \"path\": \"s3://bucket/job\"}),\n+    ],\n+)\n+@pytest.mark.parametrize(\n+    \"fields, expected\",\n+    [\n+        pytest.param(\n+            {\"status\": \"STARTED\", \"completedAt\": \"0001-01-01T00:00:00.000Z\"}, None, id=\"zero\"\n+        ),\n+        pytest.param({\"status\": \"STARTED\"}, None, id=\"missing\"),\n+        pytest.param({\"status\": \"STARTED\", \"completedAt\": None}, None, id=\"null\"),\n+        pytest.param(\n+            {\"status\": \"SUCCESS\", \"completedAt\": \"2026-08-01T10:05:00.000Z\"},\n+            datetime(2026, 8, 1, 10, 5, tzinfo=timezone.utc),\n+            id=\"completed\",\n+        ),\n+    ],\n+)\n+def test_job_timestamps(\n+    model: type[Union[BackupListReturn, ExportStatusReturn]],\n+    extra_fields: Dict[str, Any],\n+    fields: Dict[str, Any],\n+    expected: Optional[datetime],\n+) -> None:\n+    entry = {\"id\": \"job\", \"startedAt\": \"2026-08-01T10:00:00.000Z\", **extra_fields, **fields}\n+    job = model(**entry)\n+\n+    assert job.started_at == datetime(2026, 8, 1, 10, tzinfo=timezone.utc)\n+    assert job.completed_at == expected\n"
+  },
+  "3C": {
+    "files": 3,
+    "added": 64,
+    "removed": 6,
+    "patch": "diff --git a/weaviate/backup/backup.py b/weaviate/backup/backup.py\nindex f00a4ae..fbd13af 100644\n--- a/weaviate/backup/backup.py\n+++ b/weaviate/backup/backup.py\n@@ -1,8 +1,8 @@\n-from datetime import datetime\n+from datetime import datetime, timezone\n from enum import Enum\n-from typing import Any, Dict, List, Optional, cast\n+from typing import Annotated, Any, Dict, List, Optional, cast\n \n-from pydantic import BaseModel, Field\n+from pydantic import AfterValidator, BaseModel, Field\n \n from weaviate.backup.backup_location import _BackupLocationConfig\n \n@@ -95,6 +95,13 @@ class BackupReturn(BackupStatusReturn):\n     collections: List[str] = Field(default_factory=list, alias=\"classes\")\n \n \n+# Weaviate sends Go's zero time when a job has not yet completed.\n+_GO_ZERO_TIME = datetime(1, 1, 1, tzinfo=timezone.utc)\n+_CompletionTime = Annotated[\n+    Optional[datetime], AfterValidator(lambda value: None if value == _GO_ZERO_TIME else value)\n+]\n+\n+\n class BackupListReturn(BaseModel):\n     \"\"\"Return type of the backup list method.\"\"\"\n \n@@ -102,7 +109,7 @@ class BackupListReturn(BaseModel):\n     status: BackupStatus\n     backup_id: str = Field(alias=\"id\")\n     started_at: Optional[datetime] = Field(alias=\"startedAt\", default=None)\n-    completed_at: Optional[datetime] = Field(alias=\"completedAt\", default=None)\n+    completed_at: _CompletionTime = Field(alias=\"completedAt\", default=None)\n     size: float = Field(default=0)\n     # None when the backup is not incremental, and also when the server omits the\n     # field: it is only returned to callers Weaviate has confirmed as root.\ndiff --git a/weaviate/export/export.py b/weaviate/export/export.py\nindex fe94afa..6d81d69 100644\n--- a/weaviate/export/export.py\n+++ b/weaviate/export/export.py\n@@ -6,7 +6,7 @@ from typing import Dict, List, Optional\n \n from pydantic import BaseModel, Field\n \n-from weaviate.backup.backup import BackupStorage\n+from weaviate.backup.backup import BackupStorage, _CompletionTime\n \n ExportStorage = BackupStorage\n \n@@ -63,7 +63,7 @@ class ExportCreateReturn(BaseModel):\n class ExportStatusReturn(ExportCreateReturn):\n     \"\"\"Return type of the export status method.\"\"\"\n \n-    completed_at: Optional[datetime] = Field(alias=\"completedAt\", default=None)\n+    completed_at: _CompletionTime = Field(alias=\"completedAt\", default=None)\n     shard_status: Optional[Dict[str, Dict[str, ShardProgress]]] = Field(\n         alias=\"shardStatus\", default=None\n     )\ndiff --git a/test/test_completion_times.py b/test/test_completion_times.py\nnew file mode 100644\nindex 0000000..6a71c42\n--- /dev/null\n+++ b/test/test_completion_times.py\n@@ -0,0 +1,51 @@\n+from contextlib import closing\n+from datetime import datetime, timezone\n+from typing import Dict, Optional\n+\n+import httpx\n+import pytest\n+\n+from weaviate import WeaviateClient\n+from weaviate.backup.backup import BackupStorage\n+from weaviate.connect.base import ConnectionParams\n+from weaviate.export.export import ExportStorage\n+from weaviate.util import _ServerVersion\n+\n+\n+@pytest.mark.parametrize(\n+    \"fields, expected\",\n+    [\n+        pytest.param({\"completedAt\": \"0001-01-01T00:00:00.000Z\"}, None, id=\"go-zero-time\"),\n+        pytest.param({\"completedAt\": None}, None, id=\"null\"),\n+        pytest.param({}, None, id=\"omitted\"),\n+        pytest.param(\n+            {\"status\": \"SUCCESS\", \"completedAt\": \"2026-08-01T10:05:00.000Z\"},\n+            datetime(2026, 8, 1, 10, 5, tzinfo=timezone.utc),\n+            id=\"completed\",\n+        ),\n+    ],\n+)\n+def test_job_completion_time(fields: Dict[str, Optional[str]], expected: Optional[datetime]) -> None:\n+    entry = {\n+        \"id\": \"my-job\",\n+        \"status\": \"STARTED\",\n+        \"startedAt\": \"2026-08-01T10:00:00.000Z\",\n+        **fields,\n+    }\n+\n+    def respond(request: httpx.Request) -> httpx.Response:\n+        if request.url.path == \"/v1/backups/s3\":\n+            return httpx.Response(200, json=[entry])\n+        return httpx.Response(200, json={**entry, \"backend\": \"s3\", \"path\": \"s3://bucket/my-job\"})\n+\n+    params = ConnectionParams.from_url(\"http://localhost:8080\", 50051)\n+    with closing(WeaviateClient(connection_params=params)) as client:\n+        client._connection._client = httpx.Client(transport=httpx.MockTransport(respond))\n+        client._connection._connected = True\n+        client._connection._weaviate_version = _ServerVersion(1, 37, 0)\n+        (backup,) = client.backup.list_backups(backend=BackupStorage.S3)\n+        export = client.export.get_status(export_id=\"my-job\", backend=ExportStorage.S3)\n+\n+    for job in (backup, export):\n+        assert job.started_at == datetime(2026, 8, 1, 10, tzinfo=timezone.utc)\n+        assert job.completed_at == expected\n"
+  }
+}
+    </script>
+    <script>
+      const data = JSON.parse(document.querySelector("#records").textContent);
+      const topics = { tests: "Key tests", code: "Implementation", full: "Full patches" };
+      const focus = {
+  "1A": {
+    "tests": [
+      "Public entry, request assertion",
+      "The list is the control. Both inputs send a request, but the reply has no object. A separate check in each patch rejects a tuple mixing a name and a number.",
+      [
+        25,
+        36
+      ],
+      [
+        41,
+        47
+      ]
+    ],
+    "code": [
+      "Keep the conditional",
+      "Normalizes one name before testing for a sequence. Updates both fetch docstrings.",
+      [
+        70,
+        88
+      ],
+      [
+        113,
+        114
+      ],
+      [
+        126,
+        127
+      ]
+    ]
+  },
+  "1B": {
+    "tests": [
+      "One table for three inputs",
+      "Checks the requested names and the all-vectors flag. Below the table, the invalid-input test checks that the error names include_vector.",
+      [
+        25,
+        45
+      ],
+      [
+        55,
+        56
+      ]
+    ],
+    "code": [
+      "Use an identity check",
+      "Only the boolean True requests all vectors. Updates the by-ID docstring only.",
+      [
+        68,
+        86
+      ],
+      [
+        111,
+        113
+      ]
+    ]
+  },
+  "1C": {
+    "tests": [
+      "Preserve the creation flag",
+      "The second fetch exercises the branch without by-ID metadata.",
+      [
+        24,
+        36
+      ],
+      [
+        41,
+        47
+      ]
+    ],
+    "code": [
+      "Return early",
+      "Avoids a conditional expression but reindents the existing field mapping. Updates both fetch docstrings.",
+      [
+        88,
+        108
+      ],
+      [
+        132,
+        133
+      ],
+      [
+        145,
+        146
+      ]
+    ]
+  },
+  "2A": {
+    "tests": [
+      "Count calls directly",
+      "The third queued page must remain untouched until restart. The async test mirrors this one.",
+      [
+        81,
+        97
+      ]
+    ],
+    "code": [
+      "Shared iterator fix",
+      "All three patches use the same flag in sync and async iterators. Empty pages set it; an explicit restart clears it.",
+      [
+        9,
+        24
+      ],
+      [
+        28,
+        31
+      ]
+    ]
+  },
+  "2B": {
+    "tests": [
+      "Check the wire cursor",
+      "The request list checks both cursor values and the absence of a fourth fetch before restart.",
+      [
+        81,
+        85
+      ],
+      [
+        89,
+        108
+      ]
+    ],
+    "code": [
+      "Shared iterator fix",
+      "All three patches use the same flag in sync and async iterators. Empty pages set it; an explicit restart clears it.",
+      [
+        9,
+        24
+      ],
+      [
+        28,
+        31
+      ]
+    ]
+  },
+  "2C": {
+    "tests": [
+      "Check the query cursor",
+      "The short second page is not the end. An empty page ends iteration until the explicit restart.",
+      [
+        80,
+        81
+      ],
+      [
+        85,
+        99
+      ]
+    ],
+    "code": [
+      "Shared iterator fix",
+      "All three patches use the same flag in sync and async iterators. Empty pages set it; an explicit restart clears it.",
+      [
+        9,
+        24
+      ],
+      [
+        28,
+        31
+      ]
+    ]
+  },
+  "3A": {
+    "tests": [
+      "Split by model",
+      "Backup uses the existing fixture. Export validates server-shaped dictionaries separately.",
+      [
+        14,
+        25
+      ],
+      [
+        119,
+        132
+      ]
+    ],
+    "code": [
+      "Comment and inline validator",
+      "The shared type applies only to completed_at. The export model imports the same type.",
+      [
+        51,
+        55
+      ],
+      [
+        65,
+        66
+      ],
+      [
+        87,
+        88
+      ]
+    ]
+  },
+  "3B": {
+    "tests": [
+      "Eight independent cases",
+      "Each model gets the same timestamp checks. Extra fields satisfy the export constructor.",
+      [
+        81,
+        101
+      ],
+      [
+        103,
+        113
+      ]
+    ],
+    "code": [
+      "Name the validator",
+      "Uses the UTC minimum and gives the normalization function a docstring.",
+      [
+        21,
+        29
+      ],
+      [
+        39,
+        40
+      ],
+      [
+        61,
+        62
+      ]
+    ]
+  },
+  "3C": {
+    "tests": [
+      "Four paired cases",
+      "Local HTTP replies exercise both client methods. The fallback accepts any non-backup URL, so this does not validate the export path.",
+      [
+        95,
+        118
+      ]
+    ],
+    "code": [
+      "Comment and inline validator",
+      "Same executable change as 3A. Only the explanatory comment differs.",
+      [
+        21,
+        25
+      ],
+      [
+        35,
+        36
+      ],
+      [
+        57,
+        58
+      ]
+    ]
+  }
+};
+      function el(tag, cls, text) {
+        const x = document.createElement(tag);
+        if (cls) x.className = cls;
+        if (text !== undefined) x.textContent = text;
+        return x;
+      }
+      function lineClass(line) {
+        if (line.startsWith("diff --git ")) return "file";
+        if (line.startsWith("@@") || line.startsWith("--- ") || line.startsWith("+++ ")) return "hunk";
+        if (line.startsWith("+")) return "add";
+        return line.startsWith("-") ? "del" : "";
+      }
+      function diff(lines) {
+        const pre = el("pre");
+        for (const line of lines) pre.append(el("span", lineClass(line), line));
+        return pre;
+      }
+      function showExcerpts(panel, labels, topic) {
+        panel.append(
+          el(
+            "p",
+            "showing",
+            "Excerpts from each patch against the same original SDK. Separate blocks omit intervening lines.",
+          ),
+        );
+        for (const label of labels) {
+          if (topic === "code" && ["2B", "2C"].includes(label)) continue;
+          const [title, description, ...ranges] = focus[label][topic];
+          const row = el("article", "compare");
+          const intro = el("div");
+          const heading = el("h3");
+          heading.append(el("span", "tag", label === "2A" && topic === "code" ? "2A/B/C" : label), title);
+          intro.append(heading, el("p", "", description));
+          const group = el("div", "codegroup");
+          const lines = data[label].patch.split("\n");
+          for (const [first, last] of ranges) {
+            const path = lines
+              .slice(0, first)
+              .findLast((l) => l.startsWith("+++ b/"))
+              .slice(6);
+            const part = el("figure", "diff");
+            part.append(el("figcaption", "filename", path), diff(lines.slice(first - 1, last)));
+            group.append(part);
+          }
+          row.append(intro, group);
+          panel.append(row);
+        }
+      }
+      function showAll(panel, labels, chosen) {
+        panel.append(
+          el(
+            "p",
+            "showing",
+            "Complete unified diffs, including new test files. Choose a file to jump to it, or save the original patch.",
+          ),
+        );
+        for (const label of labels) {
+          const { patch, files } = data[label];
+          const lines = patch.split("\n");
+          if (lines.at(-1) === "") lines.pop();
+          const details = el("details", "raw");
+          details.id = "patch-" + label;
+          details.open = label === chosen;
+          const title = el("summary", "", label + " · " + files + " changed files");
+          const box = el("div", "diff");
+          const toolbar = el("div", "filebar");
+          const picker = el("select");
+          picker.setAttribute("aria-label", "Jump to a file in " + label);
+          picker.add(new Option("Jump to file…", ""));
+          const body = diff(lines);
+          lines.forEach((line, n) => {
+            if (line.startsWith("diff --git ")) picker.add(new Option(line.split(" b/")[1], String(n)));
+          });
+          picker.addEventListener("change", () => {
+            if (picker.value === "") return;
+            box.scrollTop = 0;
+            box.scrollTop =
+              body.children[+picker.value].getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom;
+            picker.value = "";
+          });
+          const save = el("a", "", "Save " + label + ".patch");
+          save.download = label + ".patch";
+          save.href = "data:text/plain;charset=utf-8," + encodeURIComponent(patch);
+          toolbar.append(picker, save);
+          box.append(toolbar, body);
+          details.append(title, box);
+          panel.append(details);
+        }
+      }
+      for (const section of document.querySelectorAll(".case")) {
+        const labels = Array.from("ABC", (l) => section.dataset.case + l);
+        const holder = section.querySelector(".detail");
+        section.querySelector(".prompt").textContent = data[section.id];
+        const bar = el("div", "tools");
+        bar.append(el("strong", "", "Compare the diffs"));
+        const switches = el("div", "switches");
+        switches.setAttribute("role", "group");
+        switches.setAttribute("aria-label", "Show diffs for case " + section.dataset.case);
+        const panel = el("div");
+        panel.id = "diffs-" + section.id;
+        function choose(topic, selected) {
+          for (const button of switches.children)
+            button.setAttribute("aria-pressed", String(button.dataset.topic === topic));
+          panel.replaceChildren();
+          if (topic === "full") showAll(panel, labels, selected || labels[0]);
+          else showExcerpts(panel, labels, topic);
+        }
+        for (const [id, name] of Object.entries(topics)) {
+          const b = el("button", "", name);
+          b.dataset.topic = id;
+          b.setAttribute("aria-controls", panel.id);
+          b.addEventListener("click", () => choose(id));
+          switches.append(b);
+        }
+        bar.append(switches);
+        holder.append(bar, panel);
+        choose(section.dataset.start);
+        section.querySelectorAll(".option").forEach((option, i) => {
+          const label = labels[i];
+          const { files, added, removed } = data[label];
+          const stats = el("div", "stats");
+          const open = el("button", "", "Full " + label + " diff");
+          open.addEventListener("click", () => {
+            choose("full", label);
+            holder.scrollIntoView({ block: "start" });
+            document.querySelector("#patch-" + label + " summary").focus({ preventScroll: true });
+          });
+          stats.append(
+            files + " files",
+            el("span", "mono pos", "+" + added),
+            el("span", "mono neg", "−" + removed),
+            open,
+          );
+          option.append(stats);
+        });
+      }
+      const notes = [...document.querySelectorAll("textarea")];
+      const reply = document.querySelector("#reply");
+      const statusText = document.querySelector("#status");
+      function update() {
+        const text = notes
+          .map((n, i) => (n.value.trim() ? `${i + 1}. ${n.value.trim()}` : ""))
+          .filter(Boolean)
+          .join("\n\n");
+        reply.textContent = text || "Your notes will appear here.";
+        statusText.textContent = "";
+        return text;
+      }
+      notes.forEach((n) => n.addEventListener("input", update));
+      update();
+      document.querySelector("#copy").addEventListener("click", async () => {
+        const text = update();
+        if (!text) {
+          statusText.textContent = "Enter a note under any case first.";
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          statusText.textContent = "Copied.";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(reply);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          statusText.textContent = "Notes selected. Use your copy shortcut.";
+        }
+      });
+      const navLinks = [...document.querySelectorAll("nav a")].slice(1);
+      function markSection() {
+        const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        const here = bottom
+          ? navLinks.at(-1)
+          : navLinks.filter((a) => document.querySelector(a.hash).getBoundingClientRect().top <= 110).at(-1) ||
+            navLinks[0];
+        for (const link of navLinks) {
+          if (link === here) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      }
+      addEventListener("scroll", markSection, { passive: true });
+      markSection();
+    </script>
+  </body>
+</html>

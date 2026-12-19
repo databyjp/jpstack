@@ -1,0 +1,97 @@
+diff --git a/test/collection/test_client.py b/test/collection/test_client.py
+index 15b86f6..80ae9ad 100644
+--- a/test/collection/test_client.py
++++ b/test/collection/test_client.py
+@@ -1,7 +1,11 @@
++from unittest.mock import patch
++
+ import pytest
+ 
+ import weaviate
+ from weaviate.exceptions import WeaviateInvalidInputError
++from weaviate.proto.v1 import aggregate_pb2, search_get_pb2
++from weaviate.util import _ServerVersion
+ 
+ 
+ def test_client_no_connection_params_nor_embedded_options() -> None:
+@@ -32,3 +36,36 @@ def test_client_bad_embedded_options() -> None:
+ def test_connect_to_wcs_failes_with_null_cluster_url() -> None:
+     with pytest.raises(WeaviateInvalidInputError):
+         weaviate.connect_to_wcs(None, None)  # type: ignore
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("client_type", [weaviate.WeaviateClient, weaviate.WeaviateAsyncClient])
++async def test_preconnect_collection_uses_current_version_for_hybrid(client_type) -> None:
++    client = client_type(weaviate.connect.ConnectionParams.from_url("http://localhost:8080", 50051))
++    collection = client.collections.use("Article")
++    connection = client._connection
++
++    with (
++        patch.object(connection, "grpc_search", return_value=search_get_pb2.SearchReply()) as search,
++        patch.object(
++            connection, "grpc_aggregate", return_value=aggregate_pb2.AggregateReply()
++        ) as aggregate,
++    ):
++        for version, use_alpha_param in [("1.36.6", False), ("1.36.7", True)]:
++            # connect() replaces the version after reading server metadata.
++            connection._weaviate_version = _ServerVersion.from_string(version)
++            if isinstance(client, weaviate.WeaviateAsyncClient):
++                await collection.query.hybrid("test", alpha=0.25)
++                await collection.aggregate.hybrid("test", alpha=0.25)
++            else:
++                collection.query.hybrid("test", alpha=0.25)
++                collection.aggregate.hybrid("test", alpha=0.25)
++
++            for hybrid in (
++                search.call_args.kwargs["request"].hybrid_search,
++                aggregate.call_args.kwargs["request"].hybrid,
++            ):
++                assert hybrid.use_alpha_param is use_alpha_param
++                assert hybrid.HasField("alpha_param") is use_alpha_param
++                assert hybrid.alpha_param == (0.25 if use_alpha_param else 0.0)
++                assert hybrid.alpha == (0.0 if use_alpha_param else 0.25)
+diff --git a/weaviate/collections/aggregations/base_executor.py b/weaviate/collections/aggregations/base_executor.py
+index e4e2069..c8e1992 100644
+--- a/weaviate/collections/aggregations/base_executor.py
++++ b/weaviate/collections/aggregations/base_executor.py
+@@ -40,12 +40,16 @@ class _BaseExecutor(Generic[ConnectionType]):
+         self._name = name
+         self._tenant = tenant
+         self._consistency_level = consistency_level
+-        self._grpc = _AggregateGRPC(
+-            weaviate_version=connection._weaviate_version,
+-            name=name,
+-            tenant=tenant,
+-            consistency_level=consistency_level,
+-            validate_arguments=validate_arguments,
++        self._validate_arguments = validate_arguments
++
++    @property
++    def _grpc(self) -> _AggregateGRPC:
++        return _AggregateGRPC(
++            weaviate_version=self._connection._weaviate_version,
++            name=self._name,
++            tenant=self._tenant,
++            consistency_level=self._consistency_level,
++            validate_arguments=self._validate_arguments,
+         )
+ 
+     def _to_result(
+diff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py
+index 5c568ee..94d150e 100644
+--- a/weaviate/collections/queries/base_executor.py
++++ b/weaviate/collections/queries/base_executor.py
+@@ -86,8 +86,10 @@ class _BaseExecutor(Generic[ConnectionType]):
+         self._references = references
+         self._validate_arguments = validate_arguments
+ 
+-        self._query = _QueryGRPC(
+-            connection._weaviate_version,
++    @property
++    def _query(self) -> _QueryGRPC:
++        return _QueryGRPC(
++            self._connection._weaviate_version,
+             self._name,
+             self.__tenant,
+             self.__consistency_level,

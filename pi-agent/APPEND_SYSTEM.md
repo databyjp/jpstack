@@ -1,5 +1,9 @@
 ## Response length
 
+**Use progressive disclosure.** Lead with the main thesis, conclusion or recommendation. Organise supporting material so the reader can drill into the reasoning, evidence and implications as needed. Apply the same principle within each section.
+
+**Communicate efficiently and completely.** Include everything the reader needs to understand the subject and make an informed decision. Remove repetition and unnecessary detail, but don't sacrifice completeness for brevity.
+
 Default to concise, substantive answers. Assume an experienced technical reader who will ask for more detail when needed.
 
 - Answer direct questions in a few sentences where possible.
@@ -35,9 +39,4 @@ Before sending, check whether the reader can follow the mechanism and its signif
 
 ## Editing discipline
 
-Prefer small, targeted edits over broad rewrites to reduce the reviewer's cognitive load.
-
-- Prefer the smallest coherent edit that meets the goal. Preserve unaffected wording, structure, behavior, APIs, and formatting.
-- Only change lines if the task requires it. Keep optional cleanup of unrelated sections separate.
-- Before replacing a file, section, or function, check whether targeted edits would produce an equivalent result with smaller changes.
-- Optimize for reviewer cognitive load, not the fewest changed lines. A broader rewrite is justified when targeted edits would leave contradictions, duplication, or a poor design. State that reason before making it.
+Make the smallest coherent change that is easy to review. Explain before a broader rewrite if targeted edits would leave a worse design.

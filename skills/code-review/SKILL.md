@@ -28,59 +28,12 @@ Locate expected behavior in this order:
 
 Never treat the diff as its own specification. If intent remains unknown, state that explicitly and continue with the Behavior and Standards axes.
 
-## 2. Check deterministic baselines first
+## 2. Check the change
 
-Before hunting bugs statically, inspect existing CI output for the reviewed commit or run the cheapest deterministic checks that match the reviewed snapshot (typecheck, linter, focused tests). Leave mechanically enforced formatting, import order, and type errors to tooling so review effort stays on logic, contracts, and downstream risk.
+Check Spec, Behavior and Standards separately. Trace the riskiest assumption through an affected caller, including failure paths. Inspect weakened assertions and whether tests would catch a wrong result without rejecting a valid refactor.
 
-## 3. Review three unblended axes
+Try to disprove each concern. Compare with the base before calling it a regression. Prefer a focused check through the real caller. Inspect commands first. Run only permitted checks in a disposable sandbox without production credentials. Otherwise trace the source and say what remains unverified.
 
-Evaluate each axis independently. Do not collapse them into one score or verdict: a change can satisfy every repo convention while missing a requirement, or satisfy the spec while breaking an unchanged consumer.
+## 3. Report
 
-- **Spec:** What requested behavior is missing, partial, or contradicted? What non-goal or excluded work slipped in? Quote the relevant clause and cite the affected `file:line`. A clause plus a source citation establishes a Spec finding without requiring a failing test.
-- **Behavior and blast radius:** Under what concrete conditions does this change produce a wrong result, leak state, or break an unchanged consumer? Look past direct callers that grep finds: check persisted data formats, wire or JSON schemas, configuration contracts, ordering and lifecycle invariants, error/cleanup paths, and third-party library behavior. Test a new reader with a fixture from the previous version, not only with output from the new writer. For any non-trivial change, name the single key safety assumption the change relies on and check whether it holds.
-- **Standards:** Which documented repo rule does this hunk violate? Discover repo rules first (`AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `docs/adr/`). Cite the exact rule and location. Use `codebase-design` or `code-documentation` when relevant and installed. Label a design judgment as **Judgment** and name its concrete cost to a caller or maintainer; never promote a heuristic or code smell to a rule.
-
-### Audit the test diff
-
-Treat test changes as review artifacts, not just commands to run. When the diff adds or modifies tests, or changes production error and boundary paths:
-
-1. **Existing-test edits first:** inspect edits to pre-existing tests and flag any deleted, skipped, or loosened assertion unless justified by an explicit Spec change.
-2. **Oracle independence:** verify that newly added tests assert observable outcomes at a seam from an independent source of truth rather than mirroring the new implementation's logic or checking only that code did not crash.
-3. **Alternative-implementation check:** on mock-heavy or tightly specified tests, ask whether a valid alternative implementation of the same contract would fail the test. Flag over-specified tests as `Judgment` with the concrete maintenance cost, or `Standard` when they violate documented repo testing rules.
-4. **Changed error and boundary paths:** inspect whether changed error-handling and boundary branches are exercised by tests (via diff coverage when available, or by tracing test inputs) to catch silent omissions. Use diff coverage strictly to locate omissions, never as a percentage target.
-
-## 4. Verify candidates and filter noise
-
-Before reporting any candidate finding, try to disprove it:
-
-- Check whether a caller invariant, upstream guard, or type constraint already prevents the trigger.
-- Run the cheapest focused check that distinguishes broken from intended behavior. If a failure might predate the change, compare the same case on the base revision before calling it a regression. A green suite does not clear a path it never executed.
-- Inspect every command before running it. Run review checks only in a permitted sandbox with disposable state and no production credentials. A git worktree isolates files, not permissions. If a safe check is unavailable, do not run it against a live system; record the evidence gap instead.
-
-Tag every finding and key assumption with its rung on the evidence ladder:
-
-| Rung | Meaning | Allowed placement |
-| --- | --- | --- |
-| `Executed` | Demonstrated by running code, tests, or commands against the reviewed snapshot. | Finding or cleared check |
-| `Path-traced` | Established by walking concrete call paths and data flow in real source (`file:line`). | Finding or cleared check |
-| `Source-cited` | Established by comparing a quoted spec clause or repo rule against `file:line`. | Spec or Standard finding |
-| `Unproven` | Plausible risk that could not be verified safely or conclusively. | **Unresolved risks** only |
-
-Do not report:
-
-- Mechanical style or formatting issues handled by linters or formatters.
-- Pre-existing issues on untouched lines unless the change makes them newly reachable or worsens their impact.
-- Lockfile or generated-file churn unless it introduces a concrete breakage or security defect.
-- Speculative "what if" concerns without a concrete trigger and affected caller or consumer.
-
-## 5. Report
-
-Structure the report so the reader can act on the highest-risk items immediately:
-
-1. **Scope and checks:** exact snapshot compared (resolved SHAs or staged/working-tree target), intent source, and deterministic checks run with what they covered.
-2. **Axis summary (unblended):** separate status for **Spec**, **Behavior**, and **Standards** (for example, `1 finding`, `no supported findings`, or `not evaluated: intent unknown`).
-3. **Findings (most consequential first):** label each with its axis (`Spec`, `Behavior`, `Standard`, or `Judgment`) and evidence rung (`Executed`, `Path-traced`, or `Source-cited`). Include `file:line`, concrete trigger, consequence, and evidence (exact command plus decisive output, or quoted clause/rule). Report a single root cause once even if it violates both Spec and Behavior.
-4. **Key assumption:** state the primary safety assumption for the change, its evidence rung, and what verified it (or mark it `Unproven`).
-5. **Unresolved risks:** separate credible unverified concerns from confirmed findings. For each risk, name the affected consumer, the missing evidence, and the smallest check that would settle it.
-
-If there are no supported findings, state that clearly for the reviewed scope. A clean review is not a merge approval.
+Lead with consequential findings. Give the location, trigger, impact and evidence once per cause. Distinguish new defects from existing limitations, judgments and unresolved risks. Cite the rule for a Standards finding. State scope, checks and material gaps. If nothing qualifies, say so. A clean review is not approval.

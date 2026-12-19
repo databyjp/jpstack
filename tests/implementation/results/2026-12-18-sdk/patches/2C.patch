@@ -1,0 +1,237 @@
+diff --git a/weaviate/backup/executor.py b/weaviate/backup/executor.py
+index 6ffa9c6..f3c6fc8 100644
+--- a/weaviate/backup/executor.py
++++ b/weaviate/backup/executor.py
+@@ -31,9 +31,9 @@ from weaviate.exceptions import (
+     WeaviateUnsupportedFeatureError,
+ )
+ from weaviate.util import (
+-    _capitalize_first_letter,
+     _decode_json_response_dict,
+     _decode_json_response_list,
++    _normalize_collection_selector,
+ )
+ 
+ 
+@@ -56,6 +56,9 @@ class _BackupExecutor(Generic[ConnectionType]):
+     ) -> executor.Result[BackupReturn]:
+         """Create a backup of all/per collection Weaviate objects.
+ 
++        Both collection filters accept a selector or a list of selectors. The client
++        preserves namespace case: `myNS:newsFeed` becomes `myNS:NewsFeed`, and `ns:*` stays `ns:*`.
++
+         Args:
+             backup_id: The identifier name of the backup. NOTE: Case insensitive.
+             backend: The backend storage where to create the backup.
+@@ -79,7 +82,8 @@ class _BackupExecutor(Generic[ConnectionType]):
+         Raises:
+             requests.ConnectionError: If the network connection to weaviate fails.
+             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.
+-            TypeError: One of the arguments have a wrong type.
++            TypeError: An argument has the wrong type or a collection selector is not a string.
++            ValueError: A collection selector has an empty component or more than one colon.
+         """
+         (
+             backup_id,
+@@ -268,6 +272,9 @@ class _BackupExecutor(Generic[ConnectionType]):
+     ) -> executor.Result[BackupReturn]:
+         """Restore a backup of all/per collection Weaviate objects.
+ 
++        Both collection filters accept a selector or a list of selectors. The client
++        preserves namespace case: `myNS:newsFeed` becomes `myNS:NewsFeed`, and `ns:*` stays `ns:*`.
++
+         Args:
+             backup_id: The identifier name of the backup. NOTE: Case insensitive.
+             backend: The backend storage from where to restore the backup.
+@@ -287,6 +294,8 @@ class _BackupExecutor(Generic[ConnectionType]):
+         Raises:
+             requests.ConnectionError: If the network connection to weaviate fails.
+             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a none OK status.
++            TypeError: An argument has the wrong type or a collection selector is not a string.
++            ValueError: A collection selector has an empty component or more than one colon.
+         """
+         (
+             backup_id,
+@@ -534,7 +543,7 @@ def _get_and_validate_create_restore_arguments(
+ 
+     Raises:
+         TypeError: If one of the arguments have a wrong type.
+-        ValueError: If 'backend' does not have an accepted value.
++        ValueError: If the backend or a collection selector is invalid.
+     """
+     if not isinstance(backup_id, str):
+         raise TypeError(f"'backup_id' must be of type str. Given type: {type(backup_id)}.")
+@@ -576,8 +585,8 @@ def _get_and_validate_create_restore_arguments(
+     if include_classes and exclude_classes:
+         raise TypeError("Either 'include_classes' OR 'exclude_classes' can be set, not both.")
+ 
+-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]
+-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]
++    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]
++    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]
+ 
+     return (backup_id.lower(), backend, include_classes, exclude_classes)
+ 
+diff --git a/weaviate/export/executor.py b/weaviate/export/executor.py
+index 516273c..aeda726 100644
+--- a/weaviate/export/executor.py
++++ b/weaviate/export/executor.py
+@@ -27,10 +27,7 @@ from weaviate.export.export import (
+     ExportStatusReturn,
+     ExportStorage,
+ )
+-from weaviate.util import (
+-    _capitalize_first_letter,
+-    _decode_json_response_dict,
+-)
++from weaviate.util import _decode_json_response_dict, _normalize_collection_selector
+ 
+ 
+ class _ExportExecutor(Generic[ConnectionType]):
+@@ -73,6 +70,9 @@ class _ExportExecutor(Generic[ConnectionType]):
+     ) -> executor.Result[Union[ExportCreateReturn, ExportStatusReturn]]:
+         """Create an export of all/per collection Weaviate objects.
+ 
++        Both collection filters accept a selector or a list of selectors. The client
++        preserves namespace case: `myNS:newsFeed` becomes `myNS:NewsFeed`.
++
+         Args:
+             export_id: The identifier name of the export.
+             backend: The backend storage where to create the export.
+@@ -89,7 +89,8 @@ class _ExportExecutor(Generic[ConnectionType]):
+ 
+         Raises:
+             weaviate.exceptions.UnexpectedStatusCodeError: If weaviate reports a non-OK status.
+-            TypeError: One of the arguments have a wrong type.
++            TypeError: An argument has the wrong type or a collection selector is not a string.
++            ValueError: A collection selector has an empty component or more than one colon.
+         """
+         if self._connection._weaviate_version.is_lower_than(1, 37, 0):
+             raise WeaviateUnsupportedFeatureError(
+@@ -315,8 +316,8 @@ def _get_and_validate_create_arguments(
+             "Either 'include_collections' OR 'exclude_collections' can be set, not both."
+         )
+ 
+-    include_classes = [_capitalize_first_letter(cls) for cls in include_classes]
+-    exclude_classes = [_capitalize_first_letter(cls) for cls in exclude_classes]
++    include_classes = [_normalize_collection_selector(cls) for cls in include_classes]
++    exclude_classes = [_normalize_collection_selector(cls) for cls in exclude_classes]
+ 
+     return (export_id, backend, include_classes, exclude_classes)
+ 
+diff --git a/weaviate/util.py b/weaviate/util.py
+index e80d7bd..5b623bd 100644
+--- a/weaviate/util.py
++++ b/weaviate/util.py
+@@ -445,6 +445,18 @@ def _capitalize_first_letter(string: str) -> str:
+     return string[0].capitalize() + string[1:]
+ 
+ 
++def _normalize_collection_selector(selector: str) -> str:
++    """Capitalize the collection name or pattern without changing its optional namespace."""
++    if not isinstance(selector, str):
++        raise TypeError(f"Collection selector must be a string. Given type: {type(selector)}.")
++
++    parts = selector.split(":", 2)
++    if len(parts) > 2 or "" in parts:
++        raise ValueError(f"Expected 'collection' or 'namespace:collection', got {selector!r}.")
++    parts[-1] = _capitalize_first_letter(parts[-1])
++    return ":".join(parts)
++
++
+ def check_batch_result(
+     results: Optional[List[Dict[str, Any]]],
+ ) -> None:
+diff --git a/test/test_collection_selectors.py b/test/test_collection_selectors.py
+new file mode 100644
+index 0000000..23bc266
+--- /dev/null
++++ b/test/test_collection_selectors.py
+@@ -0,0 +1,87 @@
++from typing import Any
++from unittest.mock import Mock
++
++import pytest
++
++from test.util import mock_connection_func
++from weaviate.backup.backup import BackupStorage
++from weaviate.backup.sync import _Backup
++from weaviate.export.export import ExportFileFormat, ExportStorage
++from weaviate.export.sync import _Export
++
++
++@pytest.fixture
++def connection() -> Mock:
++    connection = mock_connection_func(
++        "post",
++        return_json={"id": "job", "backend": "filesystem", "path": "/job", "status": "STARTED"},
++    )
++    connection._weaviate_version.is_lower_than.return_value = False
++    return connection
++
++
++@pytest.mark.parametrize("operation", ["create", "restore"])
++@pytest.mark.parametrize(
++    "field, selectors, expected",
++    [
++        ("include", ["article", "myNS:newsFeed", "ns:*"], ["Article", "myNS:NewsFeed", "ns:*"]),
++        ("exclude", "myNS:newsFeed", ["myNS:NewsFeed"]),
++    ],
++)
++def test_backup_collection_selectors(
++    connection: Mock, operation: str, field: str, selectors: Any, expected: list[str]
++) -> None:
++    backup = _Backup(connection)
++    getattr(backup, operation)(
++        backup_id="job", backend=BackupStorage.FILESYSTEM, **{f"{field}_collections": selectors}
++    )
++
++    assert connection.post.call_args.kwargs["weaviate_object"][field] == expected
++
++
++@pytest.mark.parametrize(
++    "field, selectors, expected",
++    [
++        ("include", "myNS:newsFeed", ["myNS:NewsFeed"]),
++        ("exclude", ["myNS:newsFeed", "article"], ["myNS:NewsFeed", "Article"]),
++    ],
++)
++def test_export_collection_selectors(
++    connection: Mock, field: str, selectors: Any, expected: list[str]
++) -> None:
++    _Export(connection).create(
++        export_id="job",
++        backend=ExportStorage.FILESYSTEM,
++        file_format=ExportFileFormat.PARQUET,
++        **{f"{field}_collections": selectors},
++    )
++
++    assert connection.post.call_args.kwargs["weaviate_object"][field] == expected
++
++
++@pytest.mark.parametrize(
++    "selectors, error",
++    [
++        ("", ValueError),
++        (":newsFeed", ValueError),
++        ("myNS:", ValueError),
++        (["article", "myNS:news:feed"], ValueError),
++        (["article", b"newsFeed"], TypeError),
++        (42, TypeError),
++    ],
++)
++def test_invalid_collection_selectors_fail_before_post(
++    connection: Mock, selectors: Any, error: type[Exception]
++) -> None:
++    with pytest.raises(error):
++        _Backup(connection).create("job", BackupStorage.FILESYSTEM, include_collections=selectors)
++    with pytest.raises(error):
++        _Backup(connection).restore("job", BackupStorage.FILESYSTEM, exclude_collections=selectors)
++    with pytest.raises(error):
++        _Export(connection).create(
++            export_id="job",
++            backend=ExportStorage.FILESYSTEM,
++            file_format=ExportFileFormat.PARQUET,
++            exclude_collections=selectors,
++        )
++    connection.post.assert_not_called()
