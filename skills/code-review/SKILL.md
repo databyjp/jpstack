@@ -30,7 +30,9 @@ Never treat the diff as its own specification. If intent remains unknown, state 
 
 ## 2. Check the change
 
-Check Spec, Behavior and Standards separately. Trace the riskiest assumption through an affected caller, including failure paths. Inspect weakened assertions and whether tests would catch a wrong result without rejecting a valid refactor.
+Check Spec, Behavior and Standards separately. Trace the riskiest assumption through an affected caller, including failure paths. Look for weakened assertions and ask whether the tests would catch a wrong result.
+
+Consider a plausible refactor that preserves the contract. Would the tests still pass? Check that test doubles accept the same calls as the real dependency and that assertions constrain only contractual behavior. For example, if the real function accepts both positional and keyword arguments, would switching between them break the fake or the assertion?
 
 Try to disprove each concern. Compare with the base before calling it a regression. Prefer a focused check through the real caller. Inspect commands first. Run only permitted checks in a disposable sandbox without production credentials. Otherwise trace the source and say what remains unverified.
 
