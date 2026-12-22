@@ -25,7 +25,6 @@
   "subagents": {
     "agentOverrides": {
       "scout": {
-        "advertise": true,
         "model": "openai/gpt-6-luna",
         "thinking": "medium",
         "tools": [
@@ -39,14 +38,12 @@
         "output": false
       },
       "worker": {
-        "advertise": true,
         "model": "openai/gpt-6.2-sol",
         "thinking": "high",
         "inheritGlobalContext": true,
         "inheritSkills": true
       },
       "reviewer": {
-        "advertise": true,
         "description": "Independent code review in fresh context. Use the configured model unless the user explicitly requests an Opus second opinion.",
         "model": "openai/gpt-6.2-sol",
         "thinking": "xhigh",
