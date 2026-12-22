@@ -1,0 +1,150 @@
+diff --git a/test/collection/test_iterator.py b/test/collection/test_iterator.py
+new file mode 100644
+index 0000000..edf9d81
+--- /dev/null
++++ b/test/collection/test_iterator.py
+@@ -0,0 +1,80 @@
++from typing import cast
++from uuid import UUID
++
++import pytest
++
++from weaviate.collections.collection import Collection, CollectionAsync
++from weaviate.connect.v4 import ConnectionAsync, ConnectionSync
++from weaviate.proto.v1 import search_get_pb2
++from weaviate.util import _ServerVersion
++
++
++class InMemorySearch:
++    _weaviate_version = _ServerVersion(1, 36, 0)
++    _grpc_max_msg_size = None
++
++    def __init__(self, count: int) -> None:
++        self.ids = [UUID(int=i) for i in range(1, count + 1)]
++        self.fetches = 0
++
++    def search(self, request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++        self.fetches += 1
++        start = self.ids.index(UUID(request.after)) + 1 if request.after else 0
++        reply = search_get_pb2.SearchReply()
++        for uuid in self.ids[start : start + request.limit]:
++            reply.results.add().metadata.id_as_bytes = uuid.bytes
++        return reply
++
++
++class SyncConnection(InMemorySearch):
++    grpc_search = InMemorySearch.search
++
++
++class AsyncConnection(InMemorySearch):
++    async def grpc_search(
++        self, request: search_get_pb2.SearchRequest
++    ) -> search_get_pb2.SearchReply:
++        return self.search(request)
++
++
++@pytest.mark.parametrize("count", [1, 4])
++def test_iterator_stays_exhausted_until_restart(count: int) -> None:
++    connection = SyncConnection(count)
++    collection = Collection(cast(ConnectionSync, connection), "Books", validate_arguments=True)
++    iterator = collection.iterator(after=connection.ids[0], cache_size=2)
++
++    for expected in connection.ids[1:]:
++        assert next(iterator).uuid == expected
++    with pytest.raises(StopIteration):
++        next(iterator)
++    fetches = connection.fetches
++
++    connection.ids.append(UUID(int=5))
++    with pytest.raises(StopIteration):
++        next(iterator)
++    assert connection.fetches == fetches
++
++    assert [obj.uuid for obj in iterator] == connection.ids[1:]
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("count", [1, 4])
++async def test_async_iterator_stays_exhausted_until_restart(count: int) -> None:
++    connection = AsyncConnection(count)
++    collection = CollectionAsync(
++        cast(ConnectionAsync, connection), "Books", validate_arguments=True
++    )
++    iterator = collection.iterator(after=connection.ids[0], cache_size=2)
++
++    for expected in connection.ids[1:]:
++        assert (await anext(iterator)).uuid == expected
++    with pytest.raises(StopAsyncIteration):
++        await anext(iterator)
++    fetches = connection.fetches
++
++    connection.ids.append(UUID(int=5))
++    with pytest.raises(StopAsyncIteration):
++        await anext(iterator)
++    assert connection.fetches == fetches
++
++    assert [obj.uuid async for obj in iterator] == connection.ids[1:]
+diff --git a/weaviate/collections/iterator.py b/weaviate/collections/iterator.py
+index 326000f..6529317 100644
+--- a/weaviate/collections/iterator.py
++++ b/weaviate/collections/iterator.py
+@@ -57,15 +57,20 @@ class _ObjectIterator(
+         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()
+         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)
+         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE
++        self.__exhausted = False
+ 
+     def __iter__(
+         self,
+     ) -> Iterator[Object[TProperties, TReferences]]:
+         self.__iter_object_cache = deque()
+         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)
++        self.__exhausted = False
+         return self
+ 
+     def __next__(self) -> Object[TProperties, TReferences]:
++        if self.__exhausted:
++            raise StopIteration
++
+         if len(self.__iter_object_cache) == 0:
+             res = self.__query.fetch_objects(
+                 limit=self.__iter_cache_size,
+@@ -77,6 +82,7 @@ class _ObjectIterator(
+             )
+             self.__iter_object_cache = deque(res.objects)  # type: ignore
+             if len(self.__iter_object_cache) == 0:
++                self.__exhausted = True
+                 raise StopIteration
+ 
+         ret_object = self.__iter_object_cache.popleft()
+@@ -103,17 +109,22 @@ class _ObjectAIterator(
+         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()
+         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)
+         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE
++        self.__exhausted = False
+ 
+     def __aiter__(
+         self,
+     ) -> AsyncIterator[Object[TProperties, TReferences]]:
+         self.__iter_object_cache = deque()
+         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)
++        self.__exhausted = False
+         return self
+ 
+     async def __anext__(
+         self,
+     ) -> Object[TProperties, TReferences]:
++        if self.__exhausted:
++            raise StopAsyncIteration
++
+         if len(self.__iter_object_cache) == 0:
+             res = await self.__query.fetch_objects(
+                 limit=self.__iter_cache_size,
+@@ -125,6 +136,7 @@ class _ObjectAIterator(
+             )
+             self.__iter_object_cache = deque(res.objects)  # type: ignore
+             if len(self.__iter_object_cache) == 0:
++                self.__exhausted = True
+                 raise StopAsyncIteration
+ 
+         ret_object = self.__iter_object_cache.popleft()

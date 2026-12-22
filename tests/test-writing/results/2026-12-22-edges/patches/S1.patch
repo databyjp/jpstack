@@ -1,0 +1,60 @@
+diff --git a/mirror.py b/mirror.py
+index fab4628..0a865a6 100644
+--- a/mirror.py
++++ b/mirror.py
+@@ -3,7 +3,14 @@ from shutil import copyfile
+ 
+ 
+ def _needs_copy(source: Path, target: Path) -> bool:
+-    return not target.exists() or source.stat().st_size != target.stat().st_size
++    if not target.exists() or source.stat().st_size != target.stat().st_size:
++        return True
++
++    with source.open("rb") as source_file, target.open("rb") as target_file:
++        while chunk := source_file.read(64 * 1024):
++            if chunk != target_file.read(len(chunk)):
++                return True
++    return False
+ 
+ 
+ def sync(source: Path, destination: Path) -> set[str]:
+diff --git a/test/test_mirror.py b/test/test_mirror.py
+index b3145e1..62bb465 100644
+--- a/test/test_mirror.py
++++ b/test/test_mirror.py
+@@ -1,3 +1,5 @@
++import os
++
+ from mirror import sync
+ 
+ 
+@@ -10,3 +12,29 @@ def test_first_sync(tmp_path):
+ 
+     assert sync(source, destination) == {"cover"}
+     assert (destination / "cover").read_bytes() == b"cover"
++
++
++def test_sync_detects_same_size_binary_edit_with_matching_timestamps(tmp_path):
++    source = tmp_path / "source"
++    destination = tmp_path / "destination"
++    source.mkdir()
++    destination.mkdir()
++    timestamp = 1_600_000_000
++    for directory in (source, destination):
++        (directory / "image").write_bytes(b"\xff\x00a")
++        os.utime(directory / "image", (timestamp, timestamp))
++        (directory / "cover").write_bytes(b"cover")
++    os.utime(destination / "cover", (timestamp, timestamp))
++    (destination / "local").write_bytes(b"local")
++
++    assert sync(source, destination) == set()
++
++    (source / "image").write_bytes(b"\xff\x00b")
++    os.utime(source / "image", (timestamp, timestamp))
++    (source / "notes").write_bytes(b"new")
++
++    assert sync(source, destination) == {"image", "notes"}
++    assert (destination / "image").read_bytes() == b"\xff\x00b"
++    assert (destination / "notes").read_bytes() == b"new"
++    assert (destination / "cover").stat().st_mtime == timestamp
++    assert (destination / "local").read_bytes() == b"local"

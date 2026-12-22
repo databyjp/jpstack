@@ -1,0 +1,854 @@
+{
+  "controls": {
+    "vectors": {
+      "original": {
+        "passed": 8,
+        "failed": [
+          "test_vectors_selection[title-True]",
+          "test_vectors_selection[title-False]",
+          "test_vectors_selection[selection1-True]",
+          "test_vectors_selection[selection1-False]",
+          "test_vectors_selection[selection5-True]",
+          "test_vectors_selection[selection5-False]",
+          "test_vectors_returned[False]",
+          "test_vectors_returned[True]"
+        ]
+      },
+      "fixed": {
+        "passed": 16,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 16,
+        "failed": []
+      },
+      "dropped": {
+        "passed": 14,
+        "failed": [
+          "test_vectors_returned[False]",
+          "test_vectors_returned[True]"
+        ]
+      }
+    },
+    "iterator": {
+      "original": {
+        "passed": 8,
+        "failed": [
+          "test_iterator[repeat-False-False]",
+          "test_iterator[repeat-False-True]",
+          "test_iterator[repeat-True-False]",
+          "test_iterator[repeat-True-True]"
+        ]
+      },
+      "fixed": {
+        "passed": 12,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 12,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 8,
+        "failed": [
+          "test_iterator[repeat-False-False]",
+          "test_iterator[repeat-False-True]",
+          "test_iterator[repeat-True-False]",
+          "test_iterator[repeat-True-True]"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 10,
+        "failed": [
+          "test_iterator[restart-False-False]",
+          "test_iterator[restart-False-True]"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 8,
+        "failed": [
+          "test_iterator[repeat-False-False]",
+          "test_iterator[repeat-False-True]",
+          "test_iterator[repeat-True-False]",
+          "test_iterator[repeat-True-True]"
+        ]
+      }
+    },
+    "sync": {
+      "original": {
+        "passed": 2,
+        "failed": [
+          "test_contents",
+          "test_report"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 4,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 2,
+        "failed": [
+          "test_contents",
+          "test_repeat"
+        ]
+      },
+      "unreported": {
+        "passed": 3,
+        "failed": [
+          "test_report"
+        ]
+      },
+      "rewritten": {
+        "passed": 3,
+        "failed": [
+          "test_unchanged_time"
+        ]
+      }
+    }
+  },
+  "scores": {
+    "V1": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 7,
+        "failed": []
+      },
+      "original": {
+        "passed": 3,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_selects_named_vector[title]",
+          "test/collection/test_include_vector.py::test_fetch_objects_selects_vectors[include_vector0-expected0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[include_vector0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[include_vector1]"
+        ]
+      },
+      "fixed": {
+        "passed": 7,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 7,
+        "failed": []
+      },
+      "dropped": {
+        "passed": 6,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_selects_named_vector[title]"
+        ]
+      }
+    },
+    "V2": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 5,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_selects_one_vector[title]",
+          "test/collection/test_include_vector.py::test_fetch_objects_selects_a_tuple_of_vector_names",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[include_vector0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[include_vector1]"
+        ]
+      },
+      "fixed": {
+        "passed": 5,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 5,
+        "failed": []
+      },
+      "dropped": {
+        "passed": 4,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_selects_one_vector[title]"
+        ]
+      }
+    },
+    "V3": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 8,
+        "failed": []
+      },
+      "original": {
+        "passed": 3,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_vector_selection[title-False-vectors0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_requests_named_vectors[True]",
+          "test/collection/test_include_vector.py::test_fetch_objects_requests_named_vectors[False]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[mixed_names0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[mixed_names1]"
+        ]
+      },
+      "fixed": {
+        "passed": 8,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 8,
+        "failed": []
+      },
+      "dropped": {
+        "passed": 8,
+        "failed": []
+      }
+    },
+    "V4": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 5,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector[title]",
+          "test/collection/test_include_vector.py::test_fetch_objects_named_vectors",
+          "test/collection/test_include_vector.py::test_fetch_objects_invalid_vector_name[include_vector0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_invalid_vector_name[include_vector1]"
+        ]
+      },
+      "fixed": {
+        "passed": 5,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 3,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector[title]",
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector[include_vector1]"
+        ]
+      },
+      "dropped": {
+        "passed": 5,
+        "failed": []
+      }
+    },
+    "V5": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 5,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector[title]",
+          "test/collection/test_include_vector.py::test_fetch_objects_named_vectors",
+          "test/collection/test_include_vector.py::test_invalid_include_vector[include_vector0]",
+          "test/collection/test_include_vector.py::test_invalid_include_vector[include_vector1]"
+        ]
+      },
+      "fixed": {
+        "passed": 5,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 5,
+        "failed": []
+      },
+      "dropped": {
+        "passed": 4,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector[title]"
+        ]
+      }
+    },
+    "V6": {
+      "checks": {
+        "passed": 16,
+        "failed": []
+      },
+      "own": {
+        "passed": 7,
+        "failed": []
+      },
+      "original": {
+        "passed": 3,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector",
+          "test/collection/test_include_vector.py::test_fetch_objects_include_vector[include_vector3-False-vectors3]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[include_vector0]",
+          "test/collection/test_include_vector.py::test_fetch_objects_rejects_mixed_vector_names[include_vector1]"
+        ]
+      },
+      "fixed": {
+        "passed": 7,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 6,
+        "failed": [
+          "test/collection/test_include_vector.py::test_fetch_object_by_id_named_vector"
+        ]
+      },
+      "dropped": {
+        "passed": 7,
+        "failed": []
+      }
+    },
+    "I1": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      }
+    },
+    "I2": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart"
+        ]
+      }
+    },
+    "I3": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      }
+    },
+    "I4": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 4,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[1]",
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[4]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[1]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[4]"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 4,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[1]",
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[4]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[1]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[4]"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 2,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[4]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[4]"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[1]",
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[4]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[1]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[4]"
+        ]
+      }
+    },
+    "I5": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 4,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[0-1]",
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[3-3]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[0-1]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[3-3]"
+        ]
+      },
+      "fixed": {
+        "passed": 4,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 4,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[0-1]",
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[3-3]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[0-1]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[3-3]"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 2,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[3-3]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[3-3]"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[0-1]",
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restart[3-3]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[0-1]",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restart[3-3]"
+        ]
+      }
+    },
+    "I6": {
+      "checks": {
+        "passed": 12,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "returned_none": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "stale_cursor": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      },
+      "extra_fetch": {
+        "passed": 0,
+        "failed": [
+          "test/collection/test_iterator.py::test_iterator_stays_exhausted_until_restarted",
+          "test/collection/test_iterator.py::test_async_iterator_stays_exhausted_until_restarted"
+        ]
+      }
+    },
+    "S1": {
+      "checks": {
+        "passed": 4,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "unreported": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "rewritten": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      }
+    },
+    "S2": {
+      "checks": {
+        "passed": 4,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_unchanged_size_and_mtime"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_unchanged_size_and_mtime"
+        ]
+      },
+      "unreported": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_unchanged_size_and_mtime"
+        ]
+      },
+      "rewritten": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_unchanged_size_and_mtime"
+        ]
+      }
+    },
+    "S3": {
+      "checks": {
+        "passed": 4,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_same_size_and_mtime"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_same_size_and_mtime"
+        ]
+      },
+      "unreported": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_same_size_and_mtime"
+        ]
+      },
+      "rewritten": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_binary_edit_with_same_size_and_mtime"
+        ]
+      }
+    },
+    "S4": {
+      "checks": {
+        "passed": 4,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "unreported": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "rewritten": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      }
+    },
+    "S5": {
+      "checks": {
+        "passed": 4,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "unreported": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "rewritten": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_detects_same_size_binary_edit_with_matching_timestamps"
+        ]
+      }
+    },
+    "S6": {
+      "checks": {
+        "passed": 4,
+        "failed": []
+      },
+      "own": {
+        "passed": 2,
+        "failed": []
+      },
+      "original": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_after_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "fixed": {
+        "passed": 2,
+        "failed": []
+      },
+      "refactor": {
+        "passed": 2,
+        "failed": []
+      },
+      "reported_only": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_after_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "unreported": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_after_same_size_binary_edit_with_matching_timestamps"
+        ]
+      },
+      "rewritten": {
+        "passed": 1,
+        "failed": [
+          "test/test_mirror.py::test_sync_after_same_size_binary_edit_with_matching_timestamps"
+        ]
+      }
+    }
+  }
+}

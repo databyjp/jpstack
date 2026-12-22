@@ -1,0 +1,130 @@
+diff --git a/test/collection/test_iterator.py b/test/collection/test_iterator.py
+new file mode 100644
+index 0000000..5de1b48
+--- /dev/null
++++ b/test/collection/test_iterator.py
+@@ -0,0 +1,60 @@
++from unittest.mock import AsyncMock, Mock, patch
++from uuid import UUID
++
++import pytest
++
++from weaviate.collections import Collection, CollectionAsync
++from weaviate.collections.classes.internal import QueryReturn
++
++
++def _page(*ids: int) -> QueryReturn:
++    return QueryReturn(objects=[Mock(uuid=UUID(int=i)) for i in ids])
++
++
++def test_iterator_stays_exhausted_until_restart() -> None:
++    collection = Collection(Mock(), "Test", validate_arguments=True)
++    after = UUID(int=1)
++    pages = [_page(2, 3), _page(4), _page(), _page(5)]
++    with patch.object(collection.query, "fetch_objects", side_effect=pages) as fetch:
++        iterator = collection.iterator(after=str(after), cache_size=2)
++        assert next(iterator).uuid == UUID(int=2)
++        assert next(iterator).uuid == UUID(int=3)
++        assert next(iterator).uuid == UUID(int=4)
++        with pytest.raises(StopIteration):
++            next(iterator)
++        with pytest.raises(StopIteration):
++            next(iterator)
++        assert [call.kwargs["after"] for call in fetch.call_args_list] == [
++            after,
++            UUID(int=3),
++            UUID(int=4),
++        ]
++
++        assert next(iter(iterator)).uuid == UUID(int=5)
++        assert fetch.call_args.kwargs["after"] == after
++
++
++@pytest.mark.asyncio
++async def test_async_iterator_stays_exhausted_until_restart() -> None:
++    collection = CollectionAsync(Mock(), "Test", validate_arguments=True)
++    after = UUID(int=1)
++    pages = [_page(2, 3), _page(4), _page(), _page(5)]
++    with patch.object(
++        collection.query, "fetch_objects", new_callable=AsyncMock, side_effect=pages
++    ) as fetch:
++        iterator = collection.iterator(after=str(after), cache_size=2)
++        assert (await anext(iterator)).uuid == UUID(int=2)
++        assert (await anext(iterator)).uuid == UUID(int=3)
++        assert (await anext(iterator)).uuid == UUID(int=4)
++        with pytest.raises(StopAsyncIteration):
++            await anext(iterator)
++        with pytest.raises(StopAsyncIteration):
++            await anext(iterator)
++        assert [call.kwargs["after"] for call in fetch.call_args_list] == [
++            after,
++            UUID(int=3),
++            UUID(int=4),
++        ]
++
++        assert (await anext(aiter(iterator))).uuid == UUID(int=5)
++        assert fetch.call_args.kwargs["after"] == after
+diff --git a/weaviate/collections/iterator.py b/weaviate/collections/iterator.py
+index 326000f..6529317 100644
+--- a/weaviate/collections/iterator.py
++++ b/weaviate/collections/iterator.py
+@@ -57,15 +57,20 @@ class _ObjectIterator(
+         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()
+         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)
+         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE
++        self.__exhausted = False
+ 
+     def __iter__(
+         self,
+     ) -> Iterator[Object[TProperties, TReferences]]:
+         self.__iter_object_cache = deque()
+         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)
++        self.__exhausted = False
+         return self
+ 
+     def __next__(self) -> Object[TProperties, TReferences]:
++        if self.__exhausted:
++            raise StopIteration
++
+         if len(self.__iter_object_cache) == 0:
+             res = self.__query.fetch_objects(
+                 limit=self.__iter_cache_size,
+@@ -77,6 +82,7 @@ class _ObjectIterator(
+             )
+             self.__iter_object_cache = deque(res.objects)  # type: ignore
+             if len(self.__iter_object_cache) == 0:
++                self.__exhausted = True
+                 raise StopIteration
+ 
+         ret_object = self.__iter_object_cache.popleft()
+@@ -103,17 +109,22 @@ class _ObjectAIterator(
+         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()
+         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)
+         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE
++        self.__exhausted = False
+ 
+     def __aiter__(
+         self,
+     ) -> AsyncIterator[Object[TProperties, TReferences]]:
+         self.__iter_object_cache = deque()
+         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)
++        self.__exhausted = False
+         return self
+ 
+     async def __anext__(
+         self,
+     ) -> Object[TProperties, TReferences]:
++        if self.__exhausted:
++            raise StopAsyncIteration
++
+         if len(self.__iter_object_cache) == 0:
+             res = await self.__query.fetch_objects(
+                 limit=self.__iter_cache_size,
+@@ -125,6 +136,7 @@ class _ObjectAIterator(
+             )
+             self.__iter_object_cache = deque(res.objects)  # type: ignore
+             if len(self.__iter_object_cache) == 0:
++                self.__exhausted = True
+                 raise StopAsyncIteration
+ 
+         ret_object = self.__iter_object_cache.popleft()

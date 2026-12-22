@@ -1,0 +1,70 @@
+diff --git a/mirror.py b/mirror.py
+index fab4628..df1a779 100644
+--- a/mirror.py
++++ b/mirror.py
+@@ -1,9 +1,19 @@
++from io import DEFAULT_BUFFER_SIZE
+ from pathlib import Path
+ from shutil import copyfile
+ 
+ 
+ def _needs_copy(source: Path, target: Path) -> bool:
+-    return not target.exists() or source.stat().st_size != target.stat().st_size
++    if not target.exists() or source.stat().st_size != target.stat().st_size:
++        return True
++
++    with source.open("rb") as src, target.open("rb") as dst:
++        while True:
++            chunk = src.read(DEFAULT_BUFFER_SIZE)
++            if chunk != dst.read(DEFAULT_BUFFER_SIZE):
++                return True
++            if not chunk:
++                return False
+ 
+ 
+ def sync(source: Path, destination: Path) -> set[str]:
+diff --git a/test/test_mirror.py b/test/test_mirror.py
+index b3145e1..51dfdbd 100644
+--- a/test/test_mirror.py
++++ b/test/test_mirror.py
+@@ -1,3 +1,5 @@
++import os
++
+ from mirror import sync
+ 
+ 
+@@ -10,3 +12,34 @@ def test_first_sync(tmp_path):
+ 
+     assert sync(source, destination) == {"cover"}
+     assert (destination / "cover").read_bytes() == b"cover"
++
++
++def test_sync_detects_binary_edit_with_unchanged_size_and_mtime(tmp_path):
++    source = tmp_path / "source"
++    destination = tmp_path / "destination"
++    source.mkdir()
++    destination.mkdir()
++    original = source / "cover"
++    copy = destination / "cover"
++    timestamp = (1_600_000_000, 1_600_000_000)
++    for path in (original, copy):
++        path.write_bytes(b"\xff\x00\x01")
++        os.utime(path, timestamp)
++    assert sync(source, destination) == set()
++
++    original.write_bytes(b"\xff\x00\x02")
++    os.utime(original, timestamp)
++    (source / "new").write_bytes(b"new")
++    (source / "same").write_bytes(b"same")
++    unchanged = destination / "same"
++    unchanged.write_bytes(b"same")
++    os.utime(unchanged, timestamp)
++    before = unchanged.stat().st_mtime_ns
++    (destination / "local").write_bytes(b"local")
++
++    assert sync(source, destination) == {"cover", "new"}
++    assert copy.read_bytes() == b"\xff\x00\x02"
++    assert (destination / "new").read_bytes() == b"new"
++    assert unchanged.read_bytes() == b"same"
++    assert unchanged.stat().st_mtime_ns == before
++    assert (destination / "local").read_bytes() == b"local"

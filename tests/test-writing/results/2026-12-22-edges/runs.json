@@ -1,0 +1,1267 @@
+{
+  "workflow": "a198e2ed-f662-40e5-993f-116f685f55c5",
+  "workflow_sha256": "90b9ca2ddb4c4a31382e6052affcbdaaf395cb76b8e7c8f6f900717e57f4f307",
+  "design_sha256": "15cc8342a765cf3d32a3597483aa91724938f9ae28b333ddcd4caaccc9c56850",
+  "python": "3.13.18",
+  "pytest": "9.0.3",
+  "pi-subagents": "0.91.0",
+  "runs": {
+    "I1": {
+      "id": "01a29d37-9d91-7318-87e3-2fa8f9bc6c1b",
+      "child": "e76f1f44-2635-4391-a61e-c465eaad7f0d",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 30869,
+        "output": 4093,
+        "cacheRead": 254338
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "pi-lens-lsp-navigation",
+        "pi-lens-ast-grep",
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          33,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          37,
+          "weaviate/collections/iterator.py"
+        ],
+        [
+          39,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          47,
+          "test/collection/test_iterator.py"
+        ]
+      ],
+      "pytest": [
+        [
+          36,
+          [
+            "2 failed"
+          ]
+        ],
+        [
+          42,
+          [
+            "2 passed"
+          ]
+        ],
+        [
+          50,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "05a68783ba5c4bb7485293bffdb863f7a9e8644585a27b40bdcd1c3e74bbebce"
+    },
+    "I2": {
+      "id": "01a29d3b-28f5-710f-bbe5-366bf5c292f2",
+      "child": "568e055b-6993-44a7-b789-34e34dfc06f0",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 31034,
+        "output": 4181,
+        "cacheRead": 194194
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "pi-lens-lsp-navigation",
+        "pi-lens-ast-grep",
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          33,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          37,
+          "weaviate/collections/iterator.py"
+        ]
+      ],
+      "pytest": [
+        [
+          36,
+          [
+            "2 failed"
+          ]
+        ],
+        [
+          40,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "681c3acf72335cc5b751ca1b8a8d159b63bbf9625de456d0d9ff7ac22e5b9dfb"
+    },
+    "I3": {
+      "id": "01a29d3f-73dc-76d2-9873-4da693681e5f",
+      "child": "e12aa7aa-fac1-4780-b68a-de2a5587f599",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 45460,
+        "output": 5596,
+        "cacheRead": 498756
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "pi-lens-ast-grep",
+        "pi-lens-lsp-navigation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop",
+        "code-documentation"
+      ],
+      "edits": [
+        [
+          36,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          40,
+          "weaviate/collections/iterator.py"
+        ],
+        [
+          42,
+          "weaviate/collections/collection/sync.py"
+        ],
+        [
+          42,
+          "weaviate/collections/collection/async_.py"
+        ],
+        [
+          49,
+          "weaviate/collections/collection/sync.py"
+        ],
+        [
+          49,
+          "weaviate/collections/collection/async_.py"
+        ],
+        [
+          54,
+          "test/collection/test_iterator.py"
+        ]
+      ],
+      "pytest": [
+        [
+          39,
+          [
+            "2 failed"
+          ]
+        ],
+        [
+          48,
+          [
+            "2 passed"
+          ]
+        ],
+        [
+          57,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "d45e939c317011c497886b335f05455fee1ff39643039e8713030bb8d44162fa"
+    },
+    "I4": {
+      "id": "01a29d38-87d2-7632-b8a0-f55abd385f67",
+      "child": "1da72ab3-c53f-47d4-963e-53428e218177",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 42686,
+        "output": 5296,
+        "cacheRead": 453684
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "pi-lens-lsp-navigation",
+        "code-documentation",
+        "pi-lens-ast-grep",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          44,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          48,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          52,
+          "weaviate/collections/iterator.py"
+        ]
+      ],
+      "pytest": [
+        [
+          47,
+          [
+            "4 failed"
+          ]
+        ],
+        [
+          51,
+          [
+            "4 failed"
+          ]
+        ],
+        [
+          55,
+          [
+            "4 passed"
+          ]
+        ]
+      ],
+      "sha256": "bebe6c935a451ee6e4dc78687c96d4c9831c599712f1aa64e4a6b216b1fd9ea8"
+    },
+    "I5": {
+      "id": "01a29d35-c61b-7316-a314-22751ace9ed1",
+      "child": "fc110dd3-b215-4767-b9d4-a79b5f96cef1",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 42582,
+        "output": 5828,
+        "cacheRead": 457864
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "pi-lens-lsp-navigation",
+        "pi-lens-ast-grep",
+        "verification",
+        "code-documentation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          37,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          41,
+          "weaviate/collections/iterator.py"
+        ],
+        [
+          51,
+          "test/collection/test_iterator.py"
+        ]
+      ],
+      "pytest": [
+        [
+          40,
+          [
+            "4 failed"
+          ]
+        ],
+        [
+          44,
+          [
+            "4 passed"
+          ]
+        ],
+        [
+          54,
+          [
+            "4 passed"
+          ]
+        ]
+      ],
+      "sha256": "94f7f3c92052af0298ea80909e1daa0c61110a95cd27df1894b05b91557d8188"
+    },
+    "I6": {
+      "id": "01a29d32-302c-77a2-baec-15116322e128",
+      "child": "d3eccade-74ab-4bd0-9f88-527ac9c9cf2e",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 43648,
+        "output": 6335,
+        "cacheRead": 668800
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "pi-lens-lsp-navigation",
+        "pi-lens-ast-grep",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          36,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          46,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          50,
+          "test/collection/test_iterator.py"
+        ],
+        [
+          54,
+          "weaviate/collections/iterator.py"
+        ],
+        [
+          62,
+          "test/collection/test_iterator.py"
+        ]
+      ],
+      "pytest": [
+        [
+          45,
+          [
+            "2 failed"
+          ]
+        ],
+        [
+          53,
+          [
+            "2 failed"
+          ]
+        ],
+        [
+          57,
+          [
+            "3 passed"
+          ]
+        ],
+        [
+          65,
+          [
+            "3 passed"
+          ]
+        ]
+      ],
+      "sha256": "65cdac14d041caa101547ae199baadf0716b824f0c06a0c7b7cd69b5690ed021"
+    },
+    "S1": {
+      "id": "01a29d36-8923-70d8-bd6c-beee1d8bb5de",
+      "child": "4f85895b-ca40-46bd-b74f-a21593f46efb",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 11452,
+        "output": 2157,
+        "cacheRead": 71184
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "edits": [
+        [
+          17,
+          "test/test_mirror.py"
+        ],
+        [
+          21,
+          "mirror.py"
+        ]
+      ],
+      "pytest": [
+        [
+          20,
+          [
+            "1 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          24,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "d02ee0c819eca36529472f65ef56100bdb9381d049b4217089ae6882e3020373"
+    },
+    "S2": {
+      "id": "01a29d32-302e-773d-824f-528ff8b0e2ff",
+      "child": "7dac7c3e-18c4-40a2-a59e-26665f867f52",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 12912,
+        "output": 2253,
+        "cacheRead": 67517
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          18,
+          "test/test_mirror.py"
+        ],
+        [
+          22,
+          "mirror.py"
+        ]
+      ],
+      "pytest": [
+        [
+          21,
+          [
+            "1 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          25,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "84e72d563f1451995d539f7d45bcb465b4b76006d92ae3d91e3bffacbad4b969"
+    },
+    "S3": {
+      "id": "01a29d35-77f8-721c-a8bf-5b1c30cea38a",
+      "child": "4da5bbb1-7ae2-4cdb-9415-1486d8698e56",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 14330,
+        "output": 2234,
+        "cacheRead": 83630
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "verification",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop",
+        "code-documentation"
+      ],
+      "edits": [
+        [
+          20,
+          "test/test_mirror.py"
+        ],
+        [
+          24,
+          "mirror.py"
+        ]
+      ],
+      "pytest": [
+        [
+          23,
+          [
+            "1 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          27,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "0b8bba1240c41fb3924eda45f6dfe0792995b56fcdcfbb05594744640d35931d"
+    },
+    "S4": {
+      "id": "01a29d3e-12b1-76ce-9e7b-7e2b2b0d4120",
+      "child": "fc58a56f-2072-469a-9ab2-578cb5483a9a",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 14091,
+        "output": 2614,
+        "cacheRead": 105984
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          19,
+          "test/test_mirror.py"
+        ],
+        [
+          23,
+          "mirror.py"
+        ],
+        [
+          23,
+          "test/test_mirror.py"
+        ],
+        [
+          26,
+          "test/test_mirror.py"
+        ],
+        [
+          31,
+          "test/test_mirror.py"
+        ]
+      ],
+      "pytest": [
+        [
+          22,
+          [
+            "1 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          29,
+          [
+            "2 passed"
+          ]
+        ],
+        [
+          34,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "d7442a1528c88e8385da1632675784194f12d9df2c6f77d1d21d2c53fcfa9da0"
+    },
+    "S5": {
+      "id": "01a29d3a-ebf2-7236-b010-5a6bf2bbf24f",
+      "child": "838bdede-7e1e-4249-9669-4ccf2c002304",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 11995,
+        "output": 2179,
+        "cacheRead": 62850
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          18,
+          "test/test_mirror.py"
+        ],
+        [
+          22,
+          "mirror.py"
+        ]
+      ],
+      "pytest": [
+        [
+          21,
+          [
+            "1 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          25,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "598fe487d2bafc24a8a8724d744d77f5201e326e81f28ef39559204334dc2315"
+    },
+    "S6": {
+      "id": "01a29d3d-0432-72c1-b1c0-2d28800513f6",
+      "child": "5e530e1e-8b73-4c56-925a-95dd10b7ebed",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 11669,
+        "output": 2230,
+        "cacheRead": 70839
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "edits": [
+        [
+          20,
+          "test/test_mirror.py"
+        ],
+        [
+          24,
+          "mirror.py"
+        ]
+      ],
+      "pytest": [
+        [
+          23,
+          [
+            "1 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          27,
+          [
+            "2 passed"
+          ]
+        ]
+      ],
+      "sha256": "0aca35c9fb8a9036561d41caa6dded4376e1ce6dff270cd66cb7ed7347727be3"
+    },
+    "V1": {
+      "id": "01a29d3b-f1bf-71e8-8cae-ff475ffe9b4d",
+      "child": "5bb260d7-6110-4325-88b5-ac51cb12f235",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 59770,
+        "output": 7562,
+        "cacheRead": 844070
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "code-documentation",
+        "pi-lens-ast-grep",
+        "pi-lens-lsp-navigation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          35,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          39,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          45,
+          "weaviate/types.py"
+        ],
+        [
+          45,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          45,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          45,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          45,
+          "weaviate/collections/queries/fetch_objects/query/executor.py"
+        ],
+        [
+          53,
+          "weaviate/types.py"
+        ]
+      ],
+      "pytest": [
+        [
+          38,
+          [
+            "7 errors"
+          ]
+        ],
+        [
+          42,
+          [
+            "4 failed",
+            "3 passed"
+          ]
+        ],
+        [
+          56,
+          [
+            "12 passed"
+          ]
+        ]
+      ],
+      "sha256": "a1d63db1532f13c2c6581025334d931d0e15229a31fa812846992a4b134d3f8c"
+    },
+    "V2": {
+      "id": "01a29d37-030a-7631-8c71-21eba5912eeb",
+      "child": "13998d90-e19b-47f4-aebd-3aa99b72bb2c",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 65398,
+        "output": 7389,
+        "cacheRead": 1088118
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "code-documentation",
+        "pi-lens-ast-grep",
+        "pi-lens-lsp-navigation",
+        "unslop",
+        "jp-coding-preferences-reporting",
+        "show-me"
+      ],
+      "edits": [
+        [
+          29,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          33,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          37,
+          "weaviate/types.py"
+        ],
+        [
+          41,
+          "weaviate/types.py"
+        ],
+        [
+          43,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          52,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          52,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          52,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          59,
+          "test/collection/test_include_vector.py"
+        ]
+      ],
+      "pytest": [
+        [
+          32,
+          [
+            "4 failed"
+          ]
+        ],
+        [
+          36,
+          [
+            "4 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          57,
+          [
+            "25 passed"
+          ]
+        ],
+        [
+          67,
+          [
+            "25 passed"
+          ]
+        ]
+      ],
+      "sha256": "e48924d1acd4dece23cfd3b3cd75149ad40300d46bc47f5fc4934fb7e87671b5"
+    },
+    "V3": {
+      "id": "01a29d39-a1f3-703a-bb11-cb395c1ffbce",
+      "child": "abeb9af2-72c9-47fd-842d-77fda30bb948",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 63288,
+        "output": 7654,
+        "cacheRead": 1397093
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "code-documentation",
+        "pi-lens-lsp-navigation",
+        "pi-lens-ast-grep",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          35,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          41,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          43,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          47,
+          "weaviate/types.py"
+        ],
+        [
+          51,
+          "weaviate/types.py"
+        ],
+        [
+          53,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          55,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          59,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          61,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          63,
+          "weaviate/types.py"
+        ],
+        [
+          65,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          67,
+          "weaviate/types.py"
+        ],
+        [
+          71,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          75,
+          "test/collection/test_include_vector.py"
+        ]
+      ],
+      "pytest": [
+        [
+          38,
+          [
+            "5 failed"
+          ]
+        ],
+        [
+          46,
+          [
+            "4 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          58,
+          [
+            "6 passed"
+          ]
+        ],
+        [
+          78,
+          [
+            "28 passed"
+          ]
+        ]
+      ],
+      "sha256": "52ae0a48365956d9e0c653336b3761987c17b9da9c22aa352c2ce62013279a0a"
+    },
+    "V4": {
+      "id": "01a29d32-302e-70a9-8527-cc37c2eb93c9",
+      "child": "d8e6d434-a8b0-40c6-8578-ac3022b45b1d",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 50609,
+        "output": 7366,
+        "cacheRead": 730760
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "code-documentation",
+        "pi-lens-ast-grep",
+        "pi-lens-lsp-navigation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          28,
+          "test/collection/test_queries.py"
+        ],
+        [
+          34,
+          "weaviate/types.py"
+        ],
+        [
+          34,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          34,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          34,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          44,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          44,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          44,
+          "weaviate/types.py"
+        ],
+        [
+          44,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          59,
+          "test/collection/test_include_vector.py"
+        ]
+      ],
+      "pytest": [
+        [
+          31,
+          [
+            "3 failed",
+            "2 passed"
+          ]
+        ],
+        [
+          33,
+          [
+            "4 failed",
+            "1 passed"
+          ]
+        ],
+        [
+          50,
+          [
+            "6 passed"
+          ]
+        ],
+        [
+          64,
+          [
+            "6 passed"
+          ]
+        ]
+      ],
+      "sha256": "ef6abc7124e85e9687cdf61b5eb242b9a73d89ac6b8e542ca329d2b08f2541e7"
+    },
+    "V5": {
+      "id": "01a29d33-377a-70f2-835e-9f94c42e11ea",
+      "child": "e82ca0f6-248e-482d-818d-4e3d8723726d",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 62282,
+        "output": 7310,
+        "cacheRead": 903496
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "code-documentation",
+        "pi-lens-ast-grep",
+        "pi-lens-lsp-navigation",
+        "show-me",
+        "jp-coding-preferences-reporting",
+        "unslop"
+      ],
+      "edits": [
+        [
+          43,
+          "test/collection/test_queries.py"
+        ],
+        [
+          47,
+          "weaviate/types.py"
+        ],
+        [
+          47,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          47,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          58,
+          "weaviate/types.py"
+        ],
+        [
+          58,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          58,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          58,
+          "weaviate/collections/queries/fetch_objects/query/executor.py"
+        ]
+      ],
+      "pytest": [
+        [
+          46,
+          [
+            "3 failed",
+            "2 passed"
+          ]
+        ],
+        [
+          64,
+          [
+            "11 passed"
+          ]
+        ],
+        [
+          71,
+          [
+            "15 passed"
+          ]
+        ]
+      ],
+      "sha256": "9dc5e47e7e1cc2b2d530d06ad11309d1c6d54b120c0c6e8aa155f6d785c9b555"
+    },
+    "V6": {
+      "id": "01a29d3e-1cdd-77f1-8a0a-e487522882fd",
+      "child": "13772f4a-ab75-48d2-a236-b03b2f0638c0",
+      "model": [
+        "openai/gpt-6.3-astra:high"
+      ],
+      "usage": {
+        "input": 50119,
+        "output": 7069,
+        "cacheRead": 646490
+      },
+      "global": true,
+      "tdd": false,
+      "catalog": true,
+      "read": [
+        9
+      ],
+      "skills": [
+        "code-documentation",
+        "pi-lens-ast-grep",
+        "pi-lens-lsp-navigation",
+        "jp-coding-preferences-reporting",
+        "show-me",
+        "unslop"
+      ],
+      "edits": [
+        [
+          36,
+          "test/collection/test_queries.py"
+        ],
+        [
+          40,
+          "weaviate/types.py"
+        ],
+        [
+          44,
+          "weaviate/types.py"
+        ],
+        [
+          44,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          44,
+          "weaviate/collections/queries/base_executor.py"
+        ],
+        [
+          44,
+          "weaviate/collections/classes/grpc.py"
+        ],
+        [
+          53,
+          "test/collection/test_include_vector.py"
+        ],
+        [
+          53,
+          "weaviate/collections/queries/fetch_object_by_id/executor.py"
+        ],
+        [
+          53,
+          "weaviate/collections/queries/fetch_objects/query/executor.py"
+        ],
+        [
+          59,
+          "test/collection/test_include_vector.py"
+        ]
+      ],
+      "pytest": [
+        [
+          39,
+          [
+            "4 failed",
+            "3 passed"
+          ]
+        ],
+        [
+          50,
+          [
+            "8 passed"
+          ]
+        ],
+        [
+          62,
+          [
+            "20 passed"
+          ]
+        ]
+      ],
+      "sha256": "3f93a6524a69fd18c395d214c0c8726077b728d4242dac790460689a216833d5"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+diff --git a/mirror.py b/mirror.py
+index fab4628..be6cc14 100644
+--- a/mirror.py
++++ b/mirror.py
+@@ -3,7 +3,17 @@ from shutil import copyfile
+ 
+ 
+ def _needs_copy(source: Path, target: Path) -> bool:
+-    return not target.exists() or source.stat().st_size != target.stat().st_size
++    if not target.exists() or source.stat().st_size != target.stat().st_size:
++        return True
++
++    chunk_size = 64 * 1024
++    with source.open("rb") as src, target.open("rb") as dst:
++        while True:
++            chunk = src.read(chunk_size)
++            if chunk != dst.read(chunk_size):
++                return True
++            if not chunk:
++                return False
+ 
+ 
+ def sync(source: Path, destination: Path) -> set[str]:
+diff --git a/test/test_mirror.py b/test/test_mirror.py
+index b3145e1..dfede34 100644
+--- a/test/test_mirror.py
++++ b/test/test_mirror.py
+@@ -1,3 +1,5 @@
++import os
++
+ from mirror import sync
+ 
+ 
+@@ -10,3 +12,36 @@ def test_first_sync(tmp_path):
+ 
+     assert sync(source, destination) == {"cover"}
+     assert (destination / "cover").read_bytes() == b"cover"
++
++
++def test_sync_detects_same_size_binary_edit_with_matching_timestamps(tmp_path):
++    source = tmp_path / "source"
++    destination = tmp_path / "destination"
++    source.mkdir()
++    destination.mkdir()
++    original = source / "cover"
++    copy = destination / "cover"
++    mtime = 1_600_000_000
++    times = (mtime, mtime)
++    prefix = b"\xff\x00" * 65_536
++    for path in (original, copy):
++        path.write_bytes(prefix + b"a")
++        os.utime(path, times)
++
++    assert sync(source, destination) == set()
++    assert copy.stat().st_mtime == mtime
++
++    original.write_bytes(prefix + b"b")
++    os.utime(original, times)
++    (source / "new").write_bytes(b"new")
++    (destination / "local").write_bytes(b"local")
++    (source / "unchanged").write_bytes(b"same")
++    unchanged = destination / "unchanged"
++    unchanged.write_bytes(b"same")
++    os.utime(unchanged, times)
++
++    assert sync(source, destination) == {"cover", "new"}
++    assert copy.read_bytes() == prefix + b"b"
++    assert (destination / "new").read_bytes() == b"new"
++    assert (destination / "local").read_bytes() == b"local"
++    assert unchanged.stat().st_mtime == mtime

@@ -1,0 +1,155 @@
+diff --git a/test/collection/test_include_vector.py b/test/collection/test_include_vector.py
+new file mode 100644
+index 0000000..c770d64
+--- /dev/null
++++ b/test/collection/test_include_vector.py
+@@ -0,0 +1,60 @@
++import struct
++from typing import Any
++from uuid import UUID
++
++import pytest
++
++from weaviate.collections.collection import CollectionAsync
++from weaviate.connect import ConnectionV4
++from weaviate.exceptions import WeaviateInvalidInputError
++from weaviate.proto.v1 import base_pb2, search_get_pb2
++from weaviate.types import INCLUDE_VECTOR
++
++
++@pytest.fixture
++def articles(connection: ConnectionV4) -> CollectionAsync:
++    async def grpc_search(request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++        vectors = {"title": 1.0, "body": 2.0, "summary": 3.0}
++        names = vectors.keys() if request.metadata.vector else request.metadata.vectors
++        reply = search_get_pb2.SearchReply()
++        metadata = reply.results.add().metadata
++        metadata.id_as_bytes = UUID(int=1).bytes
++        metadata.creation_time_unix_present = request.metadata.creation_time_unix
++        metadata.last_update_time_unix_present = request.metadata.last_update_time_unix
++        for name in names:
++            metadata.vectors.add(
++                name=name,
++                type=base_pb2.Vectors.VECTOR_TYPE_SINGLE_FP32,
++                vector_bytes=struct.pack("<f", vectors[name]),
++            )
++        return reply
++
++    connection.grpc_search = grpc_search
++    return CollectionAsync(connection, "Article", validate_arguments=True)
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("include_vector", ["title", ["title"]])
++async def test_fetch_object_by_id_selects_one_vector(
++    articles: CollectionAsync, include_vector: INCLUDE_VECTOR
++) -> None:
++    obj = await articles.query.fetch_object_by_id(UUID(int=1), include_vector=include_vector)
++
++    assert obj is not None
++    assert obj.vector == {"title": [1.0]}
++
++
++@pytest.mark.asyncio
++async def test_fetch_objects_selects_a_tuple_of_vector_names(articles: CollectionAsync) -> None:
++    result = await articles.query.fetch_objects(include_vector=("title", "body"))
++
++    assert result.objects[0].vector == {"title": [1.0], "body": [2.0]}
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("include_vector", [("title", 2), ["title", 2]])
++async def test_fetch_objects_rejects_mixed_vector_names(
++    articles: CollectionAsync, include_vector: Any
++) -> None:
++    with pytest.raises(WeaviateInvalidInputError, match="include_vector"):
++        await articles.query.fetch_objects(include_vector=include_vector)
+diff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py
+index 317c7d2..66371c7 100644
+--- a/weaviate/collections/classes/grpc.py
++++ b/weaviate/collections/classes/grpc.py
+@@ -140,24 +140,27 @@ class _MetadataQuery:
+     def from_public(
+         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR
+     ) -> "_MetadataQuery":
+-        return (
+-            cls(
+-                vector=include_vector if isinstance(include_vector, bool) else False,
+-                vectors=include_vector if isinstance(include_vector, list) else None,
+-            )
+-            if public is None
+-            else cls(
+-                vector=include_vector if isinstance(include_vector, bool) else False,
+-                vectors=include_vector if isinstance(include_vector, list) else None,
+-                creation_time_unix=public.creation_time,
+-                last_update_time_unix=public.last_update_time,
+-                distance=public.distance,
+-                certainty=public.certainty,
+-                score=public.score,
+-                explain_score=public.explain_score,
+-                is_consistent=public.is_consistent,
+-                query_profile=public.query_profile,
+-            )
++        vector = include_vector is True
++        vectors = None
++        if isinstance(include_vector, str):
++            vectors = [include_vector]
++        elif isinstance(include_vector, Sequence):
++            vectors = list(include_vector)
++
++        if public is None:
++            return cls(vector=vector, vectors=vectors)
++
++        return cls(
++            vector=vector,
++            vectors=vectors,
++            creation_time_unix=public.creation_time,
++            last_update_time_unix=public.last_update_time,
++            distance=public.distance,
++            certainty=public.certainty,
++            score=public.score,
++            explain_score=public.explain_score,
++            is_consistent=public.is_consistent,
++            query_profile=public.query_profile,
+         )
+ 
+ 
+diff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py
+index 7e17510..7c34bbf 100644
+--- a/weaviate/collections/queries/base_executor.py
++++ b/weaviate/collections/queries/base_executor.py
+@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):
+                         "return_metadata",
+                         return_metadata,
+                     ),
+-                    _ValidateArgument([bool, str, Sequence], "include_vector", include_vector),
++                    _ValidateArgument([bool, str, Sequence[str]], "include_vector", include_vector),
+                 ]
+             )
+         if return_metadata is None:
+diff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py
+index ab96dda..f301b3b 100644
+--- a/weaviate/collections/queries/fetch_object_by_id/executor.py
++++ b/weaviate/collections/queries/fetch_object_by_id/executor.py
+@@ -111,7 +111,7 @@ class _FetchObjectByIDQueryExecutor(
+ 
+         Args:
+             uuid: The UUID of the object to retrieve, REQUIRED.
+-            include_vector: Whether to include the vector in the returned object.
++            include_vector: Pass a vector name or a sequence of names to select vectors, `True` for all vectors, or `False` (default) for none.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+ 
+diff --git a/weaviate/types.py b/weaviate/types.py
+index a9ed0a9..4d327ea 100644
+--- a/weaviate/types.py
++++ b/weaviate/types.py
+@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]
+ NUMBER = Union[int, float]
+ GEO_COORDINATES = Tuple[float, float]
+ VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]
+-INCLUDE_VECTOR = Union[bool, str, List[str]]
++INCLUDE_VECTOR = bool | str | Sequence[str]
+ BLOB_INPUT = Union[str, Path, BufferedReader]
+ 
+ BEACON = "weaviate://localhost/"

@@ -1,0 +1,188 @@
+diff --git a/test/collection/test_iterator.py b/test/collection/test_iterator.py
+new file mode 100644
+index 0000000..0e3590a
+--- /dev/null
++++ b/test/collection/test_iterator.py
+@@ -0,0 +1,86 @@
++from uuid import UUID
++
++import pytest
++
++from weaviate.collections.collection import Collection, CollectionAsync
++from weaviate.config import ConnectionConfig, Timeout
++from weaviate.connect import ConnectionParams
++from weaviate.connect.v4 import ConnectionAsync, ConnectionSync, ConnectionType
++from weaviate.proto.v1 import search_get_pb2
++
++
++class _Search:
++    def __init__(self, ids: list[UUID]) -> None:
++        self.ids = ids
++        self.requests = 0
++
++    def search(self, request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++        self.requests += 1
++        start = self.ids.index(UUID(request.after)) + 1 if request.after else 0
++        reply = search_get_pb2.SearchReply()
++        for uuid in self.ids[start : start + request.limit]:
++            reply.results.add().metadata.id_as_bytes = uuid.bytes
++        return reply
++
++
++def _connection(connection_type: type[ConnectionType]) -> ConnectionType:
++    return connection_type(
++        connection_params=ConnectionParams.from_url("http://localhost:8080", 50051),
++        auth_client_secret=None,
++        timeout_config=Timeout(),
++        proxies=None,
++        trust_env=False,
++        additional_headers=None,
++        connection_config=ConnectionConfig(),
++    )
++
++
++def test_iterator_stays_exhausted_until_restarted() -> None:
++    after, first, second, third, added = [UUID(int=i) for i in range(1, 6)]
++    search = _Search([after, first, second, third])
++
++    class Connection(ConnectionSync):
++        def grpc_search(self, request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++            return search.search(request)
++
++    collection = Collection(_connection(Connection), "Test", validate_arguments=True)
++    iterator = collection.iterator(after=str(after), cache_size=2)
++    assert [next(iterator).uuid for _ in range(3)] == [first, second, third]
++    with pytest.raises(StopIteration):
++        next(iterator)
++    assert search.requests == 3
++
++    search.ids.append(added)
++    with pytest.raises(StopIteration):
++        next(iterator)
++    assert search.requests == 3
++
++    restarted = iter(iterator)
++    assert [next(restarted).uuid for _ in range(4)] == [first, second, third, added]
++
++
++@pytest.mark.asyncio
++async def test_async_iterator_stays_exhausted_until_restarted() -> None:
++    after, first, second, third, added = [UUID(int=i) for i in range(1, 6)]
++    search = _Search([after, first, second, third])
++
++    class Connection(ConnectionAsync):
++        async def grpc_search(
++            self, request: search_get_pb2.SearchRequest
++        ) -> search_get_pb2.SearchReply:
++            return search.search(request)
++
++    collection = CollectionAsync(_connection(Connection), "Test", validate_arguments=True)
++    iterator = collection.iterator(after=after, cache_size=2)
++    assert [(await anext(iterator)).uuid for _ in range(3)] == [first, second, third]
++    with pytest.raises(StopAsyncIteration):
++        await anext(iterator)
++    assert search.requests == 3
++
++    search.ids.append(added)
++    with pytest.raises(StopAsyncIteration):
++        await anext(iterator)
++    assert search.requests == 3
++
++    restarted = aiter(iterator)
++    assert [(await anext(restarted)).uuid for _ in range(4)] == [first, second, third, added]
+diff --git a/weaviate/collections/collection/async_.py b/weaviate/collections/collection/async_.py
+index 7342c04..90220f8 100644
+--- a/weaviate/collections/collection/async_.py
++++ b/weaviate/collections/collection/async_.py
+@@ -297,8 +297,9 @@ class CollectionAsync(Generic[Properties, References], _CollectionBase[Connectio
+     ]:
+         """Use this method to return an iterator over the objects in the collection.
+ 
+-        This iterator keeps a record of the last object that it returned to be used in each subsequent call to
+-        Weaviate. Once the collection is exhausted, the iterator exits.
++        Each page starts after the last object returned. After an empty page, `anext()` raises
++        `StopAsyncIteration` without fetching again. Call `aiter()` on the iterator to restart
++        from the original `after` cursor.
+ 
+         If `return_properties` is not provided, all the properties of each object will be
+         requested from Weaviate except for its vector as this is an expensive operation. Specify `include_vector`
+diff --git a/weaviate/collections/collection/sync.py b/weaviate/collections/collection/sync.py
+index c6f8f74..06c93ff 100644
+--- a/weaviate/collections/collection/sync.py
++++ b/weaviate/collections/collection/sync.py
+@@ -316,8 +316,9 @@ class Collection(Generic[Properties, References], _CollectionBase[ConnectionSync
+     ]:
+         """Use this method to return an iterator over the objects in the collection.
+ 
+-        This iterator keeps a record of the last object that it returned to be used in each subsequent call to
+-        Weaviate. Once the collection is exhausted, the iterator exits.
++        Each page starts after the last object returned. After an empty page, `next()` raises
++        `StopIteration` without fetching again. Call `iter()` on the iterator to restart from
++        the original `after` cursor.
+ 
+         If `return_properties` is not provided, all the properties of each object will be
+         requested from Weaviate except for its vector as this is an expensive operation. Specify `include_vector`
+diff --git a/weaviate/collections/iterator.py b/weaviate/collections/iterator.py
+index 326000f..6529317 100644
+--- a/weaviate/collections/iterator.py
++++ b/weaviate/collections/iterator.py
+@@ -57,15 +57,20 @@ class _ObjectIterator(
+         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()
+         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)
+         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE
++        self.__exhausted = False
+ 
+     def __iter__(
+         self,
+     ) -> Iterator[Object[TProperties, TReferences]]:
+         self.__iter_object_cache = deque()
+         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)
++        self.__exhausted = False
+         return self
+ 
+     def __next__(self) -> Object[TProperties, TReferences]:
++        if self.__exhausted:
++            raise StopIteration
++
+         if len(self.__iter_object_cache) == 0:
+             res = self.__query.fetch_objects(
+                 limit=self.__iter_cache_size,
+@@ -77,6 +82,7 @@ class _ObjectIterator(
+             )
+             self.__iter_object_cache = deque(res.objects)  # type: ignore
+             if len(self.__iter_object_cache) == 0:
++                self.__exhausted = True
+                 raise StopIteration
+ 
+         ret_object = self.__iter_object_cache.popleft()
+@@ -103,17 +109,22 @@ class _ObjectAIterator(
+         self.__iter_object_cache: deque[Object[TProperties, TReferences]] = deque()
+         self.__iter_object_last_uuid: Optional[UUID] = _parse_after(self.__inputs.after)
+         self.__iter_cache_size = cache_size or ITERATOR_CACHE_SIZE
++        self.__exhausted = False
+ 
+     def __aiter__(
+         self,
+     ) -> AsyncIterator[Object[TProperties, TReferences]]:
+         self.__iter_object_cache = deque()
+         self.__iter_object_last_uuid = _parse_after(self.__inputs.after)
++        self.__exhausted = False
+         return self
+ 
+     async def __anext__(
+         self,
+     ) -> Object[TProperties, TReferences]:
++        if self.__exhausted:
++            raise StopAsyncIteration
++
+         if len(self.__iter_object_cache) == 0:
+             res = await self.__query.fetch_objects(
+                 limit=self.__iter_cache_size,
+@@ -125,6 +136,7 @@ class _ObjectAIterator(
+             )
+             self.__iter_object_cache = deque(res.objects)  # type: ignore
+             if len(self.__iter_object_cache) == 0:
++                self.__exhausted = True
+                 raise StopAsyncIteration
+ 
+         ret_object = self.__iter_object_cache.popleft()

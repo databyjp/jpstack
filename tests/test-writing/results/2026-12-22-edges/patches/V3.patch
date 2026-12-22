@@ -1,0 +1,142 @@
+diff --git a/test/collection/test_include_vector.py b/test/collection/test_include_vector.py
+new file mode 100644
+index 0000000..182b55c
+--- /dev/null
++++ b/test/collection/test_include_vector.py
+@@ -0,0 +1,66 @@
++from typing import Any, cast
++from uuid import UUID
++
++import pytest
++
++from weaviate.collections.query import _QueryCollection
++from weaviate.connect.v4 import ConnectionSync
++from weaviate.exceptions import WeaviateInvalidInputError
++from weaviate.proto.v1 import search_get_pb2
++from weaviate.types import INCLUDE_VECTOR
++from weaviate.util import _ServerVersion
++
++
++class SearchConnection:
++    _weaviate_version = _ServerVersion(1, 42, 0)
++
++    def grpc_search(self, request: search_get_pb2.SearchRequest) -> search_get_pb2.SearchReply:
++        self.metadata = request.metadata
++        return search_get_pb2.SearchReply()
++
++    def query_collection(self, validate_arguments: bool = True) -> _QueryCollection:
++        return _QueryCollection(
++            cast(ConnectionSync, self), "Article", None, None, None, None, validate_arguments
++        )
++
++
++@pytest.mark.parametrize(
++    "include_vector, vector, vectors",
++    [
++        ("title", False, ["title"]),
++        (["title"], False, ["title"]),
++        (True, True, []),
++        (False, False, []),
++    ],
++)
++def test_fetch_object_by_id_vector_selection(
++    include_vector: INCLUDE_VECTOR, vector: bool, vectors: list[str]
++) -> None:
++    connection = SearchConnection()
++    query = connection.query_collection()
++
++    query.fetch_object_by_id(UUID(int=1), include_vector=include_vector)
++
++    assert connection.metadata.vectors == vectors
++    assert connection.metadata.vector is vector
++    assert connection.metadata.creation_time_unix
++    assert connection.metadata.last_update_time_unix
++
++
++@pytest.mark.parametrize("validate_arguments", [True, False])
++def test_fetch_objects_requests_named_vectors(validate_arguments: bool) -> None:
++    connection = SearchConnection()
++    query = connection.query_collection(validate_arguments)
++
++    query.fetch_objects(include_vector=("title", "body"))
++
++    assert connection.metadata.vectors == ["title", "body"]
++    assert not connection.metadata.vector
++
++
++@pytest.mark.parametrize("mixed_names", [("title", 2), ["title", 2]])
++def test_fetch_objects_rejects_mixed_vector_names(mixed_names: Any) -> None:
++    query = SearchConnection().query_collection()
++
++    with pytest.raises(WeaviateInvalidInputError, match="include_vector"):
++        query.fetch_objects(include_vector=mixed_names)
+diff --git a/weaviate/collections/classes/grpc.py b/weaviate/collections/classes/grpc.py
+index 317c7d2..f7f9305 100644
+--- a/weaviate/collections/classes/grpc.py
++++ b/weaviate/collections/classes/grpc.py
+@@ -140,15 +140,19 @@ class _MetadataQuery:
+     def from_public(
+         cls, public: Optional[MetadataQuery], include_vector: INCLUDE_VECTOR
+     ) -> "_MetadataQuery":
++        vector = include_vector if isinstance(include_vector, bool) else False
++        vectors = None
++        if isinstance(include_vector, str):
++            vectors = [include_vector]
++        elif isinstance(include_vector, Sequence):
++            vectors = list(include_vector)
++
+         return (
+-            cls(
+-                vector=include_vector if isinstance(include_vector, bool) else False,
+-                vectors=include_vector if isinstance(include_vector, list) else None,
+-            )
++            cls(vector=vector, vectors=vectors)
+             if public is None
+             else cls(
+-                vector=include_vector if isinstance(include_vector, bool) else False,
+-                vectors=include_vector if isinstance(include_vector, list) else None,
++                vector=vector,
++                vectors=vectors,
+                 creation_time_unix=public.creation_time,
+                 last_update_time_unix=public.last_update_time,
+                 distance=public.distance,
+diff --git a/weaviate/collections/queries/base_executor.py b/weaviate/collections/queries/base_executor.py
+index 7e17510..7c34bbf 100644
+--- a/weaviate/collections/queries/base_executor.py
++++ b/weaviate/collections/queries/base_executor.py
+@@ -624,7 +624,7 @@ class _BaseExecutor(Generic[ConnectionType]):
+                         "return_metadata",
+                         return_metadata,
+                     ),
+-                    _ValidateArgument([bool, str, Sequence], "include_vector", include_vector),
++                    _ValidateArgument([bool, str, Sequence[str]], "include_vector", include_vector),
+                 ]
+             )
+         if return_metadata is None:
+diff --git a/weaviate/collections/queries/fetch_object_by_id/executor.py b/weaviate/collections/queries/fetch_object_by_id/executor.py
+index ab96dda..a424866 100644
+--- a/weaviate/collections/queries/fetch_object_by_id/executor.py
++++ b/weaviate/collections/queries/fetch_object_by_id/executor.py
+@@ -111,7 +111,8 @@ class _FetchObjectByIDQueryExecutor(
+ 
+         Args:
+             uuid: The UUID of the object to retrieve, REQUIRED.
+-            include_vector: Whether to include the vector in the returned object.
++            include_vector: Pass `True` to include vectors, `False` to omit them, or a name or
++                sequence of names to select specific vectors.
+             return_properties: The properties to return for each object.
+             return_references: The references to return for each object.
+ 
+diff --git a/weaviate/types.py b/weaviate/types.py
+index a9ed0a9..4d327ea 100644
+--- a/weaviate/types.py
++++ b/weaviate/types.py
+@@ -10,7 +10,7 @@ UUIDS = Union[Sequence[UUID], UUID]
+ NUMBER = Union[int, float]
+ GEO_COORDINATES = Tuple[float, float]
+ VECTORS = Union[Mapping[str, Union[Sequence[NUMBER], Sequence[Sequence[NUMBER]]]], Sequence[NUMBER]]
+-INCLUDE_VECTOR = Union[bool, str, List[str]]
++INCLUDE_VECTOR = bool | str | Sequence[str]
+ BLOB_INPUT = Union[str, Path, BufferedReader]
+ 
+ BEACON = "weaviate://localhost/"
