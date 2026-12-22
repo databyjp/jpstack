@@ -109,7 +109,13 @@ Every test adds runtime, review, and maintenance cost. Before adding one, name t
 
 Check existing coverage first. Add or extend a test when it would protect important new or changed behaviour, or catch a bug the suite would otherwise miss. Prefer extending an existing test when the added case is easy to understand.
 
-Assert observable behaviour through the normal interface. Use mocks when they make an important failure practical to exercise. For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.
+Prefer edge-to-edge tests through the normal interface. Exercise real collaborators together and replace only impractical external dependencies. Prefer inexpensive real resources or behavioural fakes over mocks and monkeypatching.
+
+A fake should let mistakes in production code change the outcome. If the caller requested the wrong account, would the fake still return the right balance?
+
+Assert observable outcomes rather than implementation steps. Assert interactions when the interaction itself is contractual. When an important failure is otherwise impractical to exercise, substitute narrowly and check the consequence.
+
+For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.
 
 Put exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.
 

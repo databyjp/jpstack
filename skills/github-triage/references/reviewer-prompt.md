@@ -29,7 +29,7 @@ Put ONLY the exact plain-text allowed value in each metadata cell (no backticks,
 - **Area:** <AREAS>
 
 ### If Issue:
-- **Ownership:** `maintainer-owned` (needs server/core coordination, private context, API/deprecation authority, or shared transport/architecture design) | `community contribution welcome` (self-contained fix verifiable with unit/mock tests).
+- **Ownership:** `maintainer-owned` (needs server/core coordination, private context, API/deprecation authority, or shared transport/architecture design) | `community contribution welcome` (self-contained client fix a contributor can verify independently with local tests).
 - **Work required:**
   - `Low`: localized fix, doc update, or close (<1 day).
   - `Medium`: multi-file change and tests within established patterns (1-3 days).

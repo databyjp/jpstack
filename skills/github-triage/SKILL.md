@@ -59,7 +59,7 @@ Metadata cells must contain exact plain-text enum values with no backticks or in
 
 ### Issue fields
 
-- **Ownership:** `maintainer-owned` (requires server/core coordination, private context, API/deprecation authority, or shared transport/architecture design) | `community contribution welcome` (self-contained client fix verifiable with unit/mock tests).
+- **Ownership:** `maintainer-owned` (requires server/core coordination, private context, API/deprecation authority, or shared transport/architecture design) | `community contribution welcome` (self-contained client fix a contributor can verify independently with local tests).
 - **Work required:**
   - `Low`: localized fix, documentation update, or close (<1 day).
   - `Medium`: multi-file change and tests within established patterns (1-3 days).

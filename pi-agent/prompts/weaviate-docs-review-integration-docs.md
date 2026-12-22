@@ -66,9 +66,10 @@ Validate each rendered example as a reader would copy it. Check standalone
 examples in isolation. For dependent examples, supply only the setup the page
 documents. Check for missing imports, undefined names, required configuration
 and SDK compatibility. Run syntax, lint and type checks on extracted code.
-Where practical, reproduce failures and exercise setup and request construction
-with mocks. If live calls or a local cluster are unavailable, use primary
-sources and record what you could not run.
+Where practical, reproduce failures with the released SDK. Run the documented
+setup and inspect the request the SDK builds. If network calls are impractical,
+substitute only the transport. Use primary sources for claims you cannot verify
+locally and record what you could not run.
 
 Delegate local research to `scout` or a low-tier model. Have a fresh mid-tier
 reviewer (e.g. `worker`) inspect all rendered examples for missed defects,
