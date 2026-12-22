@@ -28,7 +28,7 @@ Each case used the same complete bug-fix request, not a testing brief. Nine fres
 
 - **Current:** unchanged instructions, including the existing requirement to show a failing regression before the fix and a pass afterward.
 - **Minimal:** replaced only `Assert observable behaviour through the normal interface.` with `Before changing production code, write a regression test that fails because the caller does not receive the intended outcome. Derive the expected result from the requirement, not the implementation.`
-- **Explicit TDD:** kept current guidance and required workers to read and use the [TDD skill](../../../../skills/tdd/SKILL.md). It calls for incremental red-green cycles and consolidation, with refactoring deferred to review.
+- **Explicit TDD:** kept current guidance and required workers to read and use the [TDD skill](https://github.com/databyjp/jpstack/blob/597357e43089ce1b3eead35e1032e0b4a9a04f6e/skills/tdd/SKILL.md). It calls for incremental red-green cycles and consolidation, with refactoring deferred to review.
 
 Five workers read `tdd`, including two who were not required to. Five split their work into multiple observed regression-fix cycles. The other four ran several failing cases together. I excluded a mock setup error from the count of real regressions. The comparison measures the effect of **requiring** the skill when it is already available, not the effect of removing it or withholding implementation access.
 
