@@ -50,13 +50,15 @@ Use `gh` with read access to the target repository. Pass a number in its checkou
 
 ```text
 /gh-verify-issue 2179 Check both the warning and the stale response after retry.
+/gh-explain-pr https://github.com/weaviate/weaviate-python-client/pull/2273
 /gh-review-pr https://github.com/weaviate/weaviate-python-client/pull/2304 Check nested arrays too.
 ```
 
 - [`/gh-verify-issue`](../prompts/gh-verify-issue.md) checks the report against the reported version and current default branch, looks for existing fixes and recommends the next action. It can ask a read-only scout a focused source question.
-- [`/gh-review-pr`](../prompts/gh-review-pr.md) sends the pinned diff and source to one fresh read-only reviewer. The parent checks the change against its baseline, evaluates CI coverage and reports merge blockers separately from unresolved risks.
+- [`/gh-explain-pr`](../prompts/gh-explain-pr.md) uses [show-me](../../skills/show-me/SKILL.md) to explain the problem, the change and its practical effect. It stops there, without launching a reviewer or running PR code.
+- [`/gh-review-pr`](../prompts/gh-review-pr.md) gives you the same explanation while a fresh read-only reviewer examines the pinned diff and source. The parent independently checks the change against its baseline, evaluates CI coverage and reports merge blockers separately from unresolved risks.
 
-Both prompts use [verification](../../skills/verification/SKILL.md) to try focused checks in disposable environments. If a safe reproduction isn't practical, Pi distinguishes source evidence from what remains unverified. Both stop in chat without changing your checkout or GitHub. To work on a fix, agree on the scope and use `/woodhouse-implement` in the target checkout.
+`/gh-verify-issue` and `/gh-review-pr` use [verification](../../skills/verification/SKILL.md) to try focused checks in disposable environments. If a safe reproduction isn't practical, Pi distinguishes source evidence from what remains unverified. All three commands stop in chat without changing your checkout or GitHub. To work on a fix, agree on the scope and use `/woodhouse-implement` in the target checkout.
 
 ## Stop and recover an implementation attempt
 

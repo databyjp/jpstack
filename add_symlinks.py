@@ -45,6 +45,7 @@ def desired_links(home: Path) -> list[tuple[Path, Path]]:
         (REPO_ROOT / "pi-agent" / name, home / ".pi/agent" / name)
         for name in (
             "prompts/explore.md",
+            "prompts/gh-explain-pr.md",
             "prompts/gh-review-pr.md",
             "prompts/gh-verify-issue.md",
             "prompts/references/integration-doc-providers.json",

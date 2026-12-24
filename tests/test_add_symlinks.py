@@ -47,6 +47,7 @@ class AddSymlinksCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             for name in (
                 "prompts/explore.md",
+                "prompts/gh-explain-pr.md",
                 "prompts/gh-review-pr.md",
                 "prompts/gh-verify-issue.md",
                 "prompts/references/integration-doc-providers.json",
