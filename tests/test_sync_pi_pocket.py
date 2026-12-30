@@ -23,11 +23,15 @@ def setUpModule() -> None:
             raise unittest.SkipTest(f"filesystem symlinks unavailable: {error}") from error
 
 
-class PocketProfileTests(unittest.TestCase):
+class _ProfileCliFixture(unittest.TestCase):
+    """Run a profile CLI against an isolated checkout, origin, and home."""
+
+    script: str
+
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.seed = self.root / "seed"
         self.seed.mkdir()
         self.environment = os.environ.copy()
@@ -36,14 +40,7 @@ class PocketProfileTests(unittest.TestCase):
         self.git(self.seed, "init", "-q", "-b", "main")
         self.git(self.seed, "config", "user.name", "Profile Tests")
         self.git(self.seed, "config", "user.email", "tests@example.invalid")
-        shutil.copy(REPO_ROOT / "sync_pi_pocket.py", self.seed / "sync_pi_pocket.py")
-        self.write(self.seed / "rules.md", "# Policy\nKeep changes reviewable.\n")
-        for name in ("one", "two"):
-            self.write(self.seed / f"skills/{name}/SKILL.md",
-                       f"---\nname: {name}\ndescription: Test skill.\n---\n\n{name} version one\n")
-        self.manifest = {"version": 1, "skills": ["one"], "skill_dependencies": {},
-                         "instruction_sources": [{"path": "rules.md", "sections": [{"heading": "Policy"}]}]}
-        self.write_manifest()
+        self.prepare_seed()
         self.first = self.commit("Initial profile")
         self.remote = self.root / "origin.git"
         self.git(self.root, "clone", "--bare", "-q", str(self.seed), str(self.remote))
@@ -52,7 +49,6 @@ class PocketProfileTests(unittest.TestCase):
         self.git(self.root, "clone", "-q", str(self.remote), str(self.checkout))
         self.home = self.root / "home"
         self.home.mkdir()
-        self.state = self.home / ".local/share/jpstack/pi-pocket"
 
     def git(self, directory: Path, *arguments: str) -> str:
         result = subprocess.run(["git", "-C", str(directory), *arguments],
@@ -65,9 +61,6 @@ class PocketProfileTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 
-    def write_manifest(self) -> None:
-        self.write(self.seed / sync.PROFILE_PATH, json.dumps(self.manifest, indent=2) + "\n")
-
     def commit(self, message: str) -> str:
         self.git(self.seed, "add", ".")
         self.git(self.seed, "commit", "-q", "-m", message)
@@ -79,7 +72,7 @@ class PocketProfileTests(unittest.TestCase):
         return revision
 
     def cli(self, *arguments: str, success: bool = True) -> subprocess.CompletedProcess[str]:
-        result = subprocess.run([sys.executable, str(self.checkout / "sync_pi_pocket.py"),
+        result = subprocess.run([sys.executable, str(self.checkout / self.script),
                                  "--home", str(self.home), *arguments],
                                 env=self.environment, capture_output=True, text=True, check=False)
         if success:
@@ -87,6 +80,27 @@ class PocketProfileTests(unittest.TestCase):
         else:
             self.assertNotEqual(result.returncode, 0, result.stdout)
         return result
+
+
+class PocketProfileTests(_ProfileCliFixture):
+    script = "sync_pi_pocket.py"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.state = self.home / ".local/share/jpstack/pi-pocket"
+
+    def prepare_seed(self) -> None:
+        shutil.copy(REPO_ROOT / self.script, self.seed / self.script)
+        self.write(self.seed / "rules.md", "# Policy\nKeep changes reviewable.\n")
+        for name in ("one", "two"):
+            self.write(self.seed / f"skills/{name}/SKILL.md",
+                       f"---\nname: {name}\ndescription: Test skill.\n---\n\n{name} version one\n")
+        self.manifest = {"version": 1, "skills": ["one"], "skill_dependencies": {},
+                         "instruction_sources": [{"path": "rules.md", "sections": [{"heading": "Policy"}]}]}
+        self.write_manifest()
+
+    def write_manifest(self) -> None:
+        self.write(self.seed / sync.PROFILE_PATH, json.dumps(self.manifest, indent=2) + "\n")
 
     def active(self) -> str:
         return (self.state / "current").resolve().name
@@ -742,6 +756,122 @@ class PocketProfileTests(unittest.TestCase):
         self.cli("install")
         self.assertEqual(self.agents(), profile.instructions)
         self.assertEqual({path.name for path in (self.home / ".agents/skills").iterdir()}, set(profile.skills))
+
+
+class RoamProfileTests(_ProfileCliFixture):
+    script = "sync_pi_roam.py"
+    manifest_path = "profiles/pi-roam/profile.json"
+    shared_path = "pi-agent/APPEND_SYSTEM.md"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.target = self.home / ".config/pi/AGENTS.md"
+
+    def prepare_seed(self) -> None:
+        for script in (self.script, "sync_pi_pocket.py"):
+            shutil.copy(REPO_ROOT / script, self.seed / script)
+        manifest = json.loads((REPO_ROOT / self.manifest_path).read_text(encoding="utf-8"))
+        sources = {source["path"] for source in manifest["instruction_sources"]}
+        for path in {self.manifest_path, *sources}:
+            self.write(self.seed / path, (REPO_ROOT / path).read_text(encoding="utf-8"))
+
+    def publish_writing_rule(self, rule: str) -> str:
+        original = (REPO_ROOT / self.shared_path).read_text(encoding="utf-8")
+        updated = original.replace("## Writing style\n", f"## Writing style\n\n{rule}\n", 1)
+        self.write(self.seed / self.shared_path, updated)
+        return self.publish(rule)
+
+    def test_real_profile_installs_shared_and_roam_instructions_as_a_regular_file(self) -> None:
+        preview = self.cli("update").stdout
+        self.assertIn("+# Pi Roam instructions", preview)
+        self.assertIn(f"Reviewed revision: {self.first}", preview)
+        self.assertFalse(self.target.exists())
+        self.cli("update", "--apply", self.first)
+
+        self.assertTrue(self.target.is_file())
+        self.assertFalse(self.target.is_symlink())
+        installed = self.target.read_text(encoding="utf-8")
+        self.assertIn(f"<!-- Generated by sync_pi_roam.py from {self.first}.", installed)
+        self.assertIn("## Writing style", installed)
+        self.assertIn("## Code style", installed)
+        worker, = [line for line in installed.splitlines() if line.startswith("| Worker |")]
+        self.assertEqual(worker.split("|")[2].strip(), "`openai/gpt-6.2-sol`")
+        self.assertEqual(installed.count("`openai/gpt-6.1-terra`"), 1)
+        self.assertIn("Delegate all implementation to a Worker by default", installed)
+        self.assertNotIn("Weaviate core and SDKs", installed)
+        self.assertFalse((self.home / ".agents").exists())
+
+    def test_shared_edit_is_previewed_and_apply_stays_pinned_after_origin_advances(self) -> None:
+        self.write(self.checkout / self.shared_path, "Uncommitted work")
+        checkout_status = self.git(self.checkout, "status", "--porcelain")
+        self.cli("update", "--apply", self.first)
+        initial = self.target.read_bytes()
+        reviewed = self.publish_writing_rule("Reviewed writing rule.")
+        preview = self.cli("update").stdout
+        self.assertIn("+Reviewed writing rule.", preview)
+        self.assertIn(f"Reviewed revision: {reviewed}", preview)
+        self.assertEqual(self.target.read_bytes(), initial)
+
+        latest = self.publish_writing_rule("Later writing rule.")
+        self.git(self.checkout, "fetch", str(self.seed), latest)
+        self.assertIn("fetched origin/main history",
+                      self.cli("update", "--apply", latest, success=False).stderr)
+        self.assertIn(f"Reviewed revision: {latest}", self.cli("update").stdout)
+        self.git(self.checkout, "remote", "set-url", "origin", str(self.root / "missing-remote"))
+        self.assertIn("full reviewed commit hash",
+                      self.cli("update", "--apply", reviewed[:12], success=False).stderr)
+        self.cli("update", "--apply", reviewed)
+
+        installed = self.target.read_text(encoding="utf-8")
+        self.assertIn(f"from {reviewed}.", installed)
+        self.assertIn("Reviewed writing rule.", installed)
+        self.assertNotIn("Later writing rule.", installed)
+        self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD"), self.first)
+        self.assertEqual(self.git(self.checkout, "status", "--porcelain"), checkout_status)
+        self.assertEqual((self.checkout / self.shared_path).read_text(), "Uncommitted work")
+        self.assertIn("forward update", self.cli("update", "--apply", self.first, success=False).stderr)
+        self.assertEqual(self.target.read_text(encoding="utf-8"), installed)
+
+    def test_preview_shows_unmanaged_and_edited_content_that_apply_preserves(self) -> None:
+        self.write(self.target, "Local instructions\n")
+        self.assertIn("-Local instructions", self.cli("update").stdout)
+        self.assertIn("unmanaged", self.cli("update", "--apply", self.first, success=False).stderr)
+        self.assertEqual(self.target.read_bytes(), b"Local instructions\n")
+        self.target.rename(self.target.with_suffix(".saved.md"))
+        self.cli("update", "--apply", self.first)
+
+        edited = self.target.read_bytes() + b"Local edit\n"
+        self.target.write_bytes(edited)
+        self.assertIn("-Local edit", self.cli("update").stdout)
+        self.assertIn("local edits", self.cli("update", "--apply", self.first, success=False).stderr)
+        self.assertEqual(self.target.read_bytes(), edited)
+
+    def test_ambiguous_shared_heading_blocks_preview_and_apply(self) -> None:
+        self.cli("update", "--apply", self.first)
+        initial = self.target.read_bytes()
+        source = self.seed / self.shared_path
+        self.write(source, source.read_text(encoding="utf-8") + "\n## Writing style\nDuplicate.\n")
+        ambiguous = self.publish("Duplicate a selected heading")
+        for arguments in (("update",), ("update", "--apply", ambiguous)):
+            self.assertIn("expected exactly one instruction heading 'Writing style'; found 2",
+                          self.cli(*arguments, success=False).stderr)
+            self.assertEqual(self.target.read_bytes(), initial)
+
+    def test_redirected_target_and_parent_paths_are_rejected(self) -> None:
+        outside = self.root / "outside"
+        outside_file = outside / "AGENTS.md"
+        self.write(outside_file, "Outside instructions\n")
+        for path, destination in ((self.home / ".config", outside), (self.target.parent, outside),
+                                  (self.target, outside_file)):
+            with self.subTest(path=path):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(destination, target_is_directory=destination.is_dir())
+                for arguments in (("update",), ("update", "--apply", self.first)):
+                    self.assertIn("redirected", self.cli(*arguments, success=False).stderr)
+                    self.assertTrue(path.is_symlink())
+                    self.assertEqual(outside_file.read_bytes(), b"Outside instructions\n")
+                    self.assertEqual(list(outside.iterdir()), [outside_file])
+                path.unlink()
 
 
 class MarkdownSectionTests(unittest.TestCase):

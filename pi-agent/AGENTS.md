@@ -28,6 +28,8 @@ Prefer executable checks through the closest practical interface to the behavior
 being verified. If a check covers only part of the behavior, say what it proved
 and what remains unverified.
 
+#### Weaviate cross-repository context
+
 When a Weaviate task depends on a sibling repository, use `weaviate-context` if
 available to find the relevant contract, consumers, and tests. Reuse applicable
 citations and inspect remaining gaps directly unless delegation is explicitly
@@ -117,6 +119,8 @@ Assert observable outcomes rather than implementation steps. Assert interactions
 
 For a bug fix, show that the regression test fails for the expected reason before the fix and passes after it.
 
-Put exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.
-
 When an existing test fails and appears stale or contradictory to the current contract, stop and report the failing test alongside the conflicting requirement instead of deleting, skipping, or loosening the assertion to make the suite pass.
+
+## Workstation scratch files
+
+Put exploratory checks, debugging scripts, and implementation-tied probes in a repo-local `.scratch/` directory (preferred for projects with their own environment or inside the `nono` sandbox), or in `$TMPDIR` or inline commands (`python -c`, `node -e`) for standalone one-offs. Keep them out of `tests/` and delete `.scratch/` before finishing; promote a check into the test suite only by rewriting it against the public interface for a distinct regression.
