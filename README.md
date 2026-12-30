@@ -1,5 +1,15 @@
 # Agentic coding setup
 
+## Pi Roam
+
+Copy [the Pi Roam instructions](profiles/pi-roam/AGENTS.md) to `~/.config/pi/AGENTS.md`
+on the machine where agents work. If the file already exists, merge the sections
+that you want to keep. The workstation symlink installer leaves this file alone.
+
+The [delegation policy](profiles/pi-roam/AGENTS.md#subagent-delegation) guides
+Roam's native subagents. It does not enforce model selection or tool permissions.
+Adjust the model names to match your providers.
+
 ## Pi Pocket
 
 Use the [curated Pi Pocket profile](profiles/pi-pocket/README.md) for the server
