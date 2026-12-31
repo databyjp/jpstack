@@ -12,6 +12,8 @@
       "$HOME/.codegraph/",
       "$HOME/.gemini/",
       "$HOME/.local/state/mise/",
+      "$HOME/.local/share/mise",
+      "$HOME/.config/mise",
       "$HOME/.agents/cron/",
       "$HOME/code",
       "$HOME/go/pkg",
@@ -21,9 +23,7 @@
       "$HOME/Library/Application Support/rex"
     ],
     "read": [
-      "$HOME/.local/share/mise",
       "$HOME/.yarnrc",
-      "$HOME/.config/mise",
       "$HOME/.agents/",
       "$HOME/.claude",
       "$HOME/.codex",

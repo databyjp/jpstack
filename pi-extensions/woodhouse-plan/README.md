@@ -14,6 +14,21 @@ After discussing a task, such as reviewing `weaviate/weaviate#1234`, run `/woodh
 
 The command does not enter planning mode, create files, or rerun the task. Ordinary chat never triggers it.
 
+## Pause and resume local work
+
+Add a **Date** property named `Paused` to the [configured Notion work log](#configuration). The `ntn` CLI needs permission to read, insert and update content. To see unfinished work in Notion, filter for `Paused` is not empty and sort by `Paused` descending.
+
+```text
+/woodhouse-pause Wait for John's feedback before changing the API.
+/woodhouse-resume
+```
+
+- Run `/woodhouse-pause [note]` in a saved Pi session, with or without a plan. Woodhouse uses the current model to summarize progress and suggest a next action. It saves your optional note verbatim. It reuses the matching work-log page for this session or creates one. If the session has rows but no unique title match, choose a page or create a new one.
+- Wait for the `Paused:` confirmation before closing Pi. Each pause appends a dated handoff to the page body and updates `Paused`. If the handoff was appended but the date update failed, check the linked page before retrying to avoid a duplicate entry.
+- Run `/woodhouse-resume` from any project on the same machine. Choose by title and latest next action, newest pause first. Pi opens the saved session and shows the latest handoff above the editor until the next turn. Woodhouse clears only that page's `Paused` date and keeps its history.
+
+Cancelling, failing to open the session, or using Pi's native `/resume` leaves `Paused` unchanged. Keep the local session file: the Notion handoff is not a copy of the conversation or working tree.
+
 ## Commands and shortcuts
 
 - `/woodhouse-plan [objective]` starts planning in the current session. Once the scope is clear, Pi saves a draft, reports its path and recommended model and thinking level, and stops. Edit the Markdown yourself or ask Pi to revise it. The recommendation does not change your settings.

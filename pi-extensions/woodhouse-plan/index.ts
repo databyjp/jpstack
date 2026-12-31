@@ -10,15 +10,19 @@ import { Type } from "typebox";
 import {
 	formatModelRef,
 	formatScopedCandidates,
+	isThinkingLevel,
 	resolveCoordinatorProposal,
 	THINKING_LEVELS,
 	type ThinkingLevel,
 } from "./models.ts";
 import {
+	clearPause,
 	fetchNotionProjectTags,
+	listPausedWork,
 	listSessionWorkLogRows,
 	loadNotionDataSourceId,
 	logPlanToNotion,
+	pauseWork,
 } from "./notion.ts";
 import {
 	appendParkedItem,
@@ -29,7 +33,7 @@ import {
 	writePlanFile,
 } from "./plan-store.ts";
 import { type PlanOverlayInput, showPlanOverlay } from "./ui.ts";
-import { registerWorkLogCommand, type WorkLogDeps } from "./work-log.ts";
+import { registerWorkLogCommands, type WorkLogDeps } from "./work-log.ts";
 
 const ENTRY_TYPE = "woodhouse-plan";
 const WIDGET_ID = "woodhouse-plan-active";
@@ -65,11 +69,13 @@ export interface WoodhousePlanDeps extends WorkLogDeps {
 		ctx: ExtensionContext,
 		input: PlanOverlayInput,
 	) => Promise<void>;
-	now: () => Date;
 }
 
 const DEFAULT_DEPS: WoodhousePlanDeps = {
 	getAgentDir,
+	clearPause,
+	listPausedWork,
+	pauseWork,
 	fetchNotionProjectTags,
 	listSessionWorkLogRows,
 	logPlanToNotion,
@@ -411,7 +417,7 @@ export function createWoodhousePlanExtension(
 					currentModel: ctx.model,
 					currentThinkingLevel: pi.getThinkingLevel(),
 					recommendedModel: params.recommended_model,
-					recommendedThinking: params.recommended_thinking,
+					recommendedThinking: isThinkingLevel(params.recommended_thinking) ? params.recommended_thinking : undefined,
 					rationale: params.model_rationale,
 				});
 
@@ -536,7 +542,7 @@ export function createWoodhousePlanExtension(
 			};
 		});
 
-		registerWorkLogCommand(pi, deps);
+		registerWorkLogCommands(pi, deps);
 
 		pi.registerCommand("woodhouse-plan", {
 			description:

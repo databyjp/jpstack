@@ -72,9 +72,7 @@ export function loadNotionDataSourceId(
 	return undefined;
 }
 
-export function buildNotionPagePayload(
-	input: NotionLogInput,
-): Record<string, unknown> {
+export function buildNotionPagePayload(input: NotionLogInput) {
 	const richText = (text: string | undefined) =>
 		text && text.trim().length > 0
 			? [{ type: "text", text: { content: truncate(text.trim(), 2000) } }]
@@ -195,39 +193,145 @@ export async function fetchNotionProjectTags(
 	}
 }
 
+/** A work-log page, including its local Pi reference and optional pause date. */
 export interface WorkLogRow {
+	id: string;
 	title: string;
 	url: string;
+	sessionId: string;
+	sessionFile: string;
+	/** Undefined if the data source lacks the date property, null if the date is empty. */
+	pausedAt?: string | null;
 }
 
-/** Read titles and links for this session only. A failed lookup must not be mistaken for an empty log. */
-export async function listSessionWorkLogRows(
-	dataSourceId: string,
-	sessionId: string,
-	runner: CommandRunner = runProcessWithStdin,
-): Promise<WorkLogRow[]> {
-	const rows: WorkLogRow[] = [];
-	const filter = { property: "Session ID", rich_text: { equals: sessionId } };
+type RichText = { plain_text: string }[];
+
+function plainText(parts: RichText): string {
+	return parts.map((part) => part.plain_text).join("");
+}
+
+async function request(
+	runner: CommandRunner, method: "GET" | "POST" | "PATCH", path: string,
+	body?: Record<string, unknown>, cursor?: string,
+) {
+	const args = ["api", "-X", method, path];
+	if (body) args.push("--data", "@-");
+	if (cursor) args.push(`start_cursor==${cursor}`);
+	const result = await runner("ntn", args, body ? JSON.stringify(body) : "", DEFAULT_TIMEOUT_MS);
+	if (result.error || result.code !== 0) {
+		throw new Error(result.error || result.stderr.trim() || result.stdout.trim() || `ntn exited with code ${result.code}`);
+	}
+	return JSON.parse(result.stdout);
+}
+
+async function* listResults(path: string, runner: CommandRunner, query?: Record<string, unknown>) {
 	let cursor: string | undefined;
 	do {
-		const result = await runner(
-			"ntn", ["api", "-X", "POST", `v1/data_sources/${encodeURIComponent(dataSourceId)}/query`, "--data", "@-"],
-			JSON.stringify({ filter, start_cursor: cursor }), DEFAULT_TIMEOUT_MS,
-		);
-		if (result.error || result.code !== 0) {
-			throw new Error(`Could not check this session's Notion rows: ${result.error || result.stderr.trim() || result.code}`);
-		}
-		const page = JSON.parse(result.stdout);
-		for (const row of page.results) {
-			const title = row.properties.Plan.title.map((part: { plain_text: string }) => part.plain_text).join("");
-			if (typeof row.url !== "string" || !row.url) throw new Error("Notion returned a row without a link.");
-			rows.push({ title, url: row.url });
-		}
+		const page = query
+			? await request(runner, "POST", path, { ...query, start_cursor: cursor })
+			: await request(runner, "GET", path, undefined, cursor);
+		yield* page.results;
 		if (!page.has_more) break;
 		if (!page.next_cursor || page.next_cursor === cursor) throw new Error("Incomplete Notion query result.");
 		cursor = page.next_cursor;
 	} while (cursor);
+}
+
+async function queryWorkLog(dataSourceId: string, query: Record<string, unknown>, runner: CommandRunner): Promise<WorkLogRow[]> {
+	const rows: WorkLogRow[] = [];
+	for await (const row of listResults(`v1/data_sources/${encodeURIComponent(dataSourceId)}/query`, runner, query)) {
+		if (typeof row.url !== "string" || !row.url) throw new Error("Notion returned a row without a link.");
+		const props = row.properties;
+		rows.push({
+			id: row.id, title: plainText(props.Plan.title), url: row.url,
+			sessionId: plainText(props["Session ID"]?.rich_text ?? []),
+			sessionFile: plainText(props["Session File"]?.rich_text ?? []),
+			pausedAt: props.Paused?.type === "date" ? props.Paused.date?.start ?? null : undefined,
+		});
+	}
 	return rows;
+}
+
+/** Read this session's rows only. A failed lookup must not be mistaken for an empty log. */
+export function listSessionWorkLogRows(
+	dataSourceId: string,
+	sessionId: string,
+	runner: CommandRunner = runProcessWithStdin,
+): Promise<WorkLogRow[]> {
+	return queryWorkLog(dataSourceId, { filter: { property: "Session ID", rich_text: { equals: sessionId } } }, runner);
+}
+
+/** Append a dated handoff before marking an existing page paused, or create both together. */
+export async function pauseWork(
+	input: NotionLogInput & { existing?: WorkLogRow; pausedAt: string; progress: string; next: string; note: string },
+	runner: CommandRunner = runProcessWithStdin,
+): Promise<string> {
+	const { existing, pausedAt, progress, next, note } = input;
+	const text = (content: string, bold = false) => {
+		if (content.length > 2000) throw new Error("Handoff text exceeds Notion's 2,000-character limit. Shorten the note or retry.");
+		return { type: "text", text: { content }, annotations: { bold } };
+	};
+	const when = new Date(pausedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+	const rich_text = [text(`Paused ${when}`, true), text(`\n${progress}`)];
+	if (note) rich_text.push(text(`\nNote: ${note}`));
+	rich_text.push(text("\nNext: ", true), text(next));
+	const children = [{ object: "block", type: "paragraph", paragraph: { rich_text } }];
+	const paused = { date: { start: pausedAt } };
+	const page = buildNotionPagePayload(input);
+	if (!existing) {
+		const created = await request(runner, "POST", "v1/pages", {
+			...page, properties: { ...page.properties, Paused: paused }, children,
+		});
+		return created.url;
+	}
+	if (!existing.id) throw new Error("Notion returned a work row without a page ID.");
+	if (existing.pausedAt === undefined) throw new Error('Add a date property named "Paused" to the Notion work log.');
+	const id = encodeURIComponent(existing.id);
+	await request(runner, "PATCH", `v1/blocks/${id}/children`, { children });
+	try {
+		const properties = existing.sessionFile === input.sessionFile ? { Paused: paused }
+			: { Paused: paused, "Session File": page.properties["Session File"] };
+		await request(runner, "PATCH", `v1/pages/${id}`, { properties });
+	} catch (error) {
+		throw new Error(`Handoff appended, but could not confirm the Paused date. Check ${existing.url}: ${error}`);
+	}
+	return existing.url;
+}
+
+/** A picker item with the last Woodhouse handoff from the page body. */
+export interface PausedWork extends WorkLogRow {
+	handoff: string;
+	next: string;
+}
+
+/** Query all paused pages newest first. Never send the page body to the model. */
+export async function listPausedWork(dataSourceId: string, runner: CommandRunner = runProcessWithStdin): Promise<PausedWork[]> {
+	const rows = await queryWorkLog(dataSourceId, {
+		filter: { property: "Paused", date: { is_not_empty: true } },
+		sorts: [{ property: "Paused", direction: "descending" }],
+	}, runner);
+	const items: PausedWork[] = [];
+	for (const row of rows) {
+		if (!row.id || !row.pausedAt) throw new Error("Notion returned an incomplete paused row.");
+		let handoff = "";
+		let next = "";
+		for await (const block of listResults(`v1/blocks/${encodeURIComponent(row.id)}/children`, runner)) {
+			if (block.type !== "paragraph") continue;
+			const content = plainText(block.paragraph.rich_text);
+			const action = content.match(/\nNext: ([^\n]+)$/);
+			if (content.startsWith("Paused ") && action) {
+				handoff = content;
+				next = action[1]!;
+			}
+		}
+		items.push({ ...row, handoff, next });
+	}
+	return items;
+}
+
+/** Clear only the selected page's date, preserving the full handoff history. */
+export async function clearPause(pageId: string, runner: CommandRunner = runProcessWithStdin): Promise<void> {
+	await request(runner, "PATCH", `v1/pages/${encodeURIComponent(pageId)}`, { properties: { Paused: { date: null } } });
 }
 
 export async function logPlanToNotion(

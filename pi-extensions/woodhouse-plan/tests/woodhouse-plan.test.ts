@@ -380,7 +380,7 @@ if (piNodeModules) {
 		assert.deepEqual(loadedByPi.errors, []);
 		assert.deepEqual(
 			[...loadedByPi.extensions[0]!.commands.keys()].sort(),
-			["woodhouse-log-to-notion", "woodhouse-plan", "woodhouse-plan-load", "woodhouse-plan-park"],
+			["woodhouse-log-to-notion", "woodhouse-pause", "woodhouse-plan", "woodhouse-plan-load", "woodhouse-plan-park", "woodhouse-resume"],
 		);
 		assert.deepEqual(
 			[...loadedByPi.extensions[0]!.tools.keys()].sort(),
