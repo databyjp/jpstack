@@ -35,7 +35,15 @@ authorized.
 
 ### Weaviate core and SDKs
 
-In Weaviate production code, check affected callers and failure paths. Preserve existing abstractions and keep unrelated cleanup out of the diff.
+Weaviate production code includes both Weaviate core and its SDKs.
+
+For a new feature or other non-trivial change to Weaviate production code,
+ask JP once per task, before editing, whether to use `/woodhouse-implement`
+for implementation and independent review. Wait for JP's choice. Skip the
+reminder for trivial edits, changes limited to docs or tests, or when JP
+has already chosen a workflow.
+
+Check affected callers and failure paths. Preserve existing abstractions and keep unrelated cleanup out of the diff.
 
 - When updating existing tests, preserve their scenarios, fixtures,
   clients, and structure wherever possible. Change only the setup
