@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "instruction_sources": [
+    {
+      "path": "pi-agent/APPEND_SYSTEM.md",
+      "sections": [
+        {"heading": "Response length"},
+        {"heading": "Task reports"},
+        {"heading": "Writing style"},
+        {"heading": "Editing discipline"}
+      ]
+    },
+    {
+      "path": "pi-agent/AGENTS.md",
+      "sections": [
+        {"heading": "Language"},
+        {"heading": "Development preferences", "subsections": false},
+        {"heading": "Development workflow", "subsections": false}
+      ]
+    },
+    {
+      "path": "profiles/pi-roam/instructions.md",
+      "sections": [
+        {"heading": "Tooling"},
+        {"heading": "Subagent delegation"}
+      ]
+    },
+    {
+      "path": "pi-agent/AGENTS.md",
+      "sections": [
+        {"heading": "Project documentation"},
+        {"heading": "Durable decisions"},
+        {"heading": "Code style"},
+        {"heading": "Tests", "subsections": false}
+      ]
+    },
+    {
+      "path": "profiles/pi-roam/instructions.md",
+      "sections": [{"heading": "Scratch files"}]
+    }
+  ]
+}

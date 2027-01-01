@@ -1,5 +1,33 @@
 # Agentic coding setup
 
+## Pi Roam
+
+Use Python 3.10+ and Git on Linux or a compatible POSIX system with `flock`
+support (not Windows). Once the profile is on `origin/main`, run these commands
+from a clone on the machine where Roam reads your instructions:
+
+```bash
+python3 sync_pi_roam.py update
+python3 sync_pi_roam.py update --apply FULL_COMMIT_HASH
+```
+
+`update` fetches `origin/main` and previews the diff against
+`~/.config/pi/AGENTS.md`. Review the diff, then pass the full hash it prints to
+`--apply`. Apply installs that revision from the fetched history without fetching
+again or changing the checkout. It creates the file on first install; managed
+updates are forward-only. To use a test home, pass `--home PATH` before `update`.
+
+If you previously copied or edited instructions by hand, preview first, then
+move the old file aside before applying. Apply refuses to overwrite unmanaged
+files or local edits. The target and its parent directories must not be
+symlinks. Keep any local rules you still need in project instructions or in
+the profile sources rather than editing the generated file.
+
+The [profile manifest](profiles/pi-roam/profile.json) selects shared policy and
+the [Roam delegation policy](profiles/pi-roam/instructions.md#subagent-delegation).
+A missing or duplicate selected heading stops the update. The profile neither
+installs skills nor enforces model selection or tool permissions.
+
 ## Pi Pocket
 
 Use the [curated Pi Pocket profile](profiles/pi-pocket/README.md) for the server
